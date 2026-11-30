@@ -60,27 +60,85 @@ A tabela está em `Assets/Scripts/Combate/Elemento.cs`. O botão **?** dentro do
 
 ## Personagens e poderes
 
-Cada personagem tem um poder. O poder é um componente que **escuta a Central de Avisos** (`OnTorreDisparou`, `OnInimigoMorreu`, `OnInimigoChegouNaBase`) e reage. Ele nunca pergunta à torre se ela atirou. Quando um poder rende ouro ou cura a base, ele publica `OnOuroBonus` ou `OnBaseCurada`, e a economia e a base escutam esses eventos. Quando ativa, publica `OnPoderAtivado` e o aviso aparece no log da HUD.
+Cada personagem tem um poder único, numa classe própria em `Assets/Scripts/Combate/Poderes/` (ex.: `PoderKratos`, `PoderJotaro`). Todas herdam de `PoderPersonagem`, que **escuta a Central de Avisos** e repassa só os eventos que interessam:
 
-Código em `Assets/Scripts/Combate/Poderes/`. Todos herdam de `PoderPersonagem` (polimorfismo):
+- `AoDisparar`: a torre atirou (`OnTorreDisparou`)
+- `AoAbaterInimigo`: um inimigo que ela acertou morreu (`OnInimigoMorreu`)
+- `AoBaseAtingida`: a base levou dano (`OnInimigoChegouNaBase`)
+- `AoOndaIniciada`, `AoInimigoSpawnado`, `AoInimigoEntrouNoAlcance`, `AoQualquerDano`
 
-| Poder | O que faz | Exemplos |
-|-------|-----------|----------|
-| `PoderFuria` | Base atingida ou a cada 8 ataques: dano dobrado por 5s (berserker) | Kratos, Guts, Alucard, Luffy (Gear 5), Rock Lee |
-| `PoderCombo` | A cada 5 ataques, sequência de 6 golpes rápidos | Kirito, Vergil, Minato, Itadori |
-| `PoderCarregado` | Carrega a cada ataque; cheio, 4x no alvo e 1,5x em área | Sojourn, Artoria, Frieren, All Might |
-| `PoderOnda` | A cada 4 ataques, dano em área e lentidão | Poseidon, Byakuya, Sailor Mercury |
-| `PoderPararTempo` | A cada 10 ataques, inimigos no alcance param por 2,5s | Jotaro, Lelouch |
-| `PoderQueimadura` | Queima o alvo por 3 ticks e respinga em volta | Mega Charizard X, Roy Mustang |
-| `PoderAlvosExtras` | Cada ataque atinge mais 2 inimigos | Zoro, Musashi, Gilgamesh, Chrollo |
-| `PoderOuro` | A cada 3 abates, ouro em dobro | Caveira, Ranpo |
-| `PoderCuraBase` | A cada 8 abates, +1 de vida na base | Angel Devil, Madoka, Xie Lian |
-| `PoderCrescer` | Cada abate dá +1 de dano (até +30) | Sem Rosto, Jin-Woo, Mahoraga |
-| `PoderExecutar` | Mata na hora inimigo comum com menos de 25% de vida | Light Yagami, Übel, SCP-173 |
-| `PoderApagar` | Uma vez por partida, apaga todos os comuns no alcance | Lain |
-| `PoderGolpeNoMaisForte` | A cada 20 ataques, 999999 no inimigo com mais vida | Chara |
+Nenhum poder pergunta nada à torre. Quando um poder rende ouro ou cura a base, ele publica `OnOuroBonus` ou `OnBaseCurada`, e a economia e a base escutam. Quando ativa, publica `OnPoderAtivado` e o aviso aparece no log da HUD.
 
-A lista completa (66 personagens, com elemento, atributos e nome do poder) está em `Assets/Scripts/Editor/GeradorDePrefabsEditor.cs`. Os prefabs são criados pelo menu **Tower Defense > Gerar ou Recriar Prefabs Padrão**. Sem sprite, cada torre aparece como quadrado na cor do elemento.
+| Personagem | Elemento | Poder |
+|------------|----------|-------|
+| Scaramouche | Vento | **Kyougen: Cinco Cerimônias**: A cada 4 ataques, 5 rajadas de vento caem em inimigos aleatórios do alcance e os deixam lentos. |
+| Raiden | Raio | **Zandatsu**: Quando o alvo fica abaixo de 30% de vida, corta e elimina na hora; os 3 ataques seguintes causam dano dobrado. |
+| Artoria Pendragon | Luz | **Excalibur**: O primeiro ataque de cada onda é a Excalibur: dano 3x em todos no alcance. Avalon: uma vez por partida, quando a base é atingida, cura 2. |
+| Shirou Emiya | Neutro | **Unlimited Blade Works**: Cada ataque guarda uma espada; com 10 guardadas, todas caem de uma vez em inimigos aleatórios. |
+| Charlotte Katakuri | Terra | **Observação do Futuro**: Prevê quem vai chegar primeiro: a cada 6 ataques, prende no mochi o inimigo mais avançado por 2s e causa dano dobrado. |
+| Johnny Joestar | Neutro | **Tusk**: Evolui do Act 1 ao Act 4 a cada 10 abates: +25% de dano por Act. No Act 4, a rotação infinita deixa o alvo lento. |
+| Kirito | Escuridão | **Starburst Stream**: A cada 8 ataques, combo de 16 golpes com as duas espadas; se o alvo cair, passa para o próximo. |
+| Sojourn | Raio | **Railgun**: Carrega 10% por ataque e 30% por abate; em 100%, disparo perfurante de dano 3x em todos no alcance. |
+| Caveira | Terra | **Interrogatório**: Passos Silenciosos: o primeiro ataque em cada inimigo causa dano dobrado. A cada 3 abates interroga: ouro triplo e o próximo inimigo a surgir entra lento. |
+| Poseidon | Água | **Maremoto**: A cada 5 ataques, onda em todos no alcance que deixa lentos. Senhor dos Mares: +1 de dano a cada onda vencida. |
+| Miyamoto Musashi | Vento | **Niten Ichi-ryu**: Duas espadas: todo ataque golpeia o alvo uma segunda vez. Livro dos Cinco Anéis: +2 de dano a cada onda sobrevivida. |
+| Sem Rosto | Neutro | **Devorar**: Cada abate é devorado: +1 de dano (até +30). A cada 5 abates, cospe 5 de ouro. |
+| Angel Devil | Luz | **Toque da Vida**: Rouba anos de vida: cada abate guarda o ouro do inimigo como anos; com 60 anos, cura 1 da base. A cada 10 ataques, o toque deixa o alvo lento. |
+| Mega Charizard X | Fogo | **Chama Azul**: Cada ataque queima o alvo por 2s. Se ele morrer queimando, explode e atinge quem estiver perto. |
+| Alucard | Escuridão | **Restrição Nível Zero**: Quando a base é atingida, libera o selo por 8s: dispara as duas pistolas (dano dobrado) e cada abate absorve a alma (+1 de dano permanente). |
+| Kratos | Fogo | **Fúria de Esparta**: A fúria enche 10% por ataque e 25% quando a base é atingida. Cheia: 6s de modo berserker, dano 2,5x e as Lâminas do Caos acertam quem está em volta do alvo. |
+| Vergil | Escuridão | **Judgment Cut End**: A cada 12 ataques, para por meio segundo e corta todos no alcance (dano 2x). Depois de cada uso fica mais forte: +2 de dano. |
+| Roronoa Zoro | Vento | **Santoryu**: Três espadas: cada ataque também corta mais 2 inimigos. A cada 15 ataques, Asura: três cortes em todos no alcance. |
+| Guts | Escuridão | **Armadura Berserker**: Quando a base é atingida (e a cada 5 ondas, no Eclipse) veste a armadura por 8s: dano dobrado e a Dragon Slayer acerta todos perto do alvo. |
+| Frieren | Luz | **Mana Escondida**: Esconde a mana: o primeiro ataque de cada onda causa dano 4x. A cada 3 ataques, Zoltraak extra (dano 3x contra Boss, como caçadora de demônios). |
+| Gilgamesh | Luz | **Enuma Elish**: Gate of Babylon: cada ataque dispara 3 tesouros em inimigos aleatórios. A cada 25 ataques, Enuma Elish: dano 5x em todos no alcance. |
+| Sung Jin-Woo | Escuridão | **Arise**: Cada abate levanta um soldado das sombras (até 10). A cada ataque, cada soldado golpeia um inimigo aleatório. |
+| Rock Lee | Terra | **Oito Portões**: A cada 8 abates abre um portão (+10% de dano cada). No oitavo, Portão da Morte: dano 3x por 10s e depois os portões se fecham. |
+| Madoka Kaname | Luz | **Lei dos Ciclos**: Flechas que também acertam um segundo inimigo. Uma vez por partida, depois de a base ser atingida 3 vezes, cura 3 e purifica todos os inimigos comuns no alcance. |
+| Inuyasha | Vento | **Ferida do Vento**: A cada 5 ataques, golpe em todos no alcance. Contra Boss vira Bakuryuha: dano 2,5x. |
+| Columbina | Água | **Canção da Lua**: A cada 10 ataques canta: todos no alcance ficam bem lentos por 3s. A cada 15 abates, cura 1 da base. |
+| Sailor Moon | Luz | **Moon Healing Escalation**: Purifica na hora inimigos comuns com menos de 30% de vida. A cada 5 purificados, ganha 10 de ouro. |
+| Sailor Mercury | Gelo | **Shine Aqua Illusion**: Cada ataque congela o alvo por 0,4s (o mesmo inimigo só pode ser congelado de novo depois de 3s). |
+| Sailor Venus | Luz | **Love-Me Chain**: A corrente salta do alvo para o inimigo mais próximo, até 3 saltos, perdendo força a cada salto. |
+| Lelouch | Escuridão | **Geass**: A cada 12 ataques dá uma ordem ao inimigo mais avançado: se for comum, morre; se for Boss ou criatura forte, fica parado por 3s. |
+| Byakuya Kuchiki | Vento | **Senbonzakura Kageyoshi**: A cada 4 ataques, mil pétalas cortam todos no alcance três vezes seguidas. |
+| Red | Neutro | **Time Pokémon**: Reveza os pokémons a cada ataque: Pikachu (choque que paralisa), Charizard (queimadura) e Blastoise (jato que deixa lentos em volta). |
+| Monkey D. Luffy | Neutro | **Gear 5**: Quando a base é atingida (e a cada 3 ondas) ativa o Gear 5 por 8s: dano dobrado e cada golpe deixa o inimigo de borracha, parado por 0,5s. |
+| Izuku Midoriya | Raio | **Detroit Smash 100%**: O One For All sobe 5% a cada ataque e dá esse tanto de dano extra. Em 100%, Detroit Smash: dano 5x no alvo e 1,5x em volta, e volta para 20%. |
+| Lady Nagant | Neutro | **Bala Teleguiada**: Cada tiro faz curva e também acerta o inimigo com mais vida no alcance. A cada 8 tiros, disparo certeiro de dano 2x nele. |
+| Yuji Itadori | Neutro | **Black Flash**: 12% de chance por golpe de acertar um Black Flash (dano 2,5x). Depois de um, entra na zona por 5s e a chance sobe para 35%. |
+| Tomura Shigaraki | Terra | **Decadência**: Inimigo atingido começa a se desfazer: quando morre, a decadência pula para o inimigo mais próximo, em cadeia. |
+| Mahito | Escuridão | **Expansão de Domínio**: A cada 20 ataques, Autoencarnação da Perfeição: todos os inimigos comuns no alcance perdem 15% da vida máxima. A cada 4 abates, +1 de dano. |
+| Light Yagami | Escuridão | **Death Note**: A cada 10 ataques escreve o nome do alvo no caderno: se for comum, ele morre 4 segundos depois, de ataque cardíaco. |
+| Sesshomaru | Luz | **Bakusaiga**: A cada 6 ataques, golpe de dano 3x que destrói em volta: quem estiver perto do alvo leva dano também. |
+| Eijiro Kirishima | Terra | **Red Riot Unbreakable**: Quando a base é atingida, endurece e devolve a vida perdida (recarga de 30s). Depois disso, +50% de dano por 5s. |
+| All Might | Vento | **United States of Smash**: Uma vez por onda, guarda o golpe para o inimigo com mais vida no alcance (Boss ou alguém resistente) e causa dano 8x. |
+| Mizuki | Água | **Veneno da Serpente Branca**: Cada ataque envenena o alvo (5 ticks de dano) e o deixa um pouco lento. |
+| Tomoe | Fogo | **Fogo de Raposa**: Duas chamas de raposa giram em volta: a cada ataque, atingem 2 inimigos aleatórios e os deixam queimando. |
+| Kurama | Vento | **Leque do Tengu**: A cada 5 ataques, uma ventania atinge todos no alcance e os prende no lugar por 1s. |
+| Howl | Fogo | **Calcifer**: Quanto mais inimigos no alcance, mais forte o fogo: +15% de dano por inimigo além do alvo. |
+| Kanade Tachibana | Luz | **Delay**: Hand Sonic com Delay: meio segundo depois de cada golpe, uma imagem repete o ataque no mesmo alvo. |
+| Hua Cheng | Escuridão | **Borboletas Prateadas**: Cada abate solta 3 borboletas que atacam inimigos aleatórios no alcance (e podem abater outros, soltando mais borboletas). |
+| Xie Lian | Luz | **Ruoye**: A cada 6 ataques, a faixa Ruoye amarra o alvo por 1s. A cada 12 abates, a bênção do príncipe cura 1 da base. |
+| Divindade do Vento | Vento | **Leque do Vento**: A cada 8 ataques, um vendaval deixa todos no alcance lentos e 5 rajadas acertam inimigos aleatórios. |
+| Naraku | Escuridão | **Miasma**: Cada ataque espalha miasma em todos no alcance (dano pequeno). Absorve os primeiros 30 abates: +1 de dano cada. |
+| Kuga | Neutro | **Ataque em Sequência**: Cada golpe seguido no mesmo alvo soma +20% de dano (até +100%). Trocar de alvo zera a sequência. |
+| Jotaro Kujo | Neutro | **Star Platinum: The World**: A cada 10 ataques para o tempo: todos no alcance ficam parados por 2,5s enquanto o Star Platinum dá 10 socos seguidos. |
+| SCP-173 | Terra | **Piscar**: A cada 5 ataques, quando ninguém está olhando, quebra o pescoço do inimigo comum mais avançado. |
+| Mahoraga | Neutro | **Adaptação**: Se adapta a cada tipo de inimigo: +5% de dano contra aquele tipo a cada golpe, até +100%. |
+| Helldiver | Fogo | **Estratagemas**: A cada 8 ataques chama um estratagema, em rodízio: Orbital 380mm (dano 3x em todos), Napalm (queima todos) e Reabastecimento (+15 de ouro). |
+| Qifrey | Luz | **Magia de Desenho**: A cada 4 ataques desenha um glifo aleatório: gelo (para todos por 1s), fogo (dano em todos) ou vento (deixa todos lentos). |
+| Roy Mustang | Fogo | **Alquimia das Chamas**: Cada estalo explode em volta do alvo. Inútil na chuva: contra inimigos de Água a explosão quase não faz efeito. |
+| King Bradley | Neutro | **Olho Supremo**: Vê tudo: cada ataque também acerta o inimigo com menos vida no alcance. A cada 6 ataques, 6 cortes seguidos no alvo. |
+| SCP-096 | Escuridão | **Rosto Visto**: O primeiro inimigo que entra no alcance viu o rosto dele: todo ataque também acerta esse inimigo com dano 3x até ele morrer, onde quer que esteja. |
+| Chara | Escuridão | **Determinação**: A cada 20 ataques, teleporta atrás do inimigo com mais vida no alcance e causa 999999 de dano. |
+| Lain | Raio | **Erase**: Uma vez por partida, quando houver 5 ou mais inimigos no alcance, apaga todos os inimigos comuns de uma vez. |
+| Ranpo Edogawa | Luz | **Super Dedução**: Detetive: no início de cada onda revela quantos inimigos vêm. Quase não causa dano, mas cada inimigo que ele examina fica exposto e leva +50% de dano de TODAS as torres. |
+| Minato Namikaze | Raio | **Hiraishin**: Cada ataque crava uma kunai no alvo. A cada 6 ataques, teleporta entre todas as kunais e golpeia cada inimigo marcado. |
+| Übel | Vento | **Corte Imaginário**: Corta o que acredita que pode cortar: dano 3x extra em inimigos comuns, nenhum dano extra em Boss e criaturas fortes. |
+| Chrollo Lucilfer | Escuridão | **Indoor Fish**: A cada 3 ataques solta um peixe de nen (até 3 ao mesmo tempo) que nada pela arena por 4s mordendo inimigos aleatórios. |
+
+Atributos de cada um em `Assets/Scripts/Editor/GeradorDePrefabsEditor.cs`. Os prefabs são criados pelo menu **Tower Defense > Gerar ou Recriar Prefabs Padrão**. Sem sprite, cada torre aparece como quadrado na cor do elemento.
 
 ## Como rodar
 
