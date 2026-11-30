@@ -34,6 +34,12 @@ namespace TowerDefense.UI
         private Text _textoFeedAvisos;
         private Button _botaoIniciarOnda;
         private Text _textoBotaoOnda;
+        private Button _botaoVelocidade;
+        private Image _fundoBotaoVelocidade;
+        private Text _textoBotaoVelocidade;
+        private bool _velocidade2x;
+        private GameObject _painelCountdown;
+        private Text _textoCountdown;
         private GameObject _painelFimDeJogo;
         private Text _textoFimDeJogo;
         private int _ouroAtual;
@@ -66,6 +72,7 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnVidaBaseAlterada += AoVidaBaseAlterada;
             CentralDeAvisos.OnOndaIniciada += AoOndaIniciada;
             CentralDeAvisos.OnOndaConcluida += AoOndaConcluida;
+            CentralDeAvisos.OnCountdownOnda += AoCountdownOnda;
             CentralDeAvisos.OnPersonagemSelecionado += AoPersonagemSelecionado;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
             CentralDeAvisos.OnAvisoLogado += AoAvisoLogado;
@@ -77,18 +84,21 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnVidaBaseAlterada -= AoVidaBaseAlterada;
             CentralDeAvisos.OnOndaIniciada -= AoOndaIniciada;
             CentralDeAvisos.OnOndaConcluida -= AoOndaConcluida;
+            CentralDeAvisos.OnCountdownOnda -= AoCountdownOnda;
             CentralDeAvisos.OnPersonagemSelecionado -= AoPersonagemSelecionado;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             CentralDeAvisos.OnAvisoLogado -= AoAvisoLogado;
+            Time.timeScale = 1f;
         }
 
         private void Start()
         {
             if (gerenciadorDeOndas == null)
-                gerenciadorDeOndas = FindFirstObjectByType<GerenciadorDeOndas>();
+                gerenciadorDeOndas = FindAnyObjectByType<GerenciadorDeOndas>();
             if (construtorDeTorres == null)
-                construtorDeTorres = FindFirstObjectByType<ConstrutorDeTorres>();
+                construtorDeTorres = FindAnyObjectByType<ConstrutorDeTorres>();
 
+            DefinirVelocidade2x(false, publicarEvento: false);
             PopularBarraPersonagens();
             AtualizarRotuloOnda(gerenciadorDeOndas != null ? gerenciadorDeOndas.OndaAtual : 0, false);
             AoAvisoLogado("[Sistema] Selecione um personagem na barra inferior [1] e clique em um slot.");
@@ -113,12 +123,32 @@ namespace TowerDefense.UI
 
         private void AoOndaIniciada(int numeroOnda, int totalInimigos)
         {
+            if (_painelCountdown != null)
+                _painelCountdown.SetActive(false);
+
             AtualizarRotuloOnda(numeroOnda, true);
         }
 
         private void AoOndaConcluida(int numeroOnda)
         {
             AtualizarRotuloOnda(numeroOnda, false);
+        }
+
+        private void AoCountdownOnda(int proximaOnda, int segundosRestantes)
+        {
+            bool mostrar = segundosRestantes > 0;
+            if (_painelCountdown != null)
+                _painelCountdown.SetActive(mostrar);
+
+            if (mostrar)
+            {
+                if (_textoCountdown != null)
+                    _textoCountdown.text = $"PRÓXIMA ONDA ({proximaOnda}) EM: {segundosRestantes}s";
+                if (_textoBotaoOnda != null)
+                    _textoBotaoOnda.text = $"Onda {proximaOnda} em {segundosRestantes}s...";
+                if (_botaoIniciarOnda != null)
+                    _botaoIniciarOnda.interactable = false;
+            }
         }
 
         private void AoPersonagemSelecionado(Torre prefabSelecionado)
@@ -140,8 +170,14 @@ namespace TowerDefense.UI
 
         private void AoJogoEncerrado(bool vitoria)
         {
+            DefinirVelocidade2x(false, publicarEvento: false);
+
+            if (_painelCountdown != null)
+                _painelCountdown.SetActive(false);
             if (_botaoIniciarOnda != null)
                 _botaoIniciarOnda.interactable = false;
+            if (_botaoVelocidade != null)
+                _botaoVelocidade.interactable = false;
 
             if (_painelFimDeJogo != null)
                 _painelFimDeJogo.SetActive(true);
@@ -171,16 +207,46 @@ namespace TowerDefense.UI
         private void AtualizarRotuloOnda(int numeroOnda, bool emAndamento)
         {
             int total = gerenciadorDeOndas != null ? gerenciadorDeOndas.TotalOndas : 5;
+            bool partidaIniciada = gerenciadorDeOndas != null && gerenciadorDeOndas.PartidaIniciada;
+
             if (_textoOnda != null)
                 _textoOnda.text = $"ONDA: {numeroOnda}/{total}";
 
             if (_botaoIniciarOnda != null)
-                _botaoIniciarOnda.interactable = !emAndamento && numeroOnda < total;
+                _botaoIniciarOnda.interactable = !partidaIniciada && numeroOnda == 0;
 
             if (_textoBotaoOnda != null)
-                _textoBotaoOnda.text = emAndamento
-                    ? $"Onda {numeroOnda} em andamento..."
-                    : (numeroOnda < total ? $"Iniciar Onda {numeroOnda + 1} [Espaço]" : "Ondas concluídas");
+            {
+                if (!partidaIniciada && numeroOnda == 0)
+                    _textoBotaoOnda.text = "Iniciar Partida [Espaço]";
+                else if (emAndamento)
+                    _textoBotaoOnda.text = $"Onda {numeroOnda}/{total} em andamento";
+                else if (numeroOnda < total)
+                    _textoBotaoOnda.text = $"Preparando Onda {numeroOnda + 1}...";
+                else
+                    _textoBotaoOnda.text = "Ondas concluídas";
+            }
+        }
+
+        private void AlternarVelocidade2x()
+        {
+            DefinirVelocidade2x(!_velocidade2x, publicarEvento: true);
+        }
+
+        private void DefinirVelocidade2x(bool ativar, bool publicarEvento)
+        {
+            _velocidade2x = ativar;
+            Time.timeScale = _velocidade2x ? 2f : 1f;
+
+            if (_textoBotaoVelocidade != null)
+                _textoBotaoVelocidade.text = _velocidade2x ? ">> 2x" : ">>";
+            if (_fundoBotaoVelocidade != null)
+                _fundoBotaoVelocidade.color = _velocidade2x
+                    ? new Color(0.92f, 0.56f, 0.14f, 1f)
+                    : new Color(0.24f, 0.30f, 0.42f, 1f);
+
+            if (publicarEvento)
+                CentralDeAvisos.AvisarVelocidadeJogoAlterada(Time.timeScale);
         }
 
         private void AtualizarCoresCustoHotbar()
@@ -202,7 +268,7 @@ namespace TowerDefense.UI
 
         private void GarantirEventSystem()
         {
-            if (FindFirstObjectByType<EventSystem>() != null)
+            if (FindAnyObjectByType<EventSystem>() != null)
                 return;
 
             var esObj = new GameObject("EventSystem");
@@ -241,35 +307,59 @@ namespace TowerDefense.UI
             _textoOuro = CriarTexto(barraTopo.transform, "TextoOuro", "OURO: 100", 28, TextAnchor.MiddleLeft,
                 new Color(1.0f, 0.84f, 0.28f, 1f),
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(28f, 0f), new Vector2(240f, 0f));
+                new Vector2(24f, 0f), new Vector2(220f, 0f));
 
             _textoVida = CriarTexto(barraTopo.transform, "TextoVida", "BASE: 10/10", 28, TextAnchor.MiddleLeft,
                 new Color(0.32f, 0.88f, 0.58f, 1f),
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(275f, 0f), new Vector2(260f, 0f));
+                new Vector2(250f, 0f), new Vector2(240f, 0f));
 
             _textoOnda = CriarTexto(barraTopo.transform, "TextoOnda", "ONDA: 0/5", 28, TextAnchor.MiddleLeft,
                 new Color(0.75f, 0.86f, 1.0f, 1f),
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(540f, 0f), new Vector2(230f, 0f));
+                new Vector2(495f, 0f), new Vector2(210f, 0f));
 
             CriarTexto(barraTopo.transform, "TextoDica",
-                "Clique na torre para ver Range/Upgrade | [1-5] Personagem | [R] Reiniciar",
-                18, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
+                "Clique na torre para Range/Upgrade | [1-5] Personagem | [R] Reiniciar",
+                17, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(65f, 0f), new Vector2(680f, 0f));
+                new Vector2(25f, 0f), new Vector2(560f, 0f));
 
             CriarBotao(barraTopo.transform, "BotaoMenu", "Menu",
                 new Color(0.26f, 0.30f, 0.40f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-366f, 0f), new Vector2(104f, 54f),
+                new Vector2(-446f, 0f), new Vector2(96f, 54f),
                 () => InicializadorDoJogo.VoltarParaTelaInicial());
 
-            (_botaoIniciarOnda, _textoBotaoOnda) = CriarBotao(barraTopo.transform, "BotaoIniciarOnda",
-                "Iniciar Onda 1 [Espaço]", new Color(0.18f, 0.52f, 0.86f, 1f),
+            (_botaoVelocidade, _textoBotaoVelocidade) = CriarBotao(barraTopo.transform, "BotaoVelocidade2x", ">>",
+                new Color(0.24f, 0.30f, 0.42f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-24f, 0f), new Vector2(330f, 54f),
+                new Vector2(-342f, 0f), new Vector2(92f, 54f),
+                AlternarVelocidade2x);
+            _fundoBotaoVelocidade = _botaoVelocidade.GetComponent<Image>();
+
+            (_botaoIniciarOnda, _textoBotaoOnda) = CriarBotao(barraTopo.transform, "BotaoIniciarOnda",
+                "Iniciar Partida [Espaço]", new Color(0.18f, 0.52f, 0.86f, 1f),
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-20f, 0f), new Vector2(310f, 54f),
                 () => gerenciadorDeOndas?.IniciarProximaOnda());
+
+            // Banner de Countdown (5 segundos) entre ondas
+            _painelCountdown = CriarPainel(canvasObj.transform, "PainelCountdownOnda",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -96f), new Vector2(460f, 54f), new Color(0.95f, 0.62f, 0.14f, 0.96f));
+
+            var mioloCountdown = CriarPainel(_painelCountdown.transform, "FundoCountdown",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(-6f, -6f), new Color(0.08f, 0.10f, 0.16f, 0.94f));
+
+            _textoCountdown = CriarTexto(mioloCountdown.transform, "TextoCountdown",
+                "PRÓXIMA ONDA (2) EM: 5s", 24, TextAnchor.MiddleCenter,
+                new Color(1.0f, 0.86f, 0.34f, 1f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero);
+            _textoCountdown.fontStyle = FontStyle.Bold;
+            _painelCountdown.SetActive(false);
 
             // Painel de Feed da Central de Avisos (canto inferior esquerdo)
             var painelLog = CriarPainel(canvasObj.transform, "PainelCentralAvisos",
@@ -313,6 +403,10 @@ namespace TowerDefense.UI
             // Painel detalhado da Torre Selecionada (sprite, categorias, Upgrade +20%, Vender e botão X)
             var painelInspecao = gameObject.AddComponent<PainelInspecaoTorre>();
             painelInspecao.Construir(canvasObj.transform, _fonte, _ouroAtual);
+
+            // Controlador de Quick-Time Event (QTE) do Boss Mago
+            var controladorQte = gameObject.AddComponent<ControladorQteBoss>();
+            controladorQte.Construir(canvasObj.transform, _fonte);
 
             // Painel de Fim de Jogo (oculto inicialmente)
             _painelFimDeJogo = CriarPainel(canvasObj.transform, "PainelFimDeJogo",

@@ -193,7 +193,11 @@ namespace TowerDefense.EditorTools
 
             var temp = new GameObject("CloudStrife");
             var torre = temp.AddComponent<Torre>();
-            temp.AddComponent<AnimacaoIdlePersonagem>();
+            var anim = temp.AddComponent<AnimacaoIdlePersonagem>();
+
+            var soAnim = new SerializedObject(anim);
+            soAnim.FindProperty("animarIdle").boolValue = false;
+            soAnim.ApplyModifiedPropertiesWithoutUndo();
 
             var spriteCloud = AssetDatabase.LoadAssetAtPath<Sprite>(CaminhoSpriteCloud);
             var sr = temp.GetComponent<SpriteRenderer>();
@@ -209,7 +213,6 @@ namespace TowerDefense.EditorTools
             so.FindProperty("custoOuro").intValue = 60;
             so.FindProperty("corBase").colorValue = Color.white;
             so.FindProperty("corAtirando").colorValue = new Color(1.0f, 0.96f, 0.72f, 1f);
-            so.FindProperty("vidaMaxima").intValue = 150;
             so.FindProperty("alcance").floatValue = 3.6f;
             so.FindProperty("intervaloDisparo").floatValue = 0.75f;
             so.FindProperty("danoPorTiro").intValue = 25;

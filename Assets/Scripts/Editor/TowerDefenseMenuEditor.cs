@@ -16,7 +16,7 @@ namespace TowerDefense.EditorTools
         [MenuItem("Tower Defense/Montar Cena na Hierarquia")]
         public static void MontarCenaNaHierarquia()
         {
-            var existente = Object.FindFirstObjectByType<GerenciadorDeOndas>();
+            var existente = Object.FindAnyObjectByType<GerenciadorDeOndas>();
             if (existente != null)
             {
                 EditorUtility.DisplayDialog(

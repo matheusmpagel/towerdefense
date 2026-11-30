@@ -35,7 +35,6 @@ namespace TowerDefense.UI
         private Text _detalheStatus;
         private Text _detalheElemento;
         private Text _detalheCusto;
-        private Text _detalheVida;
         private Text _detalheDano;
         private Text _detalheAlcance;
         private Text _detalheCadencia;
@@ -142,7 +141,7 @@ namespace TowerDefense.UI
 
         private void GarantirEventSystem()
         {
-            if (FindFirstObjectByType<EventSystem>() != null)
+            if (FindAnyObjectByType<EventSystem>() != null)
                 return;
 
             var esObj = new GameObject("EventSystem");
@@ -227,10 +226,12 @@ namespace TowerDefense.UI
                 new Vector2(0.5f, 0.5f), new Vector2(0f, -68f), new Vector2(420f, 84f), 30,
                 AbrirTelaPersonagens);
 
+#if !UNITY_WEBGL
             CriarBotaoRetro(moldura.transform, "BotaoSair", "SAIR",
                 new Color(0.72f, 0.20f, 0.24f, 1f), new Color(1.0f, 0.42f, 0.45f, 1f),
                 new Vector2(0.5f, 0.5f), new Vector2(0f, -176f), new Vector2(420f, 84f), 30,
                 AoClicarSair);
+#endif
 
             // Aviso / status da equipe na base do menu
             _textoAvisoMenu = CriarTextoRetro(moldura.transform, "AvisoMenu", "", 20, TextAnchor.MiddleCenter,
@@ -351,10 +352,9 @@ namespace TowerDefense.UI
             float passo = 48f;
             _detalheElemento = CriarLinhaInfo(painelDetalhes.transform, "ELEMENTO", Color.white, y);
             _detalheCusto = CriarLinhaInfo(painelDetalhes.transform, "CUSTO", new Color(1.0f, 0.85f, 0.30f, 1f), y - passo * 1);
-            _detalheVida = CriarLinhaInfo(painelDetalhes.transform, "VIDA", new Color(0.32f, 0.90f, 0.55f, 1f), y - passo * 2);
-            _detalheDano = CriarLinhaInfo(painelDetalhes.transform, "DANO", new Color(1.0f, 0.48f, 0.38f, 1f), y - passo * 3);
-            _detalheAlcance = CriarLinhaInfo(painelDetalhes.transform, "ALCANCE", new Color(0.45f, 0.84f, 1.0f, 1f), y - passo * 4);
-            _detalheCadencia = CriarLinhaInfo(painelDetalhes.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.42f, 1f), y - passo * 5);
+            _detalheDano = CriarLinhaInfo(painelDetalhes.transform, "DANO", new Color(1.0f, 0.48f, 0.38f, 1f), y - passo * 2);
+            _detalheAlcance = CriarLinhaInfo(painelDetalhes.transform, "ALCANCE", new Color(0.45f, 0.84f, 1.0f, 1f), y - passo * 3);
+            _detalheCadencia = CriarLinhaInfo(painelDetalhes.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.42f, 1f), y - passo * 4);
 
             // Botão EQUIPAR (verde) / DESEQUIPAR (vermelho)
             (_botaoEquiparDesequipar, _fundoBotaoEquipar, _textoBotaoEquipar) = CriarBotaoRetroDetalhado(
@@ -491,7 +491,6 @@ namespace TowerDefense.UI
             _detalheElemento.text = _personagemEmFoco.Elemento.ObterNome().ToUpperInvariant();
             _detalheElemento.color = _personagemEmFoco.Elemento.ObterCor();
             _detalheCusto.text = $"${_personagemEmFoco.CustoOuro}";
-            _detalheVida.text = $"{_personagemEmFoco.VidaMaxima}";
             _detalheDano.text = $"{_personagemEmFoco.DanoPorTiro}";
             _detalheAlcance.text = $"{_personagemEmFoco.Alcance:0.0}";
             float tps = _personagemEmFoco.IntervaloDisparo > 0f ? 1f / _personagemEmFoco.IntervaloDisparo : 0f;

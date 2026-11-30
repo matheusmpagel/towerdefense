@@ -30,6 +30,8 @@ namespace TowerDefense.Sistemas
         private int _ouroDisponivel;
         private int _contadorTorres;
         private bool _jogoEncerrado;
+        private bool _qteAtivo;
+        private bool _qteOrbesAtivo;
         private bool _usandoFallbackRuntime;
         private Torre _torreFallbackTemplate;
 
@@ -52,6 +54,9 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnOuroAlterado += AoOuroAlterado;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
             CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
+            CentralDeAvisos.OnQteIniciado += AoQteIniciado;
+            CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteConcluido += AoQteConcluido;
         }
 
         private void OnDisable()
@@ -59,6 +64,9 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnOuroAlterado -= AoOuroAlterado;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
+            CentralDeAvisos.OnQteIniciado -= AoQteIniciado;
+            CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteConcluido -= AoQteConcluido;
         }
 
         private void OnDestroy()
@@ -148,17 +156,36 @@ namespace TowerDefense.Sistemas
         private void AoJogoEncerrado(bool vitoria)
         {
             _jogoEncerrado = true;
+            _qteAtivo = false;
+            _qteOrbesAtivo = false;
             _personagemSelecionado = null;
             LimparDestaqueSlot();
             CentralDeAvisos.AvisarPersonagemSelecionado(null);
             CentralDeAvisos.AvisarTorreSelecionada(null);
         }
 
+        private void AoQteIniciado(Inimigo boss, char[] letras, float duracaoSegundos)
+        {
+            _qteAtivo = true;
+        }
+
+        private void AoQteOrbesIniciado(Inimigo boss, int quantidadeOrbes, float duracaoSegundos)
+        {
+            _qteOrbesAtivo = true;
+            LimparDestaqueSlot();
+        }
+
+        private void AoQteConcluido(Inimigo boss, bool sucesso)
+        {
+            _qteAtivo = false;
+            _qteOrbesAtivo = false;
+        }
+
         private void Update()
         {
             ProcessarAtalhosTeclado();
 
-            if (_jogoEncerrado)
+            if (_jogoEncerrado || _qteOrbesAtivo)
                 return;
 
             ProcessarMouse();
@@ -166,18 +193,22 @@ namespace TowerDefense.Sistemas
 
         private void ProcessarAtalhosTeclado()
         {
+            if (_qteAtivo)
+                return;
+
             var teclado = Keyboard.current;
             if (teclado == null) return;
 
             if (teclado.spaceKey.wasPressedThisFrame && !_jogoEncerrado)
             {
                 if (gerenciadorDeOndas == null)
-                    gerenciadorDeOndas = FindFirstObjectByType<GerenciadorDeOndas>();
+                    gerenciadorDeOndas = FindAnyObjectByType<GerenciadorDeOndas>();
                 gerenciadorDeOndas?.IniciarProximaOnda();
             }
 
             if (teclado.rKey.wasPressedThisFrame)
             {
+                Time.timeScale = 1f;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
                 return;
             }

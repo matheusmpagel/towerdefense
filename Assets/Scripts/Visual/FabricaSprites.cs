@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace TowerDefense.Visual
 {
     /// <summary>
-    /// Gera e reutiliza sprites procedurais simples (quadrado, círculo e anel de alcance)
+    /// Gera e reutiliza sprites procedurais simples (quadrado, círculo, círculo bicolor, anel de alcance e corte)
     /// em cache estático, evitando assets externos e alocações repetidas.
     /// </summary>
     public static class FabricaSprites
@@ -12,6 +13,7 @@ namespace TowerDefense.Visual
         private static Sprite _circulo;
         private static Sprite _anelAlcance;
         private static Sprite _corteEspada;
+        private static readonly Dictionary<string, Sprite> _circulosBicolores = new Dictionary<string, Sprite>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetarCache()
@@ -20,6 +22,7 @@ namespace TowerDefense.Visual
             _circulo = null;
             _anelAlcance = null;
             _corteEspada = null;
+            _circulosBicolores.Clear();
         }
 
         public static Sprite Quadrado
@@ -62,6 +65,20 @@ namespace TowerDefense.Visual
             }
         }
 
+        /// <summary>
+        /// Retorna (com cache) um círculo dividido ao meio verticalmente entre corEsquerda e corDireita.
+        /// </summary>
+        public static Sprite ObterCirculoBicolor(Color corEsquerda, Color corDireita)
+        {
+            string chave = $"{ColorUtility.ToHtmlStringRGBA(corEsquerda)}_{ColorUtility.ToHtmlStringRGBA(corDireita)}";
+            if (_circulosBicolores.TryGetValue(chave, out Sprite existente) && existente != null)
+                return existente;
+
+            Sprite criado = CriarCirculoBicolor(64, corEsquerda, corDireita);
+            _circulosBicolores[chave] = criado;
+            return criado;
+        }
+
         private static Sprite CriarQuadrado()
         {
             var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false)
@@ -98,6 +115,37 @@ namespace TowerDefense.Visual
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
                     float alpha = Mathf.Clamp01((raio - dist) * 1.5f);
                     pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho);
+        }
+
+        private static Sprite CriarCirculoBicolor(int tamanho, Color corEsquerda, Color corDireita)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            float centro = (tamanho - 1) * 0.5f;
+            float raio = tamanho * 0.48f;
+            int metade = tamanho / 2;
+            var pixels = new Color[tamanho * tamanho];
+
+            for (int y = 0; y < tamanho; y++)
+            {
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float dx = x - centro;
+                    float dy = y - centro;
+                    float dist = Mathf.Sqrt(dx * dx + dy * dy);
+                    float alpha = Mathf.Clamp01((raio - dist) * 1.5f);
+                    Color baseCor = x < metade ? corEsquerda : corDireita;
+                    pixels[y * tamanho + x] = new Color(baseCor.r, baseCor.g, baseCor.b, baseCor.a * alpha);
                 }
             }
 

@@ -54,7 +54,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.AvisarOuroAlterado(_ouroAtual);
         }
 
-        private void AoTorreAtualizada(Torre torre, int custoUpgrade, string atributoMelhorado)
+        private void AoTorreAtualizada(Torre torre, int custoUpgrade)
         {
             _ouroAtual = Mathf.Max(0, _ouroAtual - custoUpgrade);
             CentralDeAvisos.AvisarOuroAlterado(_ouroAtual);

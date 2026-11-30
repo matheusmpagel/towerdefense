@@ -7,18 +7,10 @@ using TowerDefense.Visual;
 
 namespace TowerDefense.Combate
 {
-    public enum AtributoTorre
-    {
-        Vida,
-        Dano,
-        Alcance,
-        Cadencia
-    }
-
     /// <summary>
     /// Torre/Personagem configurável via Prefab ([SerializeField]) e representada por um quadrado.
     /// REGRA DE OURO: Não possui Update() nem faz polling procurando inimigos.
-    /// Escuta exclusivamente a CentralDeAvisos; suporta até 3 upgrades (+20% no atributo escolhido)
+    /// Escuta exclusivamente a CentralDeAvisos; suporta até 3 upgrades (+20% nos atributos e -20% no intervalo de cadência)
     /// e venda com reembolso de 50% do total investido.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
@@ -27,7 +19,17 @@ namespace TowerDefense.Combate
     {
         public const int MaxUpgrades = 3;
         private const float MultiplicadorUpgrade = 1.2f;
+        private const float MultiplicadorReducaoCadencia = 0.8f;
         private const float VelocidadeProjetilPadrao = 14f;
+
+        private static readonly List<Torre> _torresAtivas = new List<Torre>();
+        public static IReadOnlyList<Torre> TorresAtivas => _torresAtivas;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetarTorresAtivas()
+        {
+            _torresAtivas.Clear();
+        }
 
         [Header("Identidade (Personagem)")]
         [SerializeField] private string nomePersonagem = "Guardião";
@@ -37,7 +39,6 @@ namespace TowerDefense.Combate
         [SerializeField] private Color corAtirando = new Color(0.35f, 0.78f, 1.0f, 1f);
 
         [Header("Atributos de Combate")]
-        [SerializeField] private int vidaMaxima = 100;
         [SerializeField] private float alcance = 3.2f;
         [SerializeField] private float intervaloDisparo = 0.65f;
         [SerializeField] private int danoPorTiro = 15;
@@ -49,7 +50,6 @@ namespace TowerDefense.Combate
         private float _proximoDisparoPermitido;
         private bool _jogoAtivo = true;
 
-        private int _vidaAtual;
         private int _upgradesFeitos;
         private int _totalInvestido;
         private SlotConstrucao _slotOcupado;
@@ -57,11 +57,16 @@ namespace TowerDefense.Combate
         private SpriteRenderer _renderer;
         private SensorDeAlcance _sensorDeAlcance;
         private GameObject _indicadorAlcanceObj;
+        private GameObject _indicadorStunObj;
+        private bool _estaAtordoada;
+        private float _atordoadaAte;
+        private Coroutine _rotinaAtordoamento;
 
         public string NomePersonagem => nomePersonagem;
         public Elemento Elemento => elemento;
         public int CustoOuro => custoOuro;
         public Color CorBase => corBase;
+        public bool EstaAtordoada => _estaAtordoada;
         public Sprite SpriteVisual
         {
             get
@@ -70,8 +75,6 @@ namespace TowerDefense.Combate
                 return sr != null && sr.sprite != null ? sr.sprite : FabricaSprites.Quadrado;
             }
         }
-        public int VidaAtual => _vidaAtual;
-        public int VidaMaxima => vidaMaxima;
         public float Alcance => alcance;
         public float IntervaloDisparo => intervaloDisparo;
         public int DanoPorTiro => danoPorTiro;
@@ -83,7 +86,6 @@ namespace TowerDefense.Combate
 
         private void Awake()
         {
-            _vidaAtual = vidaMaxima;
             _totalInvestido = custoOuro;
             _esperaDisparo = new WaitForSeconds(intervaloDisparo);
 
@@ -98,27 +100,42 @@ namespace TowerDefense.Combate
             col.isTrigger = true;
 
             GarantirVisualAlcance();
+            GarantirVisualStun();
             GarantirSensorDeAlcance();
         }
 
         private void OnEnable()
         {
+            if (!_torresAtivas.Contains(this))
+                _torresAtivas.Add(this);
+
             CentralDeAvisos.OnInimigoEntrouNoAlcance += AoInimigoEntrouNoAlcance;
             CentralDeAvisos.OnInimigoSaiuDoAlcance += AoInimigoSaiuDoAlcance;
             CentralDeAvisos.OnInimigoMorreu += AoInimigoMorreu;
             CentralDeAvisos.OnInimigoChegouNaBase += AoInimigoChegouNaBase;
+            CentralDeAvisos.OnInimigoRemovidoSemDano += AoInimigoRemovidoSemDano;
+            CentralDeAvisos.OnExplosaoInimigo += AoExplosaoInimigo;
+            CentralDeAvisos.OnRaioAtordoarTorre += AoRaioAtordoarTorre;
+            CentralDeAvisos.OnTorreDestruidaPorBoss += AoTorreDestruidaPorBoss;
             CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
 
         private void OnDisable()
         {
+            _torresAtivas.Remove(this);
+
             CentralDeAvisos.OnInimigoEntrouNoAlcance -= AoInimigoEntrouNoAlcance;
             CentralDeAvisos.OnInimigoSaiuDoAlcance -= AoInimigoSaiuDoAlcance;
             CentralDeAvisos.OnInimigoMorreu -= AoInimigoMorreu;
             CentralDeAvisos.OnInimigoChegouNaBase -= AoInimigoChegouNaBase;
+            CentralDeAvisos.OnInimigoRemovidoSemDano -= AoInimigoRemovidoSemDano;
+            CentralDeAvisos.OnExplosaoInimigo -= AoExplosaoInimigo;
+            CentralDeAvisos.OnRaioAtordoarTorre -= AoRaioAtordoarTorre;
+            CentralDeAvisos.OnTorreDestruidaPorBoss -= AoTorreDestruidaPorBoss;
             CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
+            PararAtordoamentoSeNecessario();
             PararCicloSeNecessario();
         }
 
@@ -128,51 +145,25 @@ namespace TowerDefense.Combate
         }
 
         /// <summary>
-        /// Aplica um upgrade (+20% no atributo escolhido).
+        /// Aplica um upgrade global: +20% em Dano e Alcance, e -20% no intervalo de Cadência.
         /// Preço: 1x custo no upgrade 1, 2x no upgrade 2, 3x no upgrade 3 (máximo de 3 upgrades).
         /// </summary>
-        public bool AplicarUpgrade(AtributoTorre atributo)
+        public bool AplicarUpgrade()
         {
             if (!_jogoAtivo || !PodeFazerUpgrade)
                 return false;
 
             int custo = CustoProximoUpgrade;
-            string nomeAtributo;
 
-            switch (atributo)
-            {
-                case AtributoTorre.Vida:
-                    int novaVidaMax = Mathf.Max(vidaMaxima + 1, Mathf.RoundToInt(vidaMaxima * MultiplicadorUpgrade));
-                    int ganhoVida = novaVidaMax - vidaMaxima;
-                    vidaMaxima = novaVidaMax;
-                    _vidaAtual += ganhoVida;
-                    nomeAtributo = "Vida";
-                    break;
-
-                case AtributoTorre.Dano:
-                    danoPorTiro = Mathf.Max(danoPorTiro + 1, Mathf.RoundToInt(danoPorTiro * MultiplicadorUpgrade));
-                    nomeAtributo = "Dano";
-                    break;
-
-                case AtributoTorre.Alcance:
-                    alcance *= MultiplicadorUpgrade;
-                    AtualizarAlcanceFisicoEVisual();
-                    nomeAtributo = "Alcance";
-                    break;
-
-                case AtributoTorre.Cadencia:
-                    intervaloDisparo = Mathf.Max(0.08f, intervaloDisparo / MultiplicadorUpgrade);
-                    _esperaDisparo = new WaitForSeconds(intervaloDisparo);
-                    nomeAtributo = "Cadência";
-                    break;
-
-                default:
-                    return false;
-            }
+            danoPorTiro = Mathf.Max(danoPorTiro + 1, Mathf.RoundToInt(danoPorTiro * MultiplicadorUpgrade));
+            alcance *= MultiplicadorUpgrade;
+            intervaloDisparo = Mathf.Max(0.08f, intervaloDisparo * MultiplicadorReducaoCadencia);
+            _esperaDisparo = new WaitForSeconds(intervaloDisparo);
+            AtualizarAlcanceFisicoEVisual();
 
             _upgradesFeitos++;
             _totalInvestido += custo;
-            CentralDeAvisos.AvisarTorreAtualizada(this, custo, nomeAtributo);
+            CentralDeAvisos.AvisarTorreAtualizada(this, custo);
             return true;
         }
 
@@ -275,11 +266,123 @@ namespace TowerDefense.Combate
             RemoverAlvo(inimigo);
         }
 
+        private void AoInimigoRemovidoSemDano(Inimigo inimigo)
+        {
+            RemoverAlvo(inimigo);
+        }
+
+        private void AoExplosaoInimigo(Vector3 centro, float raio, float duracaoStun)
+        {
+            if (!_jogoAtivo || duracaoStun <= 0f)
+                return;
+
+            if (Vector2.Distance(transform.position, centro) <= raio)
+            {
+                AplicarAtordoamento(duracaoStun);
+            }
+        }
+
+        private void AoRaioAtordoarTorre(Inimigo boss, Torre torreAlvo, float duracaoStun)
+        {
+            if (!_jogoAtivo || torreAlvo != this || duracaoStun <= 0f)
+                return;
+
+            AplicarAtordoamento(duracaoStun);
+        }
+
+        private void AoTorreDestruidaPorBoss(Inimigo boss, Torre torreAlvo)
+        {
+            if (!_jogoAtivo || torreAlvo != this)
+                return;
+
+            if (_slotOcupado != null)
+            {
+                _slotOcupado.Liberar();
+                _slotOcupado = null;
+            }
+
+            PararAtordoamentoSeNecessario();
+            PararCicloSeNecessario();
+
+            if (_indicadorAlcanceObj != null && _indicadorAlcanceObj.activeSelf)
+                CentralDeAvisos.AvisarTorreSelecionada(null);
+
+            Destroy(gameObject);
+        }
+
         private void AoJogoEncerrado(bool vitoria)
         {
             _jogoAtivo = false;
             _alvosNoAlcance.Clear();
+            PararAtordoamentoSeNecessario();
             PararCicloSeNecessario();
+        }
+
+        private void GarantirVisualStun()
+        {
+            Transform existente = transform.Find("IndicadorStun");
+            _indicadorStunObj = existente != null ? existente.gameObject : new GameObject("IndicadorStun");
+            _indicadorStunObj.transform.SetParent(transform, false);
+            _indicadorStunObj.transform.localPosition = Vector3.zero;
+            _indicadorStunObj.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
+
+            var sr = _indicadorStunObj.GetComponent<SpriteRenderer>();
+            if (sr == null)
+                sr = _indicadorStunObj.AddComponent<SpriteRenderer>();
+            sr.sprite = FabricaSprites.AnelAlcance;
+            sr.color = new Color(1.0f, 0.62f, 0.14f, 0.92f);
+            sr.sortingOrder = 12;
+
+            _indicadorStunObj.SetActive(false);
+        }
+
+        private void AplicarAtordoamento(float duracao)
+        {
+            _atordoadaAte = Mathf.Max(_atordoadaAte, Time.time + duracao);
+            _estaAtordoada = true;
+            PararCicloSeNecessario();
+
+            if (_renderer != null)
+                _renderer.color = new Color(0.55f, 0.55f, 0.62f, 1f);
+            if (_indicadorStunObj != null)
+                _indicadorStunObj.SetActive(true);
+
+            if (_rotinaAtordoamento == null)
+                _rotinaAtordoamento = StartCoroutine(RotinaAtordoamento());
+        }
+
+        private void PararAtordoamentoSeNecessario()
+        {
+            if (_rotinaAtordoamento != null)
+            {
+                StopCoroutine(_rotinaAtordoamento);
+                _rotinaAtordoamento = null;
+            }
+
+            _estaAtordoada = false;
+            _atordoadaAte = 0f;
+            if (_indicadorStunObj != null)
+                _indicadorStunObj.SetActive(false);
+        }
+
+        private IEnumerator RotinaAtordoamento()
+        {
+            while (_jogoAtivo && Time.time < _atordoadaAte)
+            {
+                float restante = _atordoadaAte - Time.time;
+                yield return new WaitForSeconds(restante);
+            }
+
+            _rotinaAtordoamento = null;
+            _estaAtordoada = false;
+
+            if (_indicadorStunObj != null)
+                _indicadorStunObj.SetActive(false);
+            if (_renderer != null)
+                _renderer.color = corBase;
+
+            if (_jogoAtivo && _alvosNoAlcance.Count > 0)
+                IniciarCicloSeNecessario();
         }
 
         private void RemoverAlvo(Inimigo inimigo)
@@ -292,7 +395,7 @@ namespace TowerDefense.Combate
 
         private void IniciarCicloSeNecessario()
         {
-            if (_rotinaDisparo == null && _jogoAtivo && _alvosNoAlcance.Count > 0)
+            if (_rotinaDisparo == null && _jogoAtivo && !_estaAtordoada && _alvosNoAlcance.Count > 0)
             {
                 _rotinaDisparo = StartCoroutine(CicloDeDisparo());
             }
@@ -306,19 +409,19 @@ namespace TowerDefense.Combate
                 _rotinaDisparo = null;
             }
 
-            if (_renderer != null)
+            if (_renderer != null && !_estaAtordoada)
                 _renderer.color = corBase;
         }
 
         private IEnumerator CicloDeDisparo()
         {
-            while (_jogoAtivo && _alvosNoAlcance.Count > 0)
+            while (_jogoAtivo && !_estaAtordoada && _alvosNoAlcance.Count > 0)
             {
                 float restanteCooldown = _proximoDisparoPermitido - Time.time;
                 if (restanteCooldown > 0f)
                     yield return new WaitForSeconds(restanteCooldown);
 
-                if (!_jogoAtivo || _alvosNoAlcance.Count == 0)
+                if (!_jogoAtivo || _estaAtordoada || _alvosNoAlcance.Count == 0)
                     break;
 
                 Inimigo alvo = SelecionarAlvoMaisAvancado();
@@ -334,7 +437,7 @@ namespace TowerDefense.Combate
             }
 
             _rotinaDisparo = null;
-            if (_renderer != null)
+            if (_renderer != null && !_estaAtordoada)
                 _renderer.color = corBase;
         }
 

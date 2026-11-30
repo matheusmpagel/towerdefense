@@ -18,8 +18,18 @@ namespace TowerDefense.Core
         public delegate void DanoInimigoHandler(Inimigo inimigo, int dano, int vidaRestante);
         public delegate void InimigoMorreuHandler(Inimigo inimigo, int recompensaOuro);
         public delegate void InimigoNaBaseHandler(Inimigo inimigo, int danoNaBase);
+        public delegate void InimigoRemovidoSemDanoHandler(Inimigo inimigo);
+        public delegate void ExplosaoInimigoHandler(Vector3 centro, float raio, float duracaoStun);
+        public delegate void ClonesSolicitadosHandler(Inimigo clonador, int quantidade, int vidaPorClone, int indicePontoAtual, float distanciaPercorrida);
+        public delegate void InvocacaoBossHandler(Inimigo boss, int quantidadeFrente, int quantidadeBase);
+        public delegate void CriaturaForteBossHandler(Inimigo boss);
+        public delegate void RaioAtordoarTorreHandler(Inimigo boss, Torre torreAlvo, float duracaoStun);
+        public delegate void TorreDestruidaPorBossHandler(Inimigo boss, Torre torreAlvo);
+        public delegate void QteIniciadoHandler(Inimigo boss, char[] letras, float duracaoSegundos);
+        public delegate void QteOrbesIniciadoHandler(Inimigo boss, int quantidadeOrbes, float duracaoSegundos);
+        public delegate void QteConcluidoHandler(Inimigo boss, bool sucesso);
         public delegate void TorreConstruidaHandler(Torre torre, int custo);
-        public delegate void TorreAtualizadaHandler(Torre torre, int custoUpgrade, string atributoMelhorado);
+        public delegate void TorreAtualizadaHandler(Torre torre, int custoUpgrade);
         public delegate void TorreVendidaHandler(Torre torre, int valorReembolso);
         public delegate void TorreDisparouHandler(Torre torre, Inimigo alvo);
         public delegate void TorreSelecionadaHandler(Torre torreSelecionada);
@@ -29,7 +39,9 @@ namespace TowerDefense.Core
         public delegate void VidaBaseAlteradaHandler(int vidaAtual, int vidaMaxima);
         public delegate void OndaIniciadaHandler(int numeroOnda, int totalInimigos);
         public delegate void OndaConcluidaHandler(int numeroOnda);
+        public delegate void CountdownOndaHandler(int proximaOnda, int segundosRestantes);
         public delegate void JogoEncerradoHandler(bool vitoria);
+        public delegate void VelocidadeJogoAlteradaHandler(float multiplicador);
         public delegate void AvisoLogadoHandler(string mensagem);
 
         // --- Eventos públicos ---
@@ -39,6 +51,16 @@ namespace TowerDefense.Core
         public static event DanoInimigoHandler OnInimigoRecebeuDano;
         public static event InimigoMorreuHandler OnInimigoMorreu;
         public static event InimigoNaBaseHandler OnInimigoChegouNaBase;
+        public static event InimigoRemovidoSemDanoHandler OnInimigoRemovidoSemDano;
+        public static event ExplosaoInimigoHandler OnExplosaoInimigo;
+        public static event ClonesSolicitadosHandler OnClonesSolicitados;
+        public static event InvocacaoBossHandler OnInvocacaoBoss;
+        public static event CriaturaForteBossHandler OnCriaturaForteBoss;
+        public static event RaioAtordoarTorreHandler OnRaioAtordoarTorre;
+        public static event TorreDestruidaPorBossHandler OnTorreDestruidaPorBoss;
+        public static event QteIniciadoHandler OnQteIniciado;
+        public static event QteOrbesIniciadoHandler OnQteOrbesIniciado;
+        public static event QteConcluidoHandler OnQteConcluido;
         public static event TorreConstruidaHandler OnTorreConstruida;
         public static event TorreAtualizadaHandler OnTorreAtualizada;
         public static event TorreVendidaHandler OnTorreVendida;
@@ -50,7 +72,9 @@ namespace TowerDefense.Core
         public static event VidaBaseAlteradaHandler OnVidaBaseAlterada;
         public static event OndaIniciadaHandler OnOndaIniciada;
         public static event OndaConcluidaHandler OnOndaConcluida;
+        public static event CountdownOndaHandler OnCountdownOnda;
         public static event JogoEncerradoHandler OnJogoEncerrado;
+        public static event VelocidadeJogoAlteradaHandler OnVelocidadeJogoAlterada;
         public static event AvisoLogadoHandler OnAvisoLogado;
 
         // --- Métodos de publicação ---
@@ -88,16 +112,78 @@ namespace TowerDefense.Core
             PublicarLog($"[Alerta] Inimigo atingiu a base (-{danoNaBase} vida)");
         }
 
+        public static void AvisarExplosaoInimigo(Vector3 centro, float raio, float duracaoStun)
+        {
+            OnExplosaoInimigo?.Invoke(centro, raio, duracaoStun);
+            PublicarLog($"[Explosivo] Explosão! Torres no alcance atordoadas por {duracaoStun:0.#}s.");
+        }
+
+        public static void AvisarClonesSolicitados(Inimigo clonador, int quantidade, int vidaPorClone, int indicePontoAtual, float distanciaPercorrida)
+        {
+            OnClonesSolicitados?.Invoke(clonador, quantidade, vidaPorClone, indicePontoAtual, distanciaPercorrida);
+            PublicarLog($"[Clonador] {clonador.name} se dividiu em {quantidade} inimigos!");
+        }
+
+        public static void AvisarInimigoRemovidoSemDano(Inimigo inimigo, string motivoLog = null)
+        {
+            OnInimigoRemovidoSemDano?.Invoke(inimigo);
+            if (!string.IsNullOrEmpty(motivoLog))
+                PublicarLog(motivoLog);
+        }
+
+        public static void AvisarInvocacaoBoss(Inimigo boss, int quantidadeFrente, int quantidadeBase)
+        {
+            OnInvocacaoBoss?.Invoke(boss, quantidadeFrente, quantidadeBase);
+            PublicarLog($"[Boss Invocador] Invocou {quantidadeFrente + quantidadeBase} inimigos ({quantidadeFrente} à frente, {quantidadeBase} da base)!");
+        }
+
+        public static void AvisarCriaturaForteBoss(Inimigo boss)
+        {
+            OnCriaturaForteBoss?.Invoke(boss);
+            PublicarLog("[Boss Invocador] QTE falhou! Invocou uma criatura muito forte (10x vida)!");
+        }
+
+        public static void AvisarRaioAtordoarTorre(Inimigo boss, Torre torreAlvo, float duracaoStun)
+        {
+            OnRaioAtordoarTorre?.Invoke(boss, torreAlvo, duracaoStun);
+            if (torreAlvo != null)
+                PublicarLog($"[Boss Mago] Raio atordoou {torreAlvo.NomePersonagem} por {duracaoStun:0.#}s!");
+        }
+
+        public static void AvisarTorreDestruidaPorBoss(Inimigo boss, Torre torreAlvo)
+        {
+            OnTorreDestruidaPorBoss?.Invoke(boss, torreAlvo);
+            if (torreAlvo != null)
+                PublicarLog($"[Boss Mago] Raio destruidor deletou {torreAlvo.NomePersonagem}!");
+        }
+
+        public static void AvisarQteIniciado(Inimigo boss, char[] letras, float duracaoSegundos)
+        {
+            OnQteIniciado?.Invoke(boss, letras, duracaoSegundos);
+            PublicarLog($"[ALERTA BOSS] Carregando ataque mortal! Pressione as {letras.Length} letras em {duracaoSegundos:0.#}s!");
+        }
+
+        public static void AvisarQteOrbesIniciado(Inimigo boss, int quantidadeOrbes, float duracaoSegundos)
+        {
+            OnQteOrbesIniciado?.Invoke(boss, quantidadeOrbes, duracaoSegundos);
+            PublicarLog($"[ALERTA BOSS] Invocador carregando criatura suprema! Clique nos {quantidadeOrbes} orbes verdes em {duracaoSegundos:0.#}s!");
+        }
+
+        public static void AvisarQteConcluido(Inimigo boss, bool sucesso)
+        {
+            OnQteConcluido?.Invoke(boss, sucesso);
+        }
+
         public static void AvisarTorreConstruida(Torre torre, int custo)
         {
             OnTorreConstruida?.Invoke(torre, custo);
             PublicarLog($"[Construção] {torre.name} construída (-{custo} ouro)");
         }
 
-        public static void AvisarTorreAtualizada(Torre torre, int custoUpgrade, string atributoMelhorado)
+        public static void AvisarTorreAtualizada(Torre torre, int custoUpgrade)
         {
-            OnTorreAtualizada?.Invoke(torre, custoUpgrade, atributoMelhorado);
-            PublicarLog($"[Upgrade] {torre.NomePersonagem}: {atributoMelhorado} +20% (-{custoUpgrade} ouro)");
+            OnTorreAtualizada?.Invoke(torre, custoUpgrade);
+            PublicarLog($"[Upgrade] {torre.NomePersonagem} Nv.{torre.UpgradesFeitos}: atributos +20% / cadência -20% (-{custoUpgrade} ouro)");
         }
 
         public static void AvisarTorreVendida(Torre torre, int valorReembolso)
@@ -148,10 +234,21 @@ namespace TowerDefense.Core
             PublicarLog($"[Onda {numeroOnda}] Concluída!");
         }
 
+        public static void AvisarCountdownOnda(int proximaOnda, int segundosRestantes)
+        {
+            OnCountdownOnda?.Invoke(proximaOnda, segundosRestantes);
+        }
+
         public static void AvisarJogoEncerrado(bool vitoria)
         {
             OnJogoEncerrado?.Invoke(vitoria);
             PublicarLog(vitoria ? "[Fim] VITÓRIA! Todas as ondas foram defendidas." : "[Fim] DERROTA! A base foi destruída.");
+        }
+
+        public static void AvisarVelocidadeJogoAlterada(float multiplicador)
+        {
+            OnVelocidadeJogoAlterada?.Invoke(multiplicador);
+            PublicarLog($"[Velocidade] Partida em {multiplicador:0.#}x");
         }
 
         public static void PublicarLog(string mensagem)
@@ -171,6 +268,16 @@ namespace TowerDefense.Core
             OnInimigoRecebeuDano = null;
             OnInimigoMorreu = null;
             OnInimigoChegouNaBase = null;
+            OnInimigoRemovidoSemDano = null;
+            OnExplosaoInimigo = null;
+            OnClonesSolicitados = null;
+            OnInvocacaoBoss = null;
+            OnCriaturaForteBoss = null;
+            OnRaioAtordoarTorre = null;
+            OnTorreDestruidaPorBoss = null;
+            OnQteIniciado = null;
+            OnQteOrbesIniciado = null;
+            OnQteConcluido = null;
             OnTorreConstruida = null;
             OnTorreAtualizada = null;
             OnTorreVendida = null;
@@ -182,7 +289,9 @@ namespace TowerDefense.Core
             OnVidaBaseAlterada = null;
             OnOndaIniciada = null;
             OnOndaConcluida = null;
+            OnCountdownOnda = null;
             OnJogoEncerrado = null;
+            OnVelocidadeJogoAlterada = null;
             OnAvisoLogado = null;
         }
     }

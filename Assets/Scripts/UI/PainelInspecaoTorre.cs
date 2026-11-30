@@ -8,8 +8,8 @@ namespace TowerDefense.UI
 {
     /// <summary>
     /// Painel detalhado exibido ao clicar em qualquer torre no mapa.
-    /// Mostra sprite, nome, categorias bem definidas (Vida, Dano, Alcance, Cadência, Vel. Projétil, Investido),
-    /// botão de Upgrade com escolha de atributo (+20%, até 3x), botão de Vender (50% do investido) e botão X.
+    /// Mostra sprite, nome, categorias bem definidas (Elemento, Dano, Alcance, Cadência, Investido),
+    /// botão de Upgrade (+20% em todos os atributos e -20% na cadência, até 3x), botão de Vender (50% do investido) e botão X.
     /// 100% movido a eventos da CentralDeAvisos (sem Update()).
     /// </summary>
     public class PainelInspecaoTorre : MonoBehaviour
@@ -17,7 +17,6 @@ namespace TowerDefense.UI
         private Font _fonte;
         private Torre _torreAtual;
         private int _ouroAtual;
-        private bool _escolhendoAtributo;
 
         private GameObject _raizPainel;
         private Image _imagemSpriteTorre;
@@ -25,7 +24,6 @@ namespace TowerDefense.UI
         private Text _textoSubtituloUpgrades;
 
         private Text _valorElemento;
-        private Text _valorVida;
         private Text _valorDano;
         private Text _valorAlcance;
         private Text _valorCadencia;
@@ -35,7 +33,6 @@ namespace TowerDefense.UI
         private Image _fundoBotaoUpgrade;
         private Text _textoBotaoUpgrade;
 
-        private GameObject _painelEscolhaAtributo;
         private Button _botaoVender;
         private Text _textoBotaoVender;
 
@@ -47,7 +44,7 @@ namespace TowerDefense.UI
             // Painel principal ancorado no lado direito da tela
             _raizPainel = CriarPainel(canvasPai, "PainelDetalhesTorre",
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-20f, 10f), new Vector2(390f, 575f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
+                new Vector2(-20f, 10f), new Vector2(390f, 470f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
 
             // Borda superior decorativa
             CriarPainel(_raizPainel.transform, "FaixaTopo",
@@ -98,40 +95,24 @@ namespace TowerDefense.UI
             float y = -132f;
             float passo = 38f;
             _valorElemento = CriarLinhaAtributo(_raizPainel.transform, "ELEMENTO", Color.white, y);
-            _valorVida = CriarLinhaAtributo(_raizPainel.transform, "VIDA", new Color(0.32f, 0.88f, 0.55f, 1f), y - passo * 1);
-            _valorDano = CriarLinhaAtributo(_raizPainel.transform, "DANO", new Color(1.0f, 0.48f, 0.36f, 1f), y - passo * 2);
-            _valorAlcance = CriarLinhaAtributo(_raizPainel.transform, "ALCANCE", new Color(0.42f, 0.82f, 1.0f, 1f), y - passo * 3);
-            _valorCadencia = CriarLinhaAtributo(_raizPainel.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.38f, 1f), y - passo * 4);
-            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 5);
+            _valorDano = CriarLinhaAtributo(_raizPainel.transform, "DANO", new Color(1.0f, 0.48f, 0.36f, 1f), y - passo * 1);
+            _valorAlcance = CriarLinhaAtributo(_raizPainel.transform, "ALCANCE", new Color(0.42f, 0.82f, 1.0f, 1f), y - passo * 2);
+            _valorCadencia = CriarLinhaAtributo(_raizPainel.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.38f, 1f), y - passo * 3);
+            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 4);
 
-            // Botão Upgrade principal
+            // Descrição resumida do efeito do upgrade
+            CriarTexto(_raizPainel.transform, "InfoUpgrade", "Upgrade: Dano/Alcance +20% | Cadência -20%", 13,
+                TextAnchor.MiddleCenter, new Color(0.70f, 0.84f, 0.96f, 0.95f),
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -326f), new Vector2(354f, 20f));
+
+            // Botão Upgrade principal (aplica direto em todos os atributos)
             (_botaoUpgrade, _textoBotaoUpgrade) = CriarBotao(_raizPainel.transform, "BotaoUpgrade",
                 "Upgrade 1/3 ($50)", new Color(0.18f, 0.54f, 0.86f, 1f), 20,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -372f), new Vector2(354f, 46f),
-                AlternarMenuEscolhaAtributo);
+                new Vector2(0f, -352f), new Vector2(354f, 46f),
+                AoClicarUpgrade);
             _fundoBotaoUpgrade = _botaoUpgrade.GetComponent<Image>();
-
-            // Subpainel de escolha de atributo (+20%)
-            _painelEscolhaAtributo = CriarPainel(_raizPainel.transform, "EscolhaAtributo",
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -424f), new Vector2(354f, 86f), new Color(0.11f, 0.16f, 0.24f, 0.98f));
-
-            CriarTexto(_painelEscolhaAtributo.transform, "TituloEscolha", "Escolha o atributo (+20%):", 14,
-                TextAnchor.UpperCenter, new Color(0.80f, 0.90f, 1f, 1f),
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -3f), new Vector2(0f, 20f));
-
-            CriarBotaoAtributo(_painelEscolhaAtributo.transform, "Vida +20%", AtributoTorre.Vida,
-                new Color(0.18f, 0.58f, 0.36f, 1f), new Vector2(-86f, -36f));
-            CriarBotaoAtributo(_painelEscolhaAtributo.transform, "Dano +20%", AtributoTorre.Dano,
-                new Color(0.72f, 0.30f, 0.24f, 1f), new Vector2(86f, -36f));
-            CriarBotaoAtributo(_painelEscolhaAtributo.transform, "Alcance +20%", AtributoTorre.Alcance,
-                new Color(0.18f, 0.48f, 0.72f, 1f), new Vector2(-86f, -68f));
-            CriarBotaoAtributo(_painelEscolhaAtributo.transform, "Cadência +20%", AtributoTorre.Cadencia,
-                new Color(0.68f, 0.52f, 0.16f, 1f), new Vector2(86f, -68f));
-
-            _painelEscolhaAtributo.SetActive(false);
 
             // Botão Vender na base do painel
             (_botaoVender, _textoBotaoVender) = CriarBotao(_raizPainel.transform, "BotaoVender",
@@ -164,15 +145,12 @@ namespace TowerDefense.UI
         private void AoTorreSelecionada(Torre torre)
         {
             _torreAtual = torre;
-            _escolhendoAtributo = false;
 
             if (_raizPainel == null) return;
 
             if (_torreAtual == null)
             {
                 _raizPainel.SetActive(false);
-                if (_painelEscolhaAtributo != null)
-                    _painelEscolhaAtributo.SetActive(false);
                 return;
             }
 
@@ -180,11 +158,10 @@ namespace TowerDefense.UI
             AtualizarVisual();
         }
 
-        private void AoTorreAtualizada(Torre torre, int custoUpgrade, string atributoMelhorado)
+        private void AoTorreAtualizada(Torre torre, int custoUpgrade)
         {
             if (torre == _torreAtual && _torreAtual != null)
             {
-                _escolhendoAtributo = false;
                 AtualizarVisual();
             }
         }
@@ -199,30 +176,13 @@ namespace TowerDefense.UI
         private void AoJogoEncerrado(bool vitoria)
         {
             _torreAtual = null;
-            _escolhendoAtributo = false;
             if (_raizPainel != null)
                 _raizPainel.SetActive(false);
         }
 
         // --- Ações dos botões ---
 
-        private void AlternarMenuEscolhaAtributo()
-        {
-            if (_torreAtual == null || !_torreAtual.PodeFazerUpgrade)
-                return;
-
-            if (_ouroAtual < _torreAtual.CustoProximoUpgrade)
-            {
-                CentralDeAvisos.PublicarLog($"[Upgrade] Ouro insuficiente! Precisa de ${_torreAtual.CustoProximoUpgrade}.");
-                return;
-            }
-
-            _escolhendoAtributo = !_escolhendoAtributo;
-            if (_painelEscolhaAtributo != null)
-                _painelEscolhaAtributo.SetActive(_escolhendoAtributo);
-        }
-
-        private void AoEscolherAtributo(AtributoTorre atributo)
+        private void AoClicarUpgrade()
         {
             if (_torreAtual == null || !_torreAtual.PodeFazerUpgrade)
                 return;
@@ -234,7 +194,7 @@ namespace TowerDefense.UI
                 return;
             }
 
-            _torreAtual.AplicarUpgrade(atributo);
+            _torreAtual.AplicarUpgrade();
         }
 
         private void AoClicarVender()
@@ -258,7 +218,6 @@ namespace TowerDefense.UI
 
             _valorElemento.text = _torreAtual.Elemento.ObterNome();
             _valorElemento.color = _torreAtual.Elemento.ObterCor();
-            _valorVida.text = $"{_torreAtual.VidaAtual} / {_torreAtual.VidaMaxima}";
             _valorDano.text = $"{_torreAtual.DanoPorTiro}";
             _valorAlcance.text = $"{_torreAtual.Alcance:0.00}";
             float tirosPorSegundo = _torreAtual.IntervaloDisparo > 0f ? 1f / _torreAtual.IntervaloDisparo : 0f;
@@ -266,9 +225,6 @@ namespace TowerDefense.UI
             _valorInvestido.text = $"${_torreAtual.TotalInvestido}";
 
             _textoBotaoVender.text = $"Vender  (+${_torreAtual.ValorVenda})";
-
-            if (_painelEscolhaAtributo != null)
-                _painelEscolhaAtributo.SetActive(_escolhendoAtributo && _torreAtual.PodeFazerUpgrade);
 
             AtualizarEstadoBotoes();
         }
@@ -282,8 +238,6 @@ namespace TowerDefense.UI
                 _botaoUpgrade.interactable = false;
                 _textoBotaoUpgrade.text = $"Upgrade Máximo ({Torre.MaxUpgrades}/{Torre.MaxUpgrades})";
                 _fundoBotaoUpgrade.color = new Color(0.24f, 0.28f, 0.34f, 0.9f);
-                if (_painelEscolhaAtributo != null)
-                    _painelEscolhaAtributo.SetActive(false);
                 return;
             }
 
@@ -294,13 +248,6 @@ namespace TowerDefense.UI
             _fundoBotaoUpgrade.color = podePagar
                 ? new Color(0.18f, 0.56f, 0.88f, 1f)
                 : new Color(0.32f, 0.30f, 0.34f, 0.85f);
-
-            if (!podePagar && _escolhendoAtributo)
-            {
-                _escolhendoAtributo = false;
-                if (_painelEscolhaAtributo != null)
-                    _painelEscolhaAtributo.SetActive(false);
-            }
         }
 
         // --- Auxiliares de UI ---
@@ -320,14 +267,6 @@ namespace TowerDefense.UI
                 corValor,
                 new Vector2(0.45f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
                 new Vector2(-12f, 0f), Vector2.zero);
-        }
-
-        private void CriarBotaoAtributo(Transform pai, string rotulo, AtributoTorre atributo, Color cor, Vector2 pos)
-        {
-            CriarBotao(pai, $"Btn_{atributo}", rotulo, cor, 15,
-                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                pos, new Vector2(164f, 26f),
-                () => AoEscolherAtributo(atributo));
         }
 
         private GameObject CriarPainel(Transform pai, string nome, Vector2 anchorMin, Vector2 anchorMax,

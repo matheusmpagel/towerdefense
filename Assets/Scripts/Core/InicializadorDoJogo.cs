@@ -56,7 +56,7 @@ namespace TowerDefense.Core
 
         private static void AoCenaCarregada(Scene cena, LoadSceneMode modo)
         {
-            if (Object.FindFirstObjectByType<GerenciadorDeOndas>() != null)
+            if (Object.FindAnyObjectByType<GerenciadorDeOndas>() != null)
                 return;
 
             if (_iniciarDiretoNaPartida)
@@ -72,7 +72,7 @@ namespace TowerDefense.Core
         public static void MostrarTelaInicial()
         {
             ConfigurarCamera();
-            if (Object.FindFirstObjectByType<TelaInicialMenu>() != null)
+            if (Object.FindAnyObjectByType<TelaInicialMenu>() != null)
                 return;
 
             var menuObj = new GameObject("TelaInicialMenu");
@@ -82,12 +82,13 @@ namespace TowerDefense.Core
         public static void IniciarPartida()
         {
             _iniciarDiretoNaPartida = true;
-            if (Object.FindFirstObjectByType<GerenciadorDeOndas>() == null)
+            if (Object.FindAnyObjectByType<GerenciadorDeOndas>() == null)
                 MontarCenaCompleta();
         }
 
         public static void VoltarParaTelaInicial()
         {
+            Time.timeScale = 1f;
             _iniciarDiretoNaPartida = false;
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
