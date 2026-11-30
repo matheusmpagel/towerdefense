@@ -16,7 +16,7 @@ namespace TowerDefense.Combate.Poderes
             var lider = MaisAvancado(InimigosNoAlcance());
             if (lider == null) return;
             Anunciar();
-            if (Resistente(lider)) Parar(lider, 3f);
+            if (lider.EhBoss || lider.EhCriaturaForte) Parar(lider, 3f);
             else Executar(lider);
         }
     }

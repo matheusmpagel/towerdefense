@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Erase: Uma vez por partida, quando houver 5 ou mais inimigos no alcance, apaga todos os inimigos comuns de uma vez (Boss e criaturas fortes resistem).
+    /// Erase: Uma vez por partida, quando houver 5 ou mais inimigos no alcance, apaga todos os inimigos comuns de uma vez.
     /// </summary>
     public class PoderLain : PoderPersonagem
     {
@@ -20,7 +20,7 @@ namespace TowerDefense.Combate.Poderes
             _usado = true;
             Anunciar();
             foreach (var x in inimigos)
-                if (!Resistente(x)) Executar(x);
+                if (!x.EhBoss) Executar(x);
         }
     }
 }

@@ -20,7 +20,7 @@ namespace TowerDefense.Combate.Poderes
             Anunciar();
             var inimigos = InimigosNoAlcance();
             for (int k = 0; k < 10 && inimigos.Count > 0; k++)
-                Ferir(Aleatorio(inimigos), Dano(0.4f));
+                Ferir(Aleatorio(inimigos), Dano(0.5f));
         }
     }
 }

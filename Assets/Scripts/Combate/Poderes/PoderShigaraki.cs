@@ -6,12 +6,11 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Decadência: Inimigo atingido começa a se desfazer: quando morre, a decadência pula para o inimigo mais próximo (no máximo uma vez a cada 2s).
+    /// Decadência: Inimigo atingido começa a se desfazer: quando morre, a decadência pula para o inimigo mais próximo, em cadeia.
     /// </summary>
     public class PoderShigaraki : PoderPersonagem
     {
         private readonly HashSet<Inimigo> _decaindo = new HashSet<Inimigo>();
-        private float _proximaCadeia;
 
         protected override void AoDisparar(Inimigo alvo)
         {
@@ -21,7 +20,6 @@ namespace TowerDefense.Combate.Poderes
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
             if (inimigo == null || !_decaindo.Remove(inimigo)) return;
-            if (Time.time < _proximaCadeia) return;
 
             Vector3 posicao = inimigo.transform.position;
             Inimigo proximo = null;
@@ -33,7 +31,6 @@ namespace TowerDefense.Combate.Poderes
             }
             if (proximo == null) return;
 
-            _proximaCadeia = Time.time + 2f;
             if (CadaN(abates, 5)) Anunciar();
             _decaindo.Add(proximo);
             Ferir(proximo, Dano(1f));

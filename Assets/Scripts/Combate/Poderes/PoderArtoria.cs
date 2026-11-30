@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Excalibur: O primeiro ataque de cada onda é a Excalibur: dano 4x em todos no alcance. Avalon: uma vez por partida, quando a base é atingida, cura 2.
+    /// Excalibur: O primeiro ataque de cada onda é a Excalibur: dano 3x em todos no alcance. Avalon: uma vez por partida, quando a base é atingida, cura 2.
     /// </summary>
     public class PoderArtoria : PoderPersonagem
     {
@@ -24,7 +24,7 @@ namespace TowerDefense.Combate.Poderes
             _excaliburPronta = false;
             Anunciar();
             foreach (var x in InimigosNoAlcance())
-                Ferir(x, Dano(4f));
+                Ferir(x, Dano(3f));
         }
 
         protected override void AoBaseAtingida(int dano)

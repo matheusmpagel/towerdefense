@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Miasma: Cada ataque espalha miasma em todos no alcance (dano pequeno). Absorve os primeiros 10 abates: +1 de dano cada.
+    /// Miasma: Cada ataque espalha miasma em todos no alcance (dano pequeno). Absorve os primeiros 30 abates: +1 de dano cada.
     /// </summary>
     public class PoderNaraku : PoderPersonagem
     {
@@ -18,7 +18,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
-            if (abates <= 10) torre.AumentarDano(1);
+            if (abates <= 30) torre.AumentarDano(1);
             if (CadaN(abates, 10)) Anunciar();
         }
     }

@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Fúria de Esparta: A fúria enche 8% por ataque e 25% quando a base é atingida. Cheia: 5s de modo berserker, dano dobrado e as Lâminas do Caos acertam quem está em volta do alvo.
+    /// Fúria de Esparta: A fúria enche 10% por ataque e 25% quando a base é atingida. Cheia: 6s de modo berserker, dano 2,5x e as Lâminas do Caos acertam quem está em volta do alvo.
     /// </summary>
     public class PoderKratos : PoderPersonagem
     {
@@ -18,12 +18,12 @@ namespace TowerDefense.Combate.Poderes
             if (Time.time < _berserkerAte)
             {
                 Vector3 centro = alvo.transform.position;
-                Ferir(alvo, Dano(1f));
+                Ferir(alvo, Dano(1.5f));
                 foreach (var x in Perto(centro, 1.2f))
-                    if (x != alvo) Ferir(x, Dano(0.4f));
+                    if (x != alvo) Ferir(x, Dano(0.6f));
                 return;
             }
-            EncherFuria(8);
+            EncherFuria(10);
         }
 
         protected override void AoBaseAtingida(int dano) => EncherFuria(25);
@@ -34,7 +34,7 @@ namespace TowerDefense.Combate.Poderes
             _furia += quantidade;
             if (_furia < 100) return;
             _furia = 0;
-            _berserkerAte = Time.time + 5f;
+            _berserkerAte = Time.time + 6f;
             Anunciar();
         }
     }

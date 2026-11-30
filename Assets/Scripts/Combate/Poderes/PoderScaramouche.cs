@@ -18,7 +18,7 @@ namespace TowerDefense.Combate.Poderes
             for (int k = 0; k < 5 && inimigos.Count > 0; k++)
             {
                 var x = Aleatorio(inimigos);
-                Ferir(x, Dano(0.3f));
+                Ferir(x, Dano(0.4f));
                 Lentidao(x, 0.7f, 1.5f);
             }
         }

@@ -14,7 +14,7 @@ namespace TowerDefense.Combate.Poderes
         {
             var atingidos = new HashSet<Inimigo> { alvo };
             Vector3 posicao = alvo.transform.position;
-            float mult = 0.5f;
+            float mult = 0.7f;
 
             for (int salto = 0; salto < 3; salto++)
             {
@@ -31,7 +31,7 @@ namespace TowerDefense.Combate.Poderes
                 posicao = proximo.transform.position;
                 atingidos.Add(proximo);
                 Ferir(proximo, Dano(mult));
-                mult *= 0.6f;
+                mult *= 0.7f;
             }
             if (CadaN(disparos, 12)) Anunciar();
         }

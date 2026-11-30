@@ -12,7 +12,7 @@ namespace TowerDefense.Combate.Poderes
     {
         protected override void AoDisparar(Inimigo alvo)
         {
-            StartCoroutine(Queimar(alvo, 5, 0.1f));
+            StartCoroutine(Queimar(alvo, 5, 0.15f));
             Lentidao(alvo, 0.8f, 2.5f);
             if (CadaN(disparos, 15)) Anunciar();
         }

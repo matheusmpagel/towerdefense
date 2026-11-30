@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Interrogatório: Passos Silenciosos: o primeiro ataque em cada inimigo causa +75% de dano. A cada 3 abates interroga: ouro em dobro e o próximo inimigo a surgir entra lento.
+    /// Interrogatório: Passos Silenciosos: o primeiro ataque em cada inimigo causa dano dobrado. A cada 3 abates interroga: ouro triplo e o próximo inimigo a surgir entra lento.
     /// </summary>
     public class PoderCaveira : PoderPersonagem
     {
@@ -16,7 +16,7 @@ namespace TowerDefense.Combate.Poderes
         protected override void AoDisparar(Inimigo alvo)
         {
             if (_jaAtacados.Add(alvo))
-                Ferir(alvo, Dano(0.75f));
+                Ferir(alvo, Dano(1f));
         }
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
@@ -24,7 +24,7 @@ namespace TowerDefense.Combate.Poderes
             _jaAtacados.Remove(inimigo);
             if (!CadaN(abates, 3)) return;
             Anunciar();
-            GanharOuro(recompensaOuro);
+            GanharOuro(recompensaOuro * 3);
             _marcarProximo = true;
         }
 

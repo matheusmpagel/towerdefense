@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Tusk: Evolui do Act 1 ao Act 4 a cada 10 abates: +20% de dano por Act. No Act 4, a rotação infinita deixa o alvo lento.
+    /// Tusk: Evolui do Act 1 ao Act 4 a cada 10 abates: +25% de dano por Act. No Act 4, a rotação infinita deixa o alvo lento.
     /// </summary>
     public class PoderJohnnyJoestar : PoderPersonagem
     {
@@ -14,7 +14,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoDisparar(Inimigo alvo)
         {
-            if (_ato > 1) Ferir(alvo, Dano(0.2f * (_ato - 1)));
+            if (_ato > 1) Ferir(alvo, Dano(0.25f * (_ato - 1)));
             if (_ato >= 4) Lentidao(alvo, 0.7f, 1f);
         }
 

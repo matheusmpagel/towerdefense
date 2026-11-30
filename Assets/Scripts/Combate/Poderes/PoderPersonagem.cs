@@ -175,9 +175,6 @@ namespace TowerDefense.Combate.Poderes
             if (quantidade > 0) CentralDeAvisos.AvisarBaseCurada(quantidade);
         }
 
-        /// <summary>Boss e criaturas fortes resistem a poderes de morte instantânea.</summary>
-        protected static bool Resistente(Inimigo inimigo) => inimigo.EhBoss || inimigo.EhCriaturaForte;
-
         protected static float FracaoVida(Inimigo inimigo)
         {
             return inimigo.VidaMaximaEfetiva > 0 ? (float)inimigo.VidaAtual / inimigo.VidaMaximaEfetiva : 1f;
