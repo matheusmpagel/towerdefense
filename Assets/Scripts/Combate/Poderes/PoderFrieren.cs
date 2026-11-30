@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Mana Escondida: Esconde a mana: o primeiro ataque de cada onda causa dano 4x. A cada 3 ataques, Zoltraak extra (dano 3x contra Boss, como caçadora de demônios).
+    /// Mana Escondida: Esconde a mana: o primeiro ataque de cada onda causa dano 4x. A cada 4 ataques, Zoltraak extra (dano 2,5x contra Boss, como caçadora de demônios).
     /// </summary>
     public class PoderFrieren : PoderPersonagem
     {
@@ -26,8 +26,8 @@ namespace TowerDefense.Combate.Poderes
                 Ferir(alvo, Dano(4f));
             }
 
-            if (CadaN(disparos, 3))
-                Ferir(alvo, Dano(alvo.EhBoss ? 3f : 1.5f));
+            if (CadaN(disparos, 4))
+                Ferir(alvo, Dano(alvo.EhBoss ? 2.5f : 1.2f));
         }
     }
 }

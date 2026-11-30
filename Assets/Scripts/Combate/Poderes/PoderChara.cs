@@ -6,14 +6,16 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Determinação: A cada 20 ataques, teleporta atrás do inimigo com mais vida no alcance e causa 999999 de dano.
+    /// Determinação: A cada 30 ataques, teleporta atrás do inimigo comum com mais vida no alcance e causa 999999 de dano (não funciona em Boss nem criatura forte).
     /// </summary>
     public class PoderChara : PoderPersonagem
     {
         protected override void AoDisparar(Inimigo alvo)
         {
-            if (!CadaN(disparos, 20)) return;
-            var forte = MaisForte(InimigosNoAlcance());
+            if (!CadaN(disparos, 30)) return;
+            var comuns = InimigosNoAlcance();
+            comuns.RemoveAll(Resistente);
+            var forte = MaisForte(comuns);
             if (forte == null) return;
             Anunciar();
             Ferir(forte, 999999);

@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Zandatsu: Quando o alvo fica abaixo de 30% de vida, corta e elimina na hora; os 3 ataques seguintes causam dano dobrado.
+    /// Zandatsu: Quando o alvo fica abaixo de 20% de vida, corta e elimina na hora; os 3 ataques seguintes causam +50% de dano.
     /// </summary>
     public class PoderRaidenMGR : PoderPersonagem
     {
@@ -17,10 +17,10 @@ namespace TowerDefense.Combate.Poderes
             if (_turbinados > 0)
             {
                 _turbinados--;
-                Ferir(alvo, Dano(1f));
+                Ferir(alvo, Dano(0.5f));
             }
 
-            if (!alvo.EstaVivo || alvo.EhBoss || FracaoVida(alvo) > 0.3f) return;
+            if (!alvo.EstaVivo || Resistente(alvo) || FracaoVida(alvo) > 0.2f) return;
             Anunciar();
             Executar(alvo);
             _turbinados = 3;

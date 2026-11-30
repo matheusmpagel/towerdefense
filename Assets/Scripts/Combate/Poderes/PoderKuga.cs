@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Ataque em Sequência: Cada golpe seguido no mesmo alvo soma +20% de dano (até +100%). Trocar de alvo zera a sequência.
+    /// Ataque em Sequência: Cada golpe seguido no mesmo alvo soma +20% de dano (até +60%). Trocar de alvo zera a sequência.
     /// </summary>
     public class PoderKuga : PoderPersonagem
     {
@@ -17,8 +17,8 @@ namespace TowerDefense.Combate.Poderes
         {
             if (alvo == _ultimo)
             {
-                _sequencia = Mathf.Min(5, _sequencia + 1);
-                if (_sequencia == 5 && CadaN(disparos, 5)) Anunciar();
+                _sequencia = Mathf.Min(3, _sequencia + 1);
+                if (_sequencia == 3 && CadaN(disparos, 5)) Anunciar();
             }
             else
             {

@@ -6,13 +6,13 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Death Note: A cada 10 ataques escreve o nome do alvo no caderno: se for comum, ele morre 4 segundos depois, de ataque cardíaco.
+    /// Death Note: A cada 12 ataques escreve o nome do alvo no caderno: se for comum, ele morre 4 segundos depois, de ataque cardíaco.
     /// </summary>
     public class PoderLightYagami : PoderPersonagem
     {
         protected override void AoDisparar(Inimigo alvo)
         {
-            if (!CadaN(disparos, 10) || alvo.EhBoss) return;
+            if (!CadaN(disparos, 12) || Resistente(alvo)) return;
             Anunciar();
             StartCoroutine(AtaqueCardiaco(alvo));
         }

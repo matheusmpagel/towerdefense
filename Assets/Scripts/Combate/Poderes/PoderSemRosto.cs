@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Devorar: Cada abate é devorado: +1 de dano (até +30). A cada 5 abates, cospe 5 de ouro.
+    /// Devorar: Cada abate é devorado: +1 de dano (até +10). A cada 5 abates, cospe 5 de ouro.
     /// </summary>
     public class PoderSemRosto : PoderPersonagem
     {
@@ -14,7 +14,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
-            if (_bonus < 30)
+            if (_bonus < 10)
             {
                 _bonus++;
                 torre.AumentarDano(1);

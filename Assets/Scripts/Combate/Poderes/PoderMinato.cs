@@ -21,7 +21,7 @@ namespace TowerDefense.Combate.Poderes
             var marcados = new List<Inimigo>(_kunais);
             _kunais.Clear();
             foreach (var x in marcados)
-                Ferir(x, Dano(1.2f));
+                Ferir(x, Dano(0.8f));
         }
     }
 }

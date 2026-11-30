@@ -14,7 +14,7 @@ namespace TowerDefense.Combate.Poderes
         {
             Vector3 centro = alvo.transform.position;
             bool chuva = alvo.TemElemento && alvo.ElementoAtual == Elemento.Agua;
-            float mult = chuva ? 0.2f : 0.6f;
+            float mult = chuva ? 0.15f : 0.5f;
             foreach (var x in Perto(centro, 1.2f))
                 if (x != alvo) Ferir(x, Dano(mult));
             if (CadaN(disparos, 10)) Anunciar();

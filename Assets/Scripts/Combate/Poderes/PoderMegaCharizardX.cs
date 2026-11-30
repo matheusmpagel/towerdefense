@@ -20,7 +20,7 @@ namespace TowerDefense.Combate.Poderes
 
         private IEnumerator QueimarAzul(Inimigo alvo)
         {
-            yield return Queimar(alvo, 4, 0.2f);
+            yield return Queimar(alvo, 4, 0.12f);
             _queimando.Remove(alvo);
         }
 
@@ -29,7 +29,7 @@ namespace TowerDefense.Combate.Poderes
             if (inimigo == null || !_queimando.Remove(inimigo)) return;
             Anunciar();
             foreach (var x in Perto(inimigo.transform.position, 1.5f))
-                Ferir(x, Dano(1f));
+                Ferir(x, Dano(0.6f));
         }
         private IEnumerator Queimar(Inimigo alvo, int ticks, float mult)
         {

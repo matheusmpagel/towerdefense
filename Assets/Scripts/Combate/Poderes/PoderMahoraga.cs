@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Adaptação: Se adapta a cada tipo de inimigo: +5% de dano contra aquele tipo a cada golpe, até +100%.
+    /// Adaptação: Se adapta a cada tipo de inimigo: +5% de dano contra aquele tipo a cada golpe, até +60%.
     /// </summary>
     public class PoderMahoraga : PoderPersonagem
     {
@@ -17,9 +17,9 @@ namespace TowerDefense.Combate.Poderes
             string tipo = alvo.NomeInimigo ?? "";
             _adaptacao.TryGetValue(tipo, out int nivel);
             if (nivel > 0) Ferir(alvo, Dano(0.05f * nivel));
-            if (nivel >= 20) return;
+            if (nivel >= 12) return;
             _adaptacao[tipo] = nivel + 1;
-            if (nivel + 1 == 20) Anunciar();
+            if (nivel + 1 == 12) Anunciar();
         }
     }
 }

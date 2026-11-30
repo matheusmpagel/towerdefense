@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Lei dos Ciclos: Flechas que também acertam um segundo inimigo. Uma vez por partida, depois de a base ser atingida 3 vezes, cura 3 e purifica todos os inimigos comuns no alcance.
+    /// Lei dos Ciclos: Flechas que também acertam um segundo inimigo (35% do dano). Uma vez por partida, depois de a base ser atingida 3 vezes, cura 3 e purifica todos os inimigos comuns no alcance.
     /// </summary>
     public class PoderMadoka : PoderPersonagem
     {
@@ -18,7 +18,7 @@ namespace TowerDefense.Combate.Poderes
             foreach (var x in InimigosNoAlcance())
             {
                 if (x == alvo) continue;
-                Ferir(x, Dano(0.5f));
+                Ferir(x, Dano(0.35f));
                 break;
             }
         }
@@ -31,7 +31,7 @@ namespace TowerDefense.Combate.Poderes
             Anunciar();
             CurarBase(3);
             foreach (var x in InimigosNoAlcance())
-                if (!x.EhBoss) Executar(x);
+                if (!Resistente(x)) Executar(x);
         }
     }
 }

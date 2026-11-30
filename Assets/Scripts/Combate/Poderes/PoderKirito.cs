@@ -30,7 +30,7 @@ namespace TowerDefense.Combate.Poderes
                     alvo = MaisAvancado(InimigosNoAlcance());
                     if (alvo == null) break;
                 }
-                Ferir(alvo, Dano(0.3f));
+                Ferir(alvo, Dano(0.2f));
                 yield return espera;
             }
             _emCombo = false;

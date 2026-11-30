@@ -20,7 +20,7 @@ namespace TowerDefense.Combate.Poderes
         {
             yield return new WaitForSeconds(0.5f);
             if (jogoAtivo && alvo != null && alvo.EstaVivo)
-                Ferir(alvo, Dano(0.8f));
+                Ferir(alvo, Dano(0.4f));
         }
     }
 }

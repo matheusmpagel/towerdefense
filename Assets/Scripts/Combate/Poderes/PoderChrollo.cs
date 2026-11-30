@@ -26,7 +26,7 @@ namespace TowerDefense.Combate.Poderes
             {
                 yield return espera;
                 var inimigos = InimigosNoAlcance();
-                if (inimigos.Count > 0) Ferir(Aleatorio(inimigos), Dano(0.25f));
+                if (inimigos.Count > 0) Ferir(Aleatorio(inimigos), Dano(0.15f));
             }
             _peixes--;
         }

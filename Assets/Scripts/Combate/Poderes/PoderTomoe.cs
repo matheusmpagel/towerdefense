@@ -6,18 +6,18 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Fogo de Raposa: Duas chamas de raposa giram em volta: a cada ataque, atingem 2 inimigos aleatórios e os deixam queimando.
+    /// Fogo de Raposa: Uma chama de raposa gira em volta: a cada ataque, atinge 1 inimigo aleatório e os deixam queimando.
     /// </summary>
     public class PoderTomoe : PoderPersonagem
     {
         protected override void AoDisparar(Inimigo alvo)
         {
             var inimigos = InimigosNoAlcance();
-            for (int k = 0; k < 2 && inimigos.Count > 0; k++)
+            for (int k = 0; k < 1 && inimigos.Count > 0; k++)
             {
                 var x = Aleatorio(inimigos);
-                Ferir(x, Dano(0.35f));
-                StartCoroutine(Queimar(x, 2, 0.2f));
+                Ferir(x, Dano(0.25f));
+                StartCoroutine(Queimar(x, 2, 0.1f));
             }
             if (CadaN(disparos, 12)) Anunciar();
         }

@@ -6,7 +6,7 @@ using TowerDefense.Core;
 namespace TowerDefense.Combate.Poderes
 {
     /// <summary>
-    /// Toque da Vida: Rouba anos de vida: cada abate guarda o ouro do inimigo como anos; com 60 anos, cura 1 da base. A cada 10 ataques, o toque deixa o alvo lento.
+    /// Toque da Vida: Rouba anos de vida: cada abate guarda o ouro do inimigo como anos; com 30 anos, cura 1 da base. A cada 10 ataques, o toque deixa o alvo lento.
     /// </summary>
     public class PoderAngelDevil : PoderPersonagem
     {
@@ -20,8 +20,8 @@ namespace TowerDefense.Combate.Poderes
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
             _anos += Mathf.Max(1, recompensaOuro);
-            if (_anos < 60) return;
-            _anos -= 60;
+            if (_anos < 30) return;
+            _anos -= 30;
             Anunciar();
             CurarBase(1);
         }
