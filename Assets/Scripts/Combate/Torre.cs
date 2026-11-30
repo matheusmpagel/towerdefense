@@ -60,7 +60,14 @@ namespace TowerDefense.Combate
         public string NomePersonagem => nomePersonagem;
         public int CustoOuro => custoOuro;
         public Color CorBase => corBase;
-        public Sprite SpriteVisual => _renderer != null && _renderer.sprite != null ? _renderer.sprite : FabricaSprites.Quadrado;
+        public Sprite SpriteVisual
+        {
+            get
+            {
+                var sr = _renderer != null ? _renderer : GetComponent<SpriteRenderer>();
+                return sr != null && sr.sprite != null ? sr.sprite : FabricaSprites.Quadrado;
+            }
+        }
         public int VidaAtual => _vidaAtual;
         public int VidaMaxima => vidaMaxima;
         public float Alcance => alcance;

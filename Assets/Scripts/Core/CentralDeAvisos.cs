@@ -24,6 +24,7 @@ namespace TowerDefense.Core
         public delegate void TorreDisparouHandler(Torre torre, Inimigo alvo);
         public delegate void TorreSelecionadaHandler(Torre torreSelecionada);
         public delegate void PersonagemSelecionadoHandler(Torre prefabPersonagem);
+        public delegate void EquipeAlteradaHandler();
         public delegate void OuroAlteradoHandler(int ouroAtual);
         public delegate void VidaBaseAlteradaHandler(int vidaAtual, int vidaMaxima);
         public delegate void OndaIniciadaHandler(int numeroOnda, int totalInimigos);
@@ -44,6 +45,7 @@ namespace TowerDefense.Core
         public static event TorreDisparouHandler OnTorreDisparou;
         public static event TorreSelecionadaHandler OnTorreSelecionada;
         public static event PersonagemSelecionadoHandler OnPersonagemSelecionado;
+        public static event EquipeAlteradaHandler OnEquipeAlterada;
         public static event OuroAlteradoHandler OnOuroAlterado;
         public static event VidaBaseAlteradaHandler OnVidaBaseAlterada;
         public static event OndaIniciadaHandler OnOndaIniciada;
@@ -119,6 +121,11 @@ namespace TowerDefense.Core
             OnPersonagemSelecionado?.Invoke(prefabPersonagem);
         }
 
+        public static void AvisarEquipeAlterada()
+        {
+            OnEquipeAlterada?.Invoke();
+        }
+
         public static void AvisarOuroAlterado(int ouroAtual)
         {
             OnOuroAlterado?.Invoke(ouroAtual);
@@ -170,6 +177,7 @@ namespace TowerDefense.Core
             OnTorreDisparou = null;
             OnTorreSelecionada = null;
             OnPersonagemSelecionado = null;
+            OnEquipeAlterada = null;
             OnOuroAlterado = null;
             OnVidaBaseAlterada = null;
             OnOndaIniciada = null;

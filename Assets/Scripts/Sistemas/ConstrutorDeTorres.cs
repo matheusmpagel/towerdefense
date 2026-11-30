@@ -69,6 +69,19 @@ namespace TowerDefense.Sistemas
 
         private void GarantirPersonagensCarregados()
         {
+            // Prioriza os personagens equipados pelo jogador na tela de Seleção de Personagens
+            var equipados = GerenciadorDeEquipe.Equipados;
+            if (equipados != null && equipados.Count > 0)
+            {
+                personagensDisponiveis.Clear();
+                for (int i = 0; i < equipados.Count; i++)
+                {
+                    if (equipados[i] != null)
+                        personagensDisponiveis.Add(equipados[i]);
+                }
+                return;
+            }
+
             personagensDisponiveis.RemoveAll(p => p == null);
 
             if (personagensDisponiveis.Count == 0)

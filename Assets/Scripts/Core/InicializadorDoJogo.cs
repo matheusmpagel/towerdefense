@@ -13,6 +13,7 @@ namespace TowerDefense.Core
     public static class InicializadorDoJogo
     {
         private static bool _registrado;
+        private static bool _iniciarDiretoNaPartida;
         private static readonly Vector3[] PosicoesSlotsPadrao =
         {
             new Vector3( -8.25f,  1.25f, 0f),
@@ -42,6 +43,7 @@ namespace TowerDefense.Core
                 SceneManager.sceneLoaded -= AoCenaCarregada;
                 _registrado = false;
             }
+            _iniciarDiretoNaPartida = false;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -57,7 +59,37 @@ namespace TowerDefense.Core
             if (Object.FindFirstObjectByType<GerenciadorDeOndas>() != null)
                 return;
 
-            MontarCenaCompleta();
+            if (_iniciarDiretoNaPartida)
+            {
+                MontarCenaCompleta();
+            }
+            else
+            {
+                MostrarTelaInicial();
+            }
+        }
+
+        public static void MostrarTelaInicial()
+        {
+            ConfigurarCamera();
+            if (Object.FindFirstObjectByType<TelaInicialMenu>() != null)
+                return;
+
+            var menuObj = new GameObject("TelaInicialMenu");
+            menuObj.AddComponent<TelaInicialMenu>();
+        }
+
+        public static void IniciarPartida()
+        {
+            _iniciarDiretoNaPartida = true;
+            if (Object.FindFirstObjectByType<GerenciadorDeOndas>() == null)
+                MontarCenaCompleta();
+        }
+
+        public static void VoltarParaTelaInicial()
+        {
+            _iniciarDiretoNaPartida = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         public static GameObject MontarCenaCompleta()

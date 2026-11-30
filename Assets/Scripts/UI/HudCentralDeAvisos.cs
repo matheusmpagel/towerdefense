@@ -254,10 +254,16 @@ namespace TowerDefense.UI
                 new Vector2(540f, 0f), new Vector2(230f, 0f));
 
             CriarTexto(barraTopo.transform, "TextoDica",
-                "Clique na torre para ver Range | [1-5] Personagem | [Botão Dir/ESC] Cancelar | [R] Reiniciar",
-                19, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
+                "Clique na torre para ver Range/Upgrade | [1-5] Personagem | [R] Reiniciar",
+                18, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(125f, 0f), new Vector2(780f, 0f));
+                new Vector2(65f, 0f), new Vector2(680f, 0f));
+
+            CriarBotao(barraTopo.transform, "BotaoMenu", "Menu",
+                new Color(0.26f, 0.30f, 0.40f, 1f),
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-366f, 0f), new Vector2(104f, 54f),
+                () => InicializadorDoJogo.VoltarParaTelaInicial());
 
             (_botaoIniciarOnda, _textoBotaoOnda) = CriarBotao(barraTopo.transform, "BotaoIniciarOnda",
                 "Iniciar Onda 1 [Espaço]", new Color(0.18f, 0.52f, 0.86f, 1f),
@@ -321,8 +327,14 @@ namespace TowerDefense.UI
             CriarBotao(_painelFimDeJogo.transform, "BotaoReiniciar", "Jogar Novamente [R]",
                 new Color(0.22f, 0.65f, 0.45f, 1f),
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 36f), new Vector2(320f, 64f),
+                new Vector2(-110f, 36f), new Vector2(280f, 64f),
                 () => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex));
+
+            CriarBotao(_painelFimDeJogo.transform, "BotaoMenuFim", "Menu Inicial",
+                new Color(0.24f, 0.34f, 0.48f, 1f),
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(150f, 36f), new Vector2(210f, 64f),
+                () => InicializadorDoJogo.VoltarParaTelaInicial());
 
             _painelFimDeJogo.SetActive(false);
         }
