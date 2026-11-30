@@ -138,7 +138,111 @@ Nenhum poder pergunta nada à torre. Quando um poder rende ouro ou cura a base, 
 | Übel | Vento | **Corte Imaginário**: Corta o que acredita que pode cortar: dano 3x extra em inimigos comuns, nenhum dano extra em Boss e criaturas fortes. |
 | Chrollo Lucilfer | Escuridão | **Indoor Fish**: A cada 3 ataques solta um peixe de nen (até 3 ao mesmo tempo) que nada pela arena por 4s mordendo inimigos aleatórios. |
 
-Atributos de cada um em `Assets/Scripts/Editor/GeradorDePrefabsEditor.cs`. Os prefabs são criados pelo menu **Tower Defense > Gerar ou Recriar Prefabs Padrão**. Sem sprite, cada torre aparece como quadrado na cor do elemento.
+Atributos de cada um em `Assets/Scripts/Editor/GeradorDePrefabsEditor.cs`. Os prefabs são criados pelo menu **Tower Defense > Gerar ou Recriar Prefabs Padrão**.
+
+## O que foi feito na branch `personagens-elementos`
+
+Feito sem Unity e sem testar. Antes de juntar na `main`, alguém com Unity precisa seguir o passo a passo abaixo.
+
+- **66 personagens** das listas do grupo, cada um com elemento, custo, dano, alcance e velocidade de ataque.
+- **Um poder único por personagem**, cada um numa classe em `Assets/Scripts/Combate/Poderes/`, todos herdando de `PoderPersonagem`.
+- **Três eventos novos na Central de Avisos:** `OnPoderAtivado` (vai para o log da HUD), `OnOuroBonus` (a economia escuta) e `OnBaseCurada` (a base escuta).
+- **`Torre`:** expõe `AlvosNoAlcance` e ganhou `AumentarDano`, usados pelos poderes.
+- **`Inimigo`:** ganhou `VidaAtual` e `AplicarLentidao` (fator 0 deixa parado), usados pelos poderes de lentidão e de parar o tempo.
+- **Gerador de prefabs:** cria um prefab e um projétil na cor do elemento para cada personagem, já com o poder. Se existir sprite, usa o sprite.
+- **Tela de personagens:** com mais de 9 personagens, os cards encolhem para 8 colunas.
+
+### Passo a passo no Unity
+
+1. `git checkout personagens-elementos` e abrir o projeto no Unity.
+2. Esperar compilar e corrigir algum erro que aparecer no Console.
+3. (Opcional) Colocar os sprites, como explicado abaixo.
+4. Rodar o menu **Tower Defense > Gerar ou Recriar Prefabs Padrão**. Atenção: ele recria também os prefabs que já existem (Cloud, torre básica), então mudanças feitas à mão neles se perdem.
+5. Dar Play, equipar alguns personagens e conferir no log da HUD as mensagens `[Poder] ...`.
+6. Conferir se a tela de escolha de personagens comporta todos. Se não couber, aumentar o painel ou colocar um `ScrollRect` no `GridPersonagens` (`Assets/Scripts/UI/TelaInicialMenu.cs`).
+7. Gerar a build WebGL de novo e dar merge na `main` para atualizar o site.
+
+## Como colocar os sprites
+
+Especificação completa do formato (tamanho, fundo, direção, checklist) em [`GUIA-SPRITES.md`](GUIA-SPRITES.md).
+
+O gerador procura um PNG com o nome do arquivo do personagem. Se achar, usa a imagem; se não achar, o personagem fica como quadrado na cor do elemento.
+
+1. Salvar a imagem em `Assets/Sprites/Personagens/` com o nome exato da tabela abaixo (maiúsculas e minúsculas contam).
+2. A imagem precisa ser PNG com fundo transparente, de corpo inteiro, com o personagem **virado para a esquerda** (o jogo espelha sozinho quando ele ataca para a direita).
+3. Rodar **Tower Defense > Gerar ou Recriar Prefabs Padrão**. O gerador já configura a importação (Sprite, filtro Point, sem compressão) e adiciona a animação de idle e de ataque.
+4. Se os personagens ficarem grandes ou pequenos demais, mudar `PixelsPorUnidadeSprites` no topo de `Assets/Scripts/Editor/GeradorDePrefabsEditor.cs` (padrão 380, o mesmo do Cloud; número maior deixa o personagem menor) e rodar o menu de novo.
+
+Para trocar só um personagem, basta substituir o PNG e rodar o menu outra vez.
+
+| Personagem | Nome do arquivo |
+|------------|-----------------|
+| Scaramouche | `Scaramouche.png` |
+| Raiden | `RaidenMGR.png` |
+| Artoria Pendragon | `Artoria.png` |
+| Shirou Emiya | `Shirou.png` |
+| Charlotte Katakuri | `Katakuri.png` |
+| Johnny Joestar | `JohnnyJoestar.png` |
+| Kirito | `Kirito.png` |
+| Sojourn | `Sojourn.png` |
+| Caveira | `Caveira.png` |
+| Poseidon | `Poseidon.png` |
+| Miyamoto Musashi | `Musashi.png` |
+| Sem Rosto | `SemRosto.png` |
+| Angel Devil | `AngelDevil.png` |
+| Mega Charizard X | `MegaCharizardX.png` |
+| Alucard | `Alucard.png` |
+| Kratos | `Kratos.png` |
+| Vergil | `Vergil.png` |
+| Roronoa Zoro | `Zoro.png` |
+| Guts | `Guts.png` |
+| Frieren | `Frieren.png` |
+| Gilgamesh | `Gilgamesh.png` |
+| Sung Jin-Woo | `JinWoo.png` |
+| Rock Lee | `RockLee.png` |
+| Madoka Kaname | `Madoka.png` |
+| Inuyasha | `Inuyasha.png` |
+| Columbina | `Columbina.png` |
+| Sailor Moon | `SailorMoon.png` |
+| Sailor Mercury | `SailorMercury.png` |
+| Sailor Venus | `SailorVenus.png` |
+| Lelouch | `Lelouch.png` |
+| Byakuya Kuchiki | `Byakuya.png` |
+| Red | `Red.png` |
+| Monkey D. Luffy | `Luffy.png` |
+| Izuku Midoriya | `Izuku.png` |
+| Lady Nagant | `LadyNagant.png` |
+| Yuji Itadori | `Itadori.png` |
+| Tomura Shigaraki | `Shigaraki.png` |
+| Mahito | `Mahito.png` |
+| Light Yagami | `LightYagami.png` |
+| Sesshomaru | `Sesshomaru.png` |
+| Eijiro Kirishima | `Kirishima.png` |
+| All Might | `AllMight.png` |
+| Mizuki | `Mizuki.png` |
+| Tomoe | `Tomoe.png` |
+| Kurama | `Kurama.png` |
+| Howl | `Howl.png` |
+| Kanade Tachibana | `Kanade.png` |
+| Hua Cheng | `HuaCheng.png` |
+| Xie Lian | `XieLian.png` |
+| Divindade do Vento | `DivindadeDoVento.png` |
+| Naraku | `Naraku.png` |
+| Kuga | `Kuga.png` |
+| Jotaro Kujo | `Jotaro.png` |
+| SCP-173 | `Scp173.png` |
+| Mahoraga | `Mahoraga.png` |
+| Helldiver | `Helldiver.png` |
+| Qifrey | `Qifrey.png` |
+| Roy Mustang | `RoyMustang.png` |
+| King Bradley | `KingBradley.png` |
+| SCP-096 | `Scp096.png` |
+| Chara | `Chara.png` |
+| Lain | `Lain.png` |
+| Ranpo Edogawa | `Ranpo.png` |
+| Minato Namikaze | `Minato.png` |
+| Übel | `Ubel.png` |
+| Chrollo Lucilfer | `Chrollo.png` |
 
 ## Como rodar
 

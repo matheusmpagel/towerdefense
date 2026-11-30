@@ -23,9 +23,12 @@ namespace TowerDefense.EditorTools
         private const string CaminhoCorteEspada = PastaPrefabs + "/CorteEspadaRaio.prefab";
         private const string CaminhoCloud = PastaPrefabs + "/CloudStrife.prefab";
         private const string CaminhoSpriteCloud = "Assets/Sprites/Personagens/CloudStrife.png";
+        private const string PastaSprites = "Assets/Sprites/Personagens";
+        // Tamanho dos sprites no jogo: número maior = personagem menor.
+        private const float PixelsPorUnidadeSprites = 380f;
 
         // Personagens das listas do grupo: cada um com um poder (Assets/Scripts/Combate/Poderes).
-        // Sem sprite: a torre usa o quadrado na cor do elemento.
+        // Sprite opcional em Assets/Sprites/Personagens/<Arquivo>.png; sem ele, quadrado na cor do elemento.
         private struct DadosPersonagem
         {
             public string Arquivo, Nome, NomePoder, DescricaoPoder;
@@ -350,12 +353,29 @@ namespace TowerDefense.EditorTools
             var temp = new GameObject(dados.Arquivo);
             var torre = temp.AddComponent<Torre>();
 
+            // Sprite opcional: se existir Assets/Sprites/Personagens/<Arquivo>.png, usa ele.
+            // Sem sprite, a torre vira um quadrado na cor do elemento.
+            string caminhoSprite = $"{PastaSprites}/{dados.Arquivo}.png";
+            Sprite sprite = null;
+            if (File.Exists(caminhoSprite))
+            {
+                ConfigurarImportacaoSprite(caminhoSprite, PixelsPorUnidadeSprites);
+                sprite = AssetDatabase.LoadAssetAtPath<Sprite>(caminhoSprite);
+            }
+            if (sprite != null)
+            {
+                temp.GetComponent<SpriteRenderer>().sprite = sprite;
+                temp.AddComponent<AnimacaoIdlePersonagem>();
+            }
+
             var so = new SerializedObject(torre);
             so.FindProperty("nomePersonagem").stringValue = dados.Nome;
             so.FindProperty("elemento").enumValueIndex = (int)dados.Elemento;
             so.FindProperty("custoOuro").intValue = dados.Custo;
-            so.FindProperty("corBase").colorValue = corElemento;
-            so.FindProperty("corAtirando").colorValue = Color.Lerp(corElemento, Color.white, 0.5f);
+            so.FindProperty("corBase").colorValue = sprite != null ? Color.white : corElemento;
+            so.FindProperty("corAtirando").colorValue = sprite != null
+                ? Color.Lerp(Color.white, corElemento, 0.5f)
+                : Color.Lerp(corElemento, Color.white, 0.5f);
             so.FindProperty("alcance").floatValue = dados.Alcance;
             so.FindProperty("intervaloDisparo").floatValue = dados.Intervalo;
             so.FindProperty("danoPorTiro").intValue = dados.Dano;
