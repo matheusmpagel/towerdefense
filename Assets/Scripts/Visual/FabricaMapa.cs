@@ -85,17 +85,23 @@ namespace TowerDefense.Visual
         /// <summary>Chão inteiro do mapa com a trilha desenhada seguindo os pontos do caminho.</summary>
         public static Sprite CriarChao(IReadOnlyList<Vector3> pontos, Elemento elemento = Elemento.Neutro)
         {
+            return CriarChao(pontos, elemento, PixelsPorUnidade);
+        }
+
+        /// <summary>Versão com resolução escolhida: valores baixos geram miniaturas rápidas para o menu.</summary>
+        public static Sprite CriarChao(IReadOnlyList<Vector3> pontos, Elemento elemento, int pixelsPorUnidade)
+        {
             Tema tema = ObterTema(elemento);
-            int largura = Mathf.RoundToInt((MaxX - MinX) * PixelsPorUnidade);
-            int altura = Mathf.RoundToInt((MaxY - MinY) * PixelsPorUnidade);
+            int largura = Mathf.RoundToInt((MaxX - MinX) * pixelsPorUnidade);
+            int altura = Mathf.RoundToInt((MaxY - MinY) * pixelsPorUnidade);
             var pixels = new Color[largura * altura];
 
             for (int py = 0; py < altura; py++)
             {
                 for (int px = 0; px < largura; px++)
                 {
-                    float wx = MinX + (px + 0.5f) / PixelsPorUnidade;
-                    float wy = MinY + (py + 0.5f) / PixelsPorUnidade;
+                    float wx = MinX + (px + 0.5f) / pixelsPorUnidade;
+                    float wy = MinY + (py + 0.5f) / pixelsPorUnidade;
                     float d = DistanciaAoCaminho(pontos, wx, wy);
                     int r = (int)(Hash(px, py) % 100u);
 
@@ -118,7 +124,7 @@ namespace TowerDefense.Visual
                 }
             }
 
-            DesenharDecoracoes(pixels, largura, altura, pontos, tema);
+            DesenharDecoracoes(pixels, largura, altura, pontos, tema, pixelsPorUnidade);
 
             var tex = new Texture2D(largura, altura, TextureFormat.RGBA32, false)
             {
@@ -127,7 +133,7 @@ namespace TowerDefense.Visual
             };
             tex.SetPixels(pixels);
             tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, largura, altura), new Vector2(0.5f, 0.5f), PixelsPorUnidade);
+            return Sprite.Create(tex, new Rect(0, 0, largura, altura), new Vector2(0.5f, 0.5f), pixelsPorUnidade);
         }
 
         /// <summary>Portal roxo em espiral (spawn dos inimigos).</summary>
@@ -240,7 +246,7 @@ namespace TowerDefense.Visual
 
         // ---------------------------------------------------------------
 
-        private static void DesenharDecoracoes(Color[] pixels, int largura, int altura, IReadOnlyList<Vector3> pontos, Tema tema)
+        private static void DesenharDecoracoes(Color[] pixels, int largura, int altura, IReadOnlyList<Vector3> pontos, Tema tema, int pixelsPorUnidade)
         {
             var rng = new System.Random(1234);
             int quantidade = (largura * altura) / 900;
@@ -249,8 +255,8 @@ namespace TowerDefense.Visual
             {
                 int px = rng.Next(2, largura - 3);
                 int py = rng.Next(2, altura - 3);
-                float wx = MinX + (px + 0.5f) / PixelsPorUnidade;
-                float wy = MinY + (py + 0.5f) / PixelsPorUnidade;
+                float wx = MinX + (px + 0.5f) / pixelsPorUnidade;
+                float wy = MinY + (py + 0.5f) / pixelsPorUnidade;
                 if (DistanciaAoCaminho(pontos, wx, wy) < MeiaLarguraBorda + 0.35f)
                     continue;
 

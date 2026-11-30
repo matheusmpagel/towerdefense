@@ -6,6 +6,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using TowerDefense.Combate;
 using TowerDefense.Core;
+using TowerDefense.Mapa;
 using TowerDefense.Sistemas;
 using TowerDefense.Visual;
 
@@ -24,6 +25,7 @@ namespace TowerDefense.UI
         private Font _fonteRetro;
         private GameObject _telaMenuPrincipal;
         private GameObject _telaPersonagens;
+        private GameObject _telaMapas;
 
         private Text _textoAvisoMenu;
         private Text _textoContadorEquipados;
@@ -94,8 +96,27 @@ namespace TowerDefense.UI
                 return;
             }
 
+            if (_textoAvisoMenu != null)
+                _textoAvisoMenu.text = "";
+            _telaMenuPrincipal.SetActive(false);
+            _telaMapas.SetActive(true);
+        }
+
+        private void IniciarNoMapa(Elemento? elemento)
+        {
+            if (elemento.HasValue)
+                SelecaoDeMapa.Escolher(elemento.Value);
+            else
+                SelecaoDeMapa.EscolherAleatorio();
+
             Destroy(gameObject);
             InicializadorDoJogo.IniciarPartida();
+        }
+
+        private void VoltarDosMapas()
+        {
+            _telaMapas.SetActive(false);
+            _telaMenuPrincipal.SetActive(true);
         }
 
         private void AbrirTelaPersonagens()
@@ -173,6 +194,7 @@ namespace TowerDefense.UI
 
             ConstruirMenuPrincipal(canvasObj.transform);
             ConstruirTelaPersonagens(canvasObj.transform);
+            ConstruirTelaMapas(canvasObj.transform);
 
             // Botão "?" (Guia do Jogo) acessível em qualquer tela do menu
             CriarBotaoRetro(canvasObj.transform, "BotaoGuiaMenu", "?",
@@ -186,6 +208,127 @@ namespace TowerDefense.UI
 
             _telaMenuPrincipal.SetActive(true);
             _telaPersonagens.SetActive(false);
+            _telaMapas.SetActive(false);
+        }
+
+        // --- Tela de seleção de mapas ---
+
+        private static readonly Elemento[] OrdemMapas =
+        {
+            Elemento.Fogo, Elemento.Agua, Elemento.Gelo, Elemento.Raio, Elemento.Luz,
+            Elemento.Escuridao, Elemento.Terra, Elemento.Vento, Elemento.Neutro
+        };
+
+        private void ConstruirTelaMapas(Transform pai)
+        {
+            _telaMapas = new GameObject("TelaMapas");
+            _telaMapas.transform.SetParent(pai, false);
+            var rect = _telaMapas.AddComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            var moldura = CriarPainelComBorda(_telaMapas.transform, "MolduraMapas",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(1380f, 820f),
+                new Color(0.28f, 0.72f, 1.0f, 0.9f), new Color(0.09f, 0.12f, 0.18f, 0.97f), 6f);
+
+            var tituloObj = new GameObject("TituloMapasPixel");
+            tituloObj.transform.SetParent(moldura.transform, false);
+            var tituloRect = tituloObj.AddComponent<RectTransform>();
+            tituloRect.anchorMin = new Vector2(0f, 1f);
+            tituloRect.anchorMax = new Vector2(0f, 1f);
+            tituloRect.pivot = new Vector2(0f, 1f);
+            tituloRect.anchoredPosition = new Vector2(36f, -28f);
+            tituloRect.sizeDelta = new Vector2(620f, 76f);
+            var tituloImg = tituloObj.AddComponent<Image>();
+            tituloImg.sprite = FabricaFontePixel.CriarSpriteTextoPixel(
+                "ESCOLHA O MAPA",
+                new Color(1.0f, 0.86f, 0.28f, 1f),
+                new Color(0.18f, 0.10f, 0.04f, 1f));
+            tituloImg.preserveAspect = true;
+
+            CriarTextoRetro(moldura.transform, "DicaMapas",
+                "O ELEMENTO DO MAPA E O ELEMENTO DOS INIMIGOS. LEVE PERSONAGENS COM VANTAGEM!", 18,
+                TextAnchor.MiddleLeft, new Color(0.72f, 0.80f, 0.92f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(38f, -110f), new Vector2(-260f, 30f));
+
+            CriarBotaoRetro(moldura.transform, "BotaoVoltarMapas", "VOLTAR",
+                new Color(0.24f, 0.28f, 0.38f, 1f), new Color(0.52f, 0.60f, 0.74f, 1f),
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-34f, -34f), new Vector2(170f, 60f), 22,
+                VoltarDosMapas);
+
+            var gridObj = new GameObject("GridMapas");
+            gridObj.transform.SetParent(moldura.transform, false);
+            var gridRect = gridObj.AddComponent<RectTransform>();
+            gridRect.anchorMin = Vector2.zero;
+            gridRect.anchorMax = Vector2.one;
+            gridRect.offsetMin = new Vector2(30f, 30f);
+            gridRect.offsetMax = new Vector2(-30f, -160f);
+
+            var grid = gridObj.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(250f, 290f);
+            grid.spacing = new Vector2(16f, 24f);
+            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            grid.constraintCount = 5;
+            grid.childAlignment = TextAnchor.UpperCenter;
+
+            foreach (var elemento in OrdemMapas)
+                CriarCardMapa(gridObj.transform, elemento);
+            CriarCardMapa(gridObj.transform, null);
+        }
+
+        private void CriarCardMapa(Transform pai, Elemento? elemento)
+        {
+            bool aleatorio = !elemento.HasValue;
+            Color corBorda = aleatorio ? new Color(1.0f, 0.86f, 0.28f, 1f) : elemento.Value.ObterCor();
+            string nome = aleatorio ? "ALEATÓRIO" : FabricaMapa.ObterTema(elemento.Value).Nome.ToUpperInvariant();
+            string subtitulo = aleatorio ? "SORTEIA A CADA PARTIDA"
+                : elemento.Value == Elemento.Neutro ? "INIMIGOS SEM ELEMENTO"
+                : $"INIMIGOS DE {elemento.Value.ObterNome().ToUpperInvariant()}";
+
+            var (botao, _, textoBotao) = CriarBotaoRetroDetalhado(pai, $"CardMapa_{nome}", "",
+                new Color(0.12f, 0.15f, 0.22f, 1f), corBorda,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(250f, 290f), 18,
+                () => IniciarNoMapa(elemento));
+            if (textoBotao != null) textoBotao.text = "";
+
+            // Miniatura do cenário (gerada em baixa resolução para abrir rápido)
+            var miniObj = new GameObject("Miniatura");
+            miniObj.transform.SetParent(botao.transform, false);
+            var miniRect = miniObj.AddComponent<RectTransform>();
+            miniRect.anchorMin = new Vector2(0.5f, 1f);
+            miniRect.anchorMax = new Vector2(0.5f, 1f);
+            miniRect.pivot = new Vector2(0.5f, 1f);
+            miniRect.anchoredPosition = new Vector2(0f, -12f);
+            miniRect.sizeDelta = new Vector2(226f, 134f);
+            var miniImg = miniObj.AddComponent<Image>();
+            miniImg.raycastTarget = false;
+            if (aleatorio)
+            {
+                miniImg.color = new Color(0.07f, 0.09f, 0.14f, 1f);
+                CriarTextoRetro(miniObj.transform, "Interrogacao", "?", 96, TextAnchor.MiddleCenter,
+                    corBorda, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            }
+            else
+            {
+                miniImg.sprite = FabricaMapa.CriarChao(Caminho.PontosPadrao, elemento.Value, 5);
+                miniImg.preserveAspect = true;
+            }
+
+            var nomeTxt = CriarTextoRetro(botao.transform, "NomeMapa", nome, 20, TextAnchor.MiddleCenter,
+                Color.white, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 70f), new Vector2(-16f, 60f));
+            nomeTxt.raycastTarget = false;
+
+            var subTxt = CriarTextoRetro(botao.transform, "ElementoMapa", subtitulo, 15, TextAnchor.MiddleCenter,
+                corBorda, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 20f), new Vector2(-16f, 44f));
+            subTxt.raycastTarget = false;
         }
 
         private void ConstruirMenuPrincipal(Transform pai)

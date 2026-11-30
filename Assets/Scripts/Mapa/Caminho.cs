@@ -27,7 +27,8 @@ namespace TowerDefense.Mapa
         [SerializeField] private bool usarLinhaSimples = false;
         [SerializeField] private Elemento elementoBossMapa = Elemento.Agua;
 
-        [SerializeField] private List<Vector3> pontos = new List<Vector3>
+        /// <summary>Trajeto padrão (usado também nas miniaturas da seleção de mapas).</summary>
+        public static readonly Vector3[] PontosPadrao =
         {
             new Vector3(-13.5f,  4.5f, 0f),
             new Vector3( -6.0f,  4.5f, 0f),
@@ -48,6 +49,8 @@ namespace TowerDefense.Mapa
             new Vector3( 11.5f, -4.5f, 0f),
             new Vector3( 13.8f, -4.5f, 0f)
         };
+
+        [SerializeField] private List<Vector3> pontos = new List<Vector3>(PontosPadrao);
 
         public IReadOnlyList<Vector3> Pontos => pontos;
 
@@ -87,14 +90,12 @@ namespace TowerDefense.Mapa
 
         private void Awake()
         {
-            if (sortearElementoPorPartida)
-            {
-                elementoInimigosMapa = ElementosSorteaveis[Random.Range(0, ElementosSorteaveis.Length)];
-                elementoBossMapa = elementoInimigosMapa;
-                elementosPorOnda = null;
-                inimigosPossuemElemento = true;
-                bossPossuiElemento = true;
-            }
+            // Mapa escolhido na tela de seleção; se for "Aleatório", sorteia.
+            Elemento? escolhido = SelecaoDeMapa.ElementoEscolhido;
+            if (escolhido.HasValue)
+                AplicarElementoDoMapa(escolhido.Value);
+            else if (sortearElementoPorPartida)
+                AplicarElementoDoMapa(ElementosSorteaveis[Random.Range(0, ElementosSorteaveis.Length)]);
 
             DesenharTrilha();
             CriarMarcadores();
@@ -141,11 +142,22 @@ namespace TowerDefense.Mapa
             linha.endColor = corTrilha;
         }
 
+        private void AplicarElementoDoMapa(Elemento elemento)
+        {
+            bool temElemento = elemento != Elemento.Neutro;
+            elementoInimigosMapa = elemento;
+            elementoBossMapa = elemento;
+            elementosPorOnda = null;
+            inimigosPossuemElemento = temElemento;
+            bossPossuiElemento = temElemento;
+        }
+
         private void Start()
         {
             // Start roda depois que a HUD já escuta a central, então o aviso aparece no log.
             var tema = FabricaMapa.ObterTema(ElementoDoMapa);
-            CentralDeAvisos.PublicarLog($"[Mapa] {tema.Nome}: inimigos de {ElementoDoMapa.ObterNome()}");
+            string inimigos = inimigosPossuemElemento ? $"inimigos de {ElementoDoMapa.ObterNome()}" : "inimigos sem elemento";
+            CentralDeAvisos.PublicarLog($"[Mapa] {tema.Nome}: {inimigos}");
         }
 
         private void CriarMarcadores()
