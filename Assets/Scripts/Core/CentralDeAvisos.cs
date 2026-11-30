@@ -19,6 +19,8 @@ namespace TowerDefense.Core
         public delegate void InimigoMorreuHandler(Inimigo inimigo, int recompensaOuro);
         public delegate void InimigoNaBaseHandler(Inimigo inimigo, int danoNaBase);
         public delegate void TorreConstruidaHandler(Torre torre, int custo);
+        public delegate void TorreAtualizadaHandler(Torre torre, int custoUpgrade, string atributoMelhorado);
+        public delegate void TorreVendidaHandler(Torre torre, int valorReembolso);
         public delegate void TorreDisparouHandler(Torre torre, Inimigo alvo);
         public delegate void TorreSelecionadaHandler(Torre torreSelecionada);
         public delegate void PersonagemSelecionadoHandler(Torre prefabPersonagem);
@@ -37,6 +39,8 @@ namespace TowerDefense.Core
         public static event InimigoMorreuHandler OnInimigoMorreu;
         public static event InimigoNaBaseHandler OnInimigoChegouNaBase;
         public static event TorreConstruidaHandler OnTorreConstruida;
+        public static event TorreAtualizadaHandler OnTorreAtualizada;
+        public static event TorreVendidaHandler OnTorreVendida;
         public static event TorreDisparouHandler OnTorreDisparou;
         public static event TorreSelecionadaHandler OnTorreSelecionada;
         public static event PersonagemSelecionadoHandler OnPersonagemSelecionado;
@@ -86,6 +90,18 @@ namespace TowerDefense.Core
         {
             OnTorreConstruida?.Invoke(torre, custo);
             PublicarLog($"[Construção] {torre.name} construída (-{custo} ouro)");
+        }
+
+        public static void AvisarTorreAtualizada(Torre torre, int custoUpgrade, string atributoMelhorado)
+        {
+            OnTorreAtualizada?.Invoke(torre, custoUpgrade, atributoMelhorado);
+            PublicarLog($"[Upgrade] {torre.NomePersonagem}: {atributoMelhorado} +20% (-{custoUpgrade} ouro)");
+        }
+
+        public static void AvisarTorreVendida(Torre torre, int valorReembolso)
+        {
+            OnTorreVendida?.Invoke(torre, valorReembolso);
+            PublicarLog($"[Venda] {torre.NomePersonagem} vendida (+{valorReembolso} ouro)");
         }
 
         public static void AvisarTorreDisparou(Torre torre, Inimigo alvo)
@@ -149,6 +165,8 @@ namespace TowerDefense.Core
             OnInimigoMorreu = null;
             OnInimigoChegouNaBase = null;
             OnTorreConstruida = null;
+            OnTorreAtualizada = null;
+            OnTorreVendida = null;
             OnTorreDisparou = null;
             OnTorreSelecionada = null;
             OnPersonagemSelecionado = null;

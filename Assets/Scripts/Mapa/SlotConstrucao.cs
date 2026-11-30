@@ -39,6 +39,13 @@ namespace TowerDefense.Mapa
                 _renderer.color = CorOcupado;
         }
 
+        public void Liberar()
+        {
+            _ocupado = false;
+            if (_renderer != null)
+                _renderer.color = CorLivre;
+        }
+
         public void DefinirDestaque(bool destacado, bool podeComprar)
         {
             if (_ocupado || _renderer == null)

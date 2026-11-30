@@ -2,19 +2,32 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using TowerDefense.Core;
+using TowerDefense.Mapa;
 using TowerDefense.Visual;
 
 namespace TowerDefense.Combate
 {
+    public enum AtributoTorre
+    {
+        Vida,
+        Dano,
+        Alcance,
+        Cadencia
+    }
+
     /// <summary>
     /// Torre/Personagem configurável via Prefab ([SerializeField]) e representada por um quadrado.
     /// REGRA DE OURO: Não possui Update() nem faz polling procurando inimigos.
-    /// Escuta exclusivamente a CentralDeAvisos e só exibe seu alcance quando selecionada via evento.
+    /// Escuta exclusivamente a CentralDeAvisos; suporta até 3 upgrades (+20% no atributo escolhido)
+    /// e venda com reembolso de 50% do total investido.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     [RequireComponent(typeof(BoxCollider2D))]
     public class Torre : MonoBehaviour
     {
+        public const int MaxUpgrades = 3;
+        private const float MultiplicadorUpgrade = 1.2f;
+
         [Header("Identidade (Personagem)")]
         [SerializeField] private string nomePersonagem = "Guardião";
         [SerializeField] private int custoOuro = 50;
@@ -22,6 +35,7 @@ namespace TowerDefense.Combate
         [SerializeField] private Color corAtirando = new Color(0.35f, 0.78f, 1.0f, 1f);
 
         [Header("Atributos de Combate")]
+        [SerializeField] private int vidaMaxima = 100;
         [SerializeField] private float alcance = 3.2f;
         [SerializeField] private float intervaloDisparo = 0.65f;
         [SerializeField] private int danoPorTiro = 15;
@@ -30,21 +44,41 @@ namespace TowerDefense.Combate
 
         private readonly List<Inimigo> _alvosNoAlcance = new List<Inimigo>();
         private Coroutine _rotinaDisparo;
+        private WaitForSeconds _esperaDisparo;
         private float _proximoDisparoPermitido;
         private bool _jogoAtivo = true;
 
+        private int _vidaAtual;
+        private int _upgradesFeitos;
+        private int _totalInvestido;
+        private SlotConstrucao _slotOcupado;
+
         private SpriteRenderer _renderer;
+        private SensorDeAlcance _sensorDeAlcance;
         private GameObject _indicadorAlcanceObj;
 
         public string NomePersonagem => nomePersonagem;
         public int CustoOuro => custoOuro;
         public Color CorBase => corBase;
+        public Sprite SpriteVisual => _renderer != null && _renderer.sprite != null ? _renderer.sprite : FabricaSprites.Quadrado;
+        public int VidaAtual => _vidaAtual;
+        public int VidaMaxima => vidaMaxima;
         public float Alcance => alcance;
         public float IntervaloDisparo => intervaloDisparo;
         public int DanoPorTiro => danoPorTiro;
+        public float VelocidadeProjetil => velocidadeProjetil;
+        public int UpgradesFeitos => _upgradesFeitos;
+        public bool PodeFazerUpgrade => _upgradesFeitos < MaxUpgrades;
+        public int CustoProximoUpgrade => PodeFazerUpgrade ? (_upgradesFeitos + 1) * custoOuro : 0;
+        public int TotalInvestido => _totalInvestido;
+        public int ValorVenda => Mathf.FloorToInt(_totalInvestido * 0.5f);
 
         private void Awake()
         {
+            _vidaAtual = vidaMaxima;
+            _totalInvestido = custoOuro;
+            _esperaDisparo = new WaitForSeconds(intervaloDisparo);
+
             _renderer = GetComponent<SpriteRenderer>();
             if (_renderer.sprite == null)
                 _renderer.sprite = FabricaSprites.Quadrado;
@@ -80,6 +114,81 @@ namespace TowerDefense.Combate
             PararCicloSeNecessario();
         }
 
+        public void VincularSlot(SlotConstrucao slot)
+        {
+            _slotOcupado = slot;
+        }
+
+        /// <summary>
+        /// Aplica um upgrade (+20% no atributo escolhido).
+        /// Preço: 1x custo no upgrade 1, 2x no upgrade 2, 3x no upgrade 3 (máximo de 3 upgrades).
+        /// </summary>
+        public bool AplicarUpgrade(AtributoTorre atributo)
+        {
+            if (!_jogoAtivo || !PodeFazerUpgrade)
+                return false;
+
+            int custo = CustoProximoUpgrade;
+            string nomeAtributo;
+
+            switch (atributo)
+            {
+                case AtributoTorre.Vida:
+                    int novaVidaMax = Mathf.Max(vidaMaxima + 1, Mathf.RoundToInt(vidaMaxima * MultiplicadorUpgrade));
+                    int ganhoVida = novaVidaMax - vidaMaxima;
+                    vidaMaxima = novaVidaMax;
+                    _vidaAtual += ganhoVida;
+                    nomeAtributo = "Vida";
+                    break;
+
+                case AtributoTorre.Dano:
+                    danoPorTiro = Mathf.Max(danoPorTiro + 1, Mathf.RoundToInt(danoPorTiro * MultiplicadorUpgrade));
+                    nomeAtributo = "Dano";
+                    break;
+
+                case AtributoTorre.Alcance:
+                    alcance *= MultiplicadorUpgrade;
+                    AtualizarAlcanceFisicoEVisual();
+                    nomeAtributo = "Alcance";
+                    break;
+
+                case AtributoTorre.Cadencia:
+                    intervaloDisparo = Mathf.Max(0.08f, intervaloDisparo / MultiplicadorUpgrade);
+                    _esperaDisparo = new WaitForSeconds(intervaloDisparo);
+                    nomeAtributo = "Cadência";
+                    break;
+
+                default:
+                    return false;
+            }
+
+            _upgradesFeitos++;
+            _totalInvestido += custo;
+            CentralDeAvisos.AvisarTorreAtualizada(this, custo, nomeAtributo);
+            return true;
+        }
+
+        /// <summary>
+        /// Vende a torre, liberando seu slot e devolvendo 50% de todo o ouro investido.
+        /// </summary>
+        public void Vender()
+        {
+            if (!_jogoAtivo)
+                return;
+
+            int reembolso = ValorVenda;
+            if (_slotOcupado != null)
+            {
+                _slotOcupado.Liberar();
+                _slotOcupado = null;
+            }
+
+            PararCicloSeNecessario();
+            CentralDeAvisos.AvisarTorreVendida(this, reembolso);
+            CentralDeAvisos.AvisarTorreSelecionada(null);
+            Destroy(gameObject);
+        }
+
         private void GarantirSensorDeAlcance()
         {
             Transform existente = transform.Find("SensorDeAlcance");
@@ -88,10 +197,10 @@ namespace TowerDefense.Combate
             sensorObj.transform.localPosition = Vector3.zero;
             sensorObj.transform.localScale = Vector3.one;
 
-            var sensor = sensorObj.GetComponent<SensorDeAlcance>();
-            if (sensor == null)
-                sensor = sensorObj.AddComponent<SensorDeAlcance>();
-            sensor.Configurar(this, alcance);
+            _sensorDeAlcance = sensorObj.GetComponent<SensorDeAlcance>();
+            if (_sensorDeAlcance == null)
+                _sensorDeAlcance = sensorObj.AddComponent<SensorDeAlcance>();
+            _sensorDeAlcance.Configurar(this, alcance);
         }
 
         private void GarantirVisualAlcance()
@@ -109,8 +218,15 @@ namespace TowerDefense.Combate
             anelSr.color = new Color(0.35f, 0.75f, 1f, 0.55f);
             anelSr.sortingOrder = 2;
 
-            // Começa oculto: só aparece quando o jogador clicar nesta torre
             _indicadorAlcanceObj.SetActive(false);
+        }
+
+        private void AtualizarAlcanceFisicoEVisual()
+        {
+            if (_sensorDeAlcance != null)
+                _sensorDeAlcance.AtualizarRaio(alcance);
+            if (_indicadorAlcanceObj != null)
+                _indicadorAlcanceObj.transform.localScale = new Vector3(alcance, alcance, 1f);
         }
 
         // --- Reações aos eventos da Central de Avisos ---
@@ -188,8 +304,6 @@ namespace TowerDefense.Combate
 
         private IEnumerator CicloDeDisparo()
         {
-            var espera = new WaitForSeconds(intervaloDisparo);
-
             while (_jogoAtivo && _alvosNoAlcance.Count > 0)
             {
                 float restanteCooldown = _proximoDisparoPermitido - Time.time;
@@ -208,7 +322,7 @@ namespace TowerDefense.Combate
 
                 DispararEm(alvo);
                 _proximoDisparoPermitido = Time.time + intervaloDisparo;
-                yield return espera;
+                yield return _esperaDisparo;
             }
 
             _rotinaDisparo = null;

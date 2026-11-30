@@ -36,8 +36,6 @@ namespace TowerDefense.UI
         private Text _textoBotaoOnda;
         private GameObject _painelFimDeJogo;
         private Text _textoFimDeJogo;
-        private GameObject _painelTorreSelecionada;
-        private Text _textoTorreSelecionada;
         private int _ouroAtual;
 
         private class SlotPersonagemUI
@@ -69,7 +67,6 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnOndaIniciada += AoOndaIniciada;
             CentralDeAvisos.OnOndaConcluida += AoOndaConcluida;
             CentralDeAvisos.OnPersonagemSelecionado += AoPersonagemSelecionado;
-            CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
             CentralDeAvisos.OnAvisoLogado += AoAvisoLogado;
         }
@@ -81,7 +78,6 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnOndaIniciada -= AoOndaIniciada;
             CentralDeAvisos.OnOndaConcluida -= AoOndaConcluida;
             CentralDeAvisos.OnPersonagemSelecionado -= AoPersonagemSelecionado;
-            CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             CentralDeAvisos.OnAvisoLogado -= AoAvisoLogado;
         }
@@ -140,24 +136,6 @@ namespace TowerDefense.UI
                         ? new Color(0.16f, 0.28f, 0.42f, 0.96f)
                         : new Color(0.10f, 0.13f, 0.19f, 0.92f);
             }
-        }
-
-        private void AoTorreSelecionada(Torre torre)
-        {
-            if (_painelTorreSelecionada == null || _textoTorreSelecionada == null)
-                return;
-
-            if (torre == null)
-            {
-                _painelTorreSelecionada.SetActive(false);
-                return;
-            }
-
-            _painelTorreSelecionada.SetActive(true);
-            _textoTorreSelecionada.text =
-                $"{torre.NomePersonagem}\n" +
-                $"Dano: {torre.DanoPorTiro}  |  Alcance: {torre.Alcance:0.0}\n" +
-                $"Cadência: {torre.IntervaloDisparo:0.00}s";
         }
 
         private void AoJogoEncerrado(bool vitoria)
@@ -326,17 +304,9 @@ namespace TowerDefense.UI
 
             _containerHotbar = containerObj.transform;
 
-            // Painel de Inspeção da Torre Selecionada (canto inferior direito, oculto inicialmente)
-            _painelTorreSelecionada = CriarPainel(canvasObj.transform, "PainelTorreSelecionada",
-                new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-18f, 16f), new Vector2(360f, 120f), new Color(0.08f, 0.12f, 0.18f, 0.90f));
-
-            _textoTorreSelecionada = CriarTexto(_painelTorreSelecionada.transform, "TextoTorreSelecionada",
-                "", 20, TextAnchor.MiddleLeft, new Color(0.90f, 0.95f, 1f, 1f),
-                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-28f, -16f));
-
-            _painelTorreSelecionada.SetActive(false);
+            // Painel detalhado da Torre Selecionada (sprite, categorias, Upgrade +20%, Vender e botão X)
+            var painelInspecao = gameObject.AddComponent<PainelInspecaoTorre>();
+            painelInspecao.Construir(canvasObj.transform, _fonte, _ouroAtual);
 
             // Painel de Fim de Jogo (oculto inicialmente)
             _painelFimDeJogo = CriarPainel(canvasObj.transform, "PainelFimDeJogo",

@@ -22,6 +22,14 @@ namespace TowerDefense.Combate
             _colisor.radius = raioAlcance;
         }
 
+        public void AtualizarRaio(float novoRaio)
+        {
+            if (_colisor == null)
+                _colisor = GetComponent<CircleCollider2D>();
+            if (_colisor != null)
+                _colisor.radius = novoRaio;
+        }
+
         private void OnTriggerEnter2D(Collider2D outro)
         {
             if (_torreDona == null) return;

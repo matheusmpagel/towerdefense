@@ -289,6 +289,7 @@ namespace TowerDefense.Sistemas
             novaTorre.gameObject.SetActive(true);
             novaTorre.name = $"{prefabPersonagem.NomePersonagem}_{_contadorTorres}";
             novaTorre.transform.localScale = Vector3.one;
+            novaTorre.VincularSlot(slot);
 
             slot.MarcarOcupado();
             _slotDestacado = null;
