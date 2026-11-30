@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using TowerDefense.Mapa;
 using TowerDefense.Sistemas;
 using TowerDefense.UI;
@@ -7,10 +8,11 @@ namespace TowerDefense.Core
 {
     /// <summary>
     /// Monta automaticamente a arena completa do Tower Defense caso a cena ainda não esteja configurada,
-    /// com câmera afastada (menor zoom) para exibir todo o trajeto com voltas/loops e 17 espaços de construção.
+    /// inclusive após recarregar a cena com [R] ou "Jogar Novamente".
     /// </summary>
     public static class InicializadorDoJogo
     {
+        private static bool _registrado;
         private static readonly Vector3[] PosicoesSlotsPadrao =
         {
             new Vector3( -8.25f,  1.25f, 0f),
@@ -32,8 +34,25 @@ namespace TowerDefense.Core
             new Vector3(  9.75f,  4.20f, 0f)
         };
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        private static void GarantirCenaConfiguradaEmRuntime()
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetarRegistro()
+        {
+            if (_registrado)
+            {
+                SceneManager.sceneLoaded -= AoCenaCarregada;
+                _registrado = false;
+            }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void RegistrarEventoDeCena()
+        {
+            if (_registrado) return;
+            SceneManager.sceneLoaded += AoCenaCarregada;
+            _registrado = true;
+        }
+
+        private static void AoCenaCarregada(Scene cena, LoadSceneMode modo)
         {
             if (Object.FindFirstObjectByType<GerenciadorDeOndas>() != null)
                 return;

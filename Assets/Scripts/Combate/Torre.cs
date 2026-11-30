@@ -27,6 +27,7 @@ namespace TowerDefense.Combate
     {
         public const int MaxUpgrades = 3;
         private const float MultiplicadorUpgrade = 1.2f;
+        private const float VelocidadeProjetilPadrao = 14f;
 
         [Header("Identidade (Personagem)")]
         [SerializeField] private string nomePersonagem = "Guardião";
@@ -39,7 +40,6 @@ namespace TowerDefense.Combate
         [SerializeField] private float alcance = 3.2f;
         [SerializeField] private float intervaloDisparo = 0.65f;
         [SerializeField] private int danoPorTiro = 15;
-        [SerializeField] private float velocidadeProjetil = 12f;
         [SerializeField] private Projetil prefabProjetil;
 
         private readonly List<Inimigo> _alvosNoAlcance = new List<Inimigo>();
@@ -66,7 +66,6 @@ namespace TowerDefense.Combate
         public float Alcance => alcance;
         public float IntervaloDisparo => intervaloDisparo;
         public int DanoPorTiro => danoPorTiro;
-        public float VelocidadeProjetil => velocidadeProjetil;
         public int UpgradesFeitos => _upgradesFeitos;
         public bool PodeFazerUpgrade => _upgradesFeitos < MaxUpgrades;
         public int CustoProximoUpgrade => PodeFazerUpgrade ? (_upgradesFeitos + 1) * custoOuro : 0;
@@ -372,7 +371,7 @@ namespace TowerDefense.Combate
                 projetil = projObj.AddComponent<Projetil>();
             }
 
-            projetil.Configurar(alvo, danoPorTiro, velocidadeProjetil);
+            projetil.Configurar(alvo, danoPorTiro, VelocidadeProjetilPadrao);
             CentralDeAvisos.AvisarTorreDisparou(this, alvo);
         }
     }

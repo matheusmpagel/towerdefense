@@ -28,7 +28,6 @@ namespace TowerDefense.UI
         private Text _valorDano;
         private Text _valorAlcance;
         private Text _valorCadencia;
-        private Text _valorVelProjetil;
         private Text _valorInvestido;
 
         private Button _botaoUpgrade;
@@ -47,7 +46,7 @@ namespace TowerDefense.UI
             // Painel principal ancorado no lado direito da tela
             _raizPainel = CriarPainel(canvasPai, "PainelDetalhesTorre",
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-20f, 10f), new Vector2(390f, 575f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
+                new Vector2(-20f, 10f), new Vector2(390f, 535f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
 
             // Borda superior decorativa
             CriarPainel(_raizPainel.transform, "FaixaTopo",
@@ -101,21 +100,20 @@ namespace TowerDefense.UI
             _valorDano = CriarLinhaAtributo(_raizPainel.transform, "DANO", new Color(1.0f, 0.48f, 0.36f, 1f), y - passo * 1);
             _valorAlcance = CriarLinhaAtributo(_raizPainel.transform, "ALCANCE", new Color(0.42f, 0.82f, 1.0f, 1f), y - passo * 2);
             _valorCadencia = CriarLinhaAtributo(_raizPainel.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.38f, 1f), y - passo * 3);
-            _valorVelProjetil = CriarLinhaAtributo(_raizPainel.transform, "VEL. PROJÉTIL", new Color(0.84f, 0.88f, 0.94f, 1f), y - passo * 4);
-            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 5);
+            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 4);
 
             // Botão Upgrade principal
             (_botaoUpgrade, _textoBotaoUpgrade) = CriarBotao(_raizPainel.transform, "BotaoUpgrade",
                 "Upgrade 1/3 ($50)", new Color(0.18f, 0.54f, 0.86f, 1f), 20,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -372f), new Vector2(354f, 46f),
+                new Vector2(0f, -334f), new Vector2(354f, 46f),
                 AlternarMenuEscolhaAtributo);
             _fundoBotaoUpgrade = _botaoUpgrade.GetComponent<Image>();
 
             // Subpainel de escolha de atributo (+20%)
             _painelEscolhaAtributo = CriarPainel(_raizPainel.transform, "EscolhaAtributo",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -424f), new Vector2(354f, 86f), new Color(0.11f, 0.16f, 0.24f, 0.98f));
+                new Vector2(0f, -386f), new Vector2(354f, 86f), new Color(0.11f, 0.16f, 0.24f, 0.98f));
 
             CriarTexto(_painelEscolhaAtributo.transform, "TituloEscolha", "Escolha o atributo (+20%):", 14,
                 TextAnchor.UpperCenter, new Color(0.80f, 0.90f, 1f, 1f),
@@ -261,7 +259,6 @@ namespace TowerDefense.UI
             _valorAlcance.text = $"{_torreAtual.Alcance:0.00}";
             float tirosPorSegundo = _torreAtual.IntervaloDisparo > 0f ? 1f / _torreAtual.IntervaloDisparo : 0f;
             _valorCadencia.text = $"{_torreAtual.IntervaloDisparo:0.00}s ({tirosPorSegundo:0.0}/s)";
-            _valorVelProjetil.text = $"{_torreAtual.VelocidadeProjetil:0.0}";
             _valorInvestido.text = $"${_torreAtual.TotalInvestido}";
 
             _textoBotaoVender.text = $"Vender  (+${_torreAtual.ValorVenda})";
