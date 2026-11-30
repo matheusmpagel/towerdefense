@@ -9,7 +9,7 @@ namespace TowerDefense.EditorTools
 {
     /// <summary>
     /// Gera automaticamente os Prefabs editáveis em Assets/Resources/Prefabs/:
-    /// InimigoBasico, TorreBasica, ProjetilBasico, CorteEspadaRaio e CloudStrife.
+    /// InimigoBasico, TorreBasica, ProjetilBasico, CorteEspadaRaio, CloudStrife e um personagem por elemento.
     /// Preserva quaisquer edições feitas pelo usuário nos prefabs existentes.
     /// </summary>
     [InitializeOnLoad]
@@ -22,6 +22,29 @@ namespace TowerDefense.EditorTools
         private const string CaminhoCorteEspada = PastaPrefabs + "/CorteEspadaRaio.prefab";
         private const string CaminhoCloud = PastaPrefabs + "/CloudStrife.prefab";
         private const string CaminhoSpriteCloud = "Assets/Sprites/Personagens/CloudStrife.png";
+        private const string PastaSprites = "Assets/Sprites/Personagens";
+
+        // Personagens extras (lista do Daniel). Sprites em pixel art em Assets/Sprites/Personagens.
+        private struct DadosPersonagem
+        {
+            public string Arquivo, Nome; public Elemento Elemento; public int Custo, Dano;
+            public float Alcance, Intervalo;
+            public DadosPersonagem(string arquivo, string nome, Elemento elemento, int custo, int dano, float alcance, float intervalo)
+            { Arquivo = arquivo; Nome = nome; Elemento = elemento; Custo = custo; Dano = dano; Alcance = alcance; Intervalo = intervalo; }
+        }
+
+        private static readonly DadosPersonagem[] PersonagensExtras =
+        {
+            new DadosPersonagem("Kirito",         "Kirito",            Elemento.Gelo,      65, 22, 3.0f, 0.45f),
+            new DadosPersonagem("Sojourn",        "Sojourn",           Elemento.Raio,      75, 35, 4.4f, 1.10f),
+            new DadosPersonagem("Caveira",        "Caveira",           Elemento.Terra,     55, 28, 2.8f, 0.80f),
+            new DadosPersonagem("Poseidon",       "Poseidon",          Elemento.Agua,      80, 30, 3.6f, 0.90f),
+            new DadosPersonagem("Musashi",        "Miyamoto Musashi",  Elemento.Vento,     70, 26, 2.8f, 0.50f),
+            new DadosPersonagem("SemRosto",       "Sem Rosto",         Elemento.Neutro,    40, 15, 3.2f, 0.70f),
+            new DadosPersonagem("AngelDevil",     "Angel Devil",       Elemento.Luz,       75, 32, 3.8f, 0.95f),
+            new DadosPersonagem("MegaCharizardX", "Mega Charizard X",  Elemento.Fogo,      90, 45, 3.4f, 1.10f),
+            new DadosPersonagem("Alucard",        "Alucard",           Elemento.Escuridao, 85, 40, 3.6f, 0.85f),
+        };
 
         static GeradorDePrefabsEditor()
         {
@@ -34,7 +57,7 @@ namespace TowerDefense.EditorTools
                 return;
 
             if (!File.Exists(CaminhoInimigo) || !File.Exists(CaminhoTorre) ||
-                !File.Exists(CaminhoProjetil) || !File.Exists(CaminhoCorteEspada) || !File.Exists(CaminhoCloud))
+                !File.Exists(CaminhoProjetil) || !File.Exists(CaminhoCorteEspada) || !File.Exists(CaminhoCloud) || FaltaAlgumPersonagemExtra())
             {
                 GerarPrefabs(sobrescreverExistentes: false);
             }
@@ -66,6 +89,8 @@ namespace TowerDefense.EditorTools
             CriarOuCarregarInimigo(sobrescreverExistentes);
             CriarOuCarregarTorre(sobrescreverExistentes, prefabProjetil);
             CriarOuCarregarCloudStrife(sobrescreverExistentes, prefabCorteEspada);
+            foreach (var dados in PersonagensExtras)
+                CriarOuCarregarPersonagemExtra(sobrescreverExistentes, dados);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -81,11 +106,16 @@ namespace TowerDefense.EditorTools
 
         private static void ConfigurarImportacaoSpriteCloud()
         {
-            if (!File.Exists(CaminhoSpriteCloud))
+            ConfigurarImportacaoSprite(CaminhoSpriteCloud, 380f);
+        }
+
+        private static void ConfigurarImportacaoSprite(string caminho, float pixelsPorUnidade)
+        {
+            if (!File.Exists(caminho))
                 return;
 
-            AssetDatabase.ImportAsset(CaminhoSpriteCloud, ImportAssetOptions.ForceSynchronousImport);
-            var importer = AssetImporter.GetAtPath(CaminhoSpriteCloud) as TextureImporter;
+            AssetDatabase.ImportAsset(caminho, ImportAssetOptions.ForceSynchronousImport);
+            var importer = AssetImporter.GetAtPath(caminho) as TextureImporter;
             if (importer == null)
                 return;
 
@@ -110,9 +140,9 @@ namespace TowerDefense.EditorTools
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 alterado = true;
             }
-            if (!Mathf.Approximately(importer.spritePixelsPerUnit, 380f))
+            if (!Mathf.Approximately(importer.spritePixelsPerUnit, pixelsPorUnidade))
             {
-                importer.spritePixelsPerUnit = 380f;
+                importer.spritePixelsPerUnit = pixelsPorUnidade;
                 alterado = true;
             }
 
@@ -221,6 +251,67 @@ namespace TowerDefense.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var salvo = PrefabUtility.SaveAsPrefabAsset(temp, CaminhoCloud);
+            Object.DestroyImmediate(temp);
+            return salvo != null ? salvo.GetComponent<Torre>() : null;
+        }
+        private static bool FaltaAlgumPersonagemExtra()
+        {
+            foreach (var dados in PersonagensExtras)
+                if (!File.Exists($"{PastaPrefabs}/{dados.Arquivo}.prefab"))
+                    return true;
+            return false;
+        }
+
+        /// <summary>
+        /// Cria o prefab de um personagem extra com projétil próprio na cor do seu elemento.
+        /// </summary>
+        private static Torre CriarOuCarregarPersonagemExtra(bool sobrescrever, DadosPersonagem dados)
+        {
+            string caminhoPrefab = $"{PastaPrefabs}/{dados.Arquivo}.prefab";
+            string caminhoProjetil = $"{PastaPrefabs}/Projetil{dados.Arquivo}.prefab";
+            string caminhoSprite = $"{PastaSprites}/{dados.Arquivo}.png";
+
+            if (!sobrescrever && File.Exists(caminhoPrefab))
+                return AssetDatabase.LoadAssetAtPath<Torre>(caminhoPrefab);
+
+            ConfigurarImportacaoSprite(caminhoSprite, 260f);
+            Color corElemento = dados.Elemento.ObterCor();
+
+            // Projétil colorido pelo elemento
+            var tempProj = new GameObject($"Projetil{dados.Arquivo}");
+            var proj = tempProj.AddComponent<Projetil>();
+            var soProj = new SerializedObject(proj);
+            soProj.FindProperty("corVisual").colorValue = corElemento;
+            soProj.ApplyModifiedPropertiesWithoutUndo();
+            var projSalvo = PrefabUtility.SaveAsPrefabAsset(tempProj, caminhoProjetil);
+            Object.DestroyImmediate(tempProj);
+
+            var temp = new GameObject(dados.Arquivo);
+            var torre = temp.AddComponent<Torre>();
+            temp.AddComponent<AnimacaoIdlePersonagem>();
+
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(caminhoSprite);
+            var sr = temp.GetComponent<SpriteRenderer>();
+            if (sr != null && sprite != null)
+            {
+                sr.sprite = sprite;
+                sr.color = Color.white;
+            }
+
+            var so = new SerializedObject(torre);
+            so.FindProperty("nomePersonagem").stringValue = dados.Nome;
+            so.FindProperty("elemento").enumValueIndex = (int)dados.Elemento;
+            so.FindProperty("custoOuro").intValue = dados.Custo;
+            so.FindProperty("corBase").colorValue = Color.white;
+            so.FindProperty("corAtirando").colorValue = Color.Lerp(Color.white, corElemento, 0.5f);
+            so.FindProperty("alcance").floatValue = dados.Alcance;
+            so.FindProperty("intervaloDisparo").floatValue = dados.Intervalo;
+            so.FindProperty("danoPorTiro").intValue = dados.Dano;
+            if (projSalvo != null)
+                so.FindProperty("prefabProjetil").objectReferenceValue = projSalvo.GetComponent<Projetil>();
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var salvo = PrefabUtility.SaveAsPrefabAsset(temp, caminhoPrefab);
             Object.DestroyImmediate(temp);
             return salvo != null ? salvo.GetComponent<Torre>() : null;
         }
