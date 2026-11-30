@@ -1,11 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
+using TowerDefense.Combate;
 
 namespace TowerDefense.Visual
 {
     /// <summary>
     /// Gera em código o visual pixel art do mapa (sem assets externos):
-    /// chão de grama com trilha de terra, portal de spawn, base e placas de pedra dos slots.
+    /// chão com trilha, portal de spawn, base e placas de pedra dos slots.
+    /// O chão muda de tema conforme o elemento do mapa (Fogo = vulcão, Gelo = tundra...).
     /// Tudo é determinístico (mesma semente), então o mapa sai igual toda vez.
     /// </summary>
     public static class FabricaMapa
@@ -18,21 +20,52 @@ namespace TowerDefense.Visual
         private const float MeiaLarguraTrilha = 0.42f;
         private const float MeiaLarguraBorda = 0.52f;
 
-        private static readonly Color Grama1 = Hex("3f7d3a");
-        private static readonly Color Grama2 = Hex("4a8c41");
-        private static readonly Color Grama3 = Hex("36703a");
-        private static readonly Color GramaClara = Hex("6fae4f");
-        private static readonly Color Terra1 = Hex("b08452");
-        private static readonly Color Terra2 = Hex("a07446");
-        private static readonly Color Terra3 = Hex("c4986a");
-        private static readonly Color Borda = Hex("6b4f2e");
-        private static readonly Color Pedrinha = Hex("8a8a80");
-        private static readonly Color PedrinhaClara = Hex("a8a89e");
-        private static readonly Color FlorVermelha = Hex("e0483e");
-        private static readonly Color FlorAmarela = Hex("f2d24a");
-        private static readonly Color FlorBranca = Hex("f4f0e6");
-        private static readonly Color Arbusto = Hex("2c5a2c");
-        private static readonly Color ArbustoClaro = Hex("3f7a36");
+        /// <summary>
+        /// Paleta de um tema. Ordem das cores: chão (3 tons + destaque), trilha (3 tons + pedrinha),
+        /// borda da trilha, decoração (flor A, flor B, flor C, miolo, arbusto, arbusto claro, pedra, pedra clara).
+        /// </summary>
+        public class Tema
+        {
+            public readonly string Nome;
+            public readonly Color[] Cores;
+            public Tema(string nome, Color[] cores) { Nome = nome; Cores = cores; }
+
+            public Color Chao1 => Cores[0];
+            public Color Chao2 => Cores[1];
+            public Color Chao3 => Cores[2];
+            public Color ChaoDestaque => Cores[3];
+            public Color Trilha1 => Cores[4];
+            public Color Trilha2 => Cores[5];
+            public Color Trilha3 => Cores[6];
+            public Color TrilhaPedrinha => Cores[7];
+            public Color Borda => Cores[8];
+            public Color FlorA => Cores[9];
+            public Color FlorB => Cores[10];
+            public Color FlorC => Cores[11];
+            public Color Miolo => Cores[12];
+            public Color Arbusto => Cores[13];
+            public Color ArbustoClaro => Cores[14];
+            public Color Pedra => Cores[15];
+            public Color PedraClara => Cores[16];
+        }
+
+        private static readonly Dictionary<Elemento, Tema> Temas = new Dictionary<Elemento, Tema>
+        {
+            { Elemento.Neutro, new Tema("Campos Verdes", new[] { Hex("3f7d3a"), Hex("4a8c41"), Hex("36703a"), Hex("6fae4f"), Hex("b08452"), Hex("a07446"), Hex("c4986a"), Hex("8a8a80"), Hex("6b4f2e"), Hex("e0483e"), Hex("f2d24a"), Hex("f4f0e6"), Hex("f2d24a"), Hex("2c5a2c"), Hex("3f7a36"), Hex("8a8a80"), Hex("a8a89e") }) },
+            { Elemento.Fogo, new Tema("Vulcão", new[] { Hex("3a2622"), Hex("452c26"), Hex("2e1e1b"), Hex("5a3328"), Hex("5a4a44"), Hex("4e403a"), Hex("66544c"), Hex("ff7a1a"), Hex("ff7a1a"), Hex("ff7a1a"), Hex("ffb43a"), Hex("ff3a1a"), Hex("fff0a0"), Hex("1a1414"), Hex("2a2020"), Hex("4a3a36"), Hex("5e4a44") }) },
+            { Elemento.Agua, new Tema("Ilhas do Oceano", new[] { Hex("1f5fa8"), Hex("2a6fbc"), Hex("1a5296"), Hex("5fa8e8"), Hex("e6d29a"), Hex("dcc48a"), Hex("f0e0b0"), Hex("c8b080"), Hex("f4f0e0"), Hex("ffffff"), Hex("bfe8ff"), Hex("8fd0ff"), Hex("ffffff"), Hex("1a4a86"), Hex("2a6fbc"), Hex("2a5a7a"), Hex("4a7a9a") }) },
+            { Elemento.Gelo, new Tema("Tundra Congelada", new[] { Hex("e8f2f8"), Hex("dce8f0"), Hex("f4fafe"), Hex("b8d4e6"), Hex("8fc4e0"), Hex("a6d4ea"), Hex("7ab4d4"), Hex("ffffff"), Hex("5a8eb0"), Hex("bfeaff"), Hex("ffffff"), Hex("8fd8ff"), Hex("ffffff"), Hex("2a5a46"), Hex("3a7058"), Hex("9ab0c0"), Hex("c0d4e0") }) },
+            { Elemento.Raio, new Tema("Planície da Tempestade", new[] { Hex("3a3a52"), Hex("42425e"), Hex("32324a"), Hex("5a5a7e"), Hex("5e5a6a"), Hex("6a6676"), Hex("524e5e"), Hex("f8e04a"), Hex("2a2838"), Hex("f8e04a"), Hex("fff6a0"), Hex("f8e04a"), Hex("ffffff"), Hex("24243a"), Hex("34344e"), Hex("6a6a80"), Hex("8a8aa0") }) },
+            { Elemento.Luz, new Tema("Templo Celeste", new[] { Hex("f2ead6"), Hex("e8dec4"), Hex("faf4e6"), Hex("ffffff"), Hex("e0b44a"), Hex("d4a43a"), Hex("ecc66a"), Hex("fff0b0"), Hex("b88a2a"), Hex("fff3a0"), Hex("ffffff"), Hex("ffd86a"), Hex("ffffff"), Hex("c8b88a"), Hex("dccca0"), Hex("d0c8b8"), Hex("e8e0d0") }) },
+            { Elemento.Escuridao, new Tema("Abismo Sombrio", new[] { Hex("1e1628"), Hex("241a30"), Hex("181220"), Hex("34264a"), Hex("3a2e4a"), Hex("342840"), Hex("443656"), Hex("9b4dff"), Hex("9b4dff"), Hex("9b4dff"), Hex("c08cff"), Hex("6a2ab0"), Hex("f0dcff"), Hex("120e18"), Hex("22182e"), Hex("3a2e4a"), Hex("4e3e62") }) },
+            { Elemento.Terra, new Tema("Cânion do Deserto", new[] { Hex("d89a5a"), Hex("cc8c4c"), Hex("e4aa6a"), Hex("f0c088"), Hex("8a5a34"), Hex("7a4e2c"), Hex("9a6640"), Hex("5a4030"), Hex("5a3a20"), Hex("3a8a3a"), Hex("4aa04a"), Hex("e0483e"), Hex("f2d24a"), Hex("2e6e2e"), Hex("4a9a4a"), Hex("a0704a"), Hex("b8885a") }) },
+            { Elemento.Vento, new Tema("Planalto dos Ventos", new[] { Hex("7ac8a0"), Hex("88d4ac"), Hex("6ab890"), Hex("b4ecd0"), Hex("d8dcd0"), Hex("c8ccc0"), Hex("e6eae0"), Hex("a8aca0"), Hex("8a9a8a"), Hex("ffffff"), Hex("e6fff4"), Hex("b4ecd0"), Hex("ffffff"), Hex("4a9a74"), Hex("5aae86"), Hex("a0b0a8"), Hex("c0d0c8") }) },
+        };
+
+        public static Tema ObterTema(Elemento elemento)
+        {
+            return Temas.TryGetValue(elemento, out var tema) ? tema : Temas[Elemento.Neutro];
+        }
 
         private static Sprite _portal;
         private static Sprite _base;
@@ -50,8 +83,9 @@ namespace TowerDefense.Visual
         public static Vector3 CentroDoChao => new Vector3((MinX + MaxX) * 0.5f, (MinY + MaxY) * 0.5f, 0f);
 
         /// <summary>Chão inteiro do mapa com a trilha desenhada seguindo os pontos do caminho.</summary>
-        public static Sprite CriarChao(IReadOnlyList<Vector3> pontos)
+        public static Sprite CriarChao(IReadOnlyList<Vector3> pontos, Elemento elemento = Elemento.Neutro)
         {
+            Tema tema = ObterTema(elemento);
             int largura = Mathf.RoundToInt((MaxX - MinX) * PixelsPorUnidade);
             int altura = Mathf.RoundToInt((MaxY - MinY) * PixelsPorUnidade);
             var pixels = new Color[largura * altura];
@@ -68,23 +102,23 @@ namespace TowerDefense.Visual
                     Color cor;
                     if (d <= MeiaLarguraTrilha)
                     {
-                        cor = r < 50 ? Terra1 : r < 85 ? Terra2 : Terra3;
-                        if (r >= 97) cor = Pedrinha;
+                        cor = r < 50 ? tema.Trilha1 : r < 85 ? tema.Trilha2 : tema.Trilha3;
+                        if (r >= 97) cor = tema.TrilhaPedrinha;
                     }
                     else if (d <= MeiaLarguraBorda)
                     {
-                        cor = Borda;
+                        cor = tema.Borda;
                     }
                     else
                     {
-                        cor = r < 55 ? Grama1 : r < 85 ? Grama2 : Grama3;
-                        if (r >= 96) cor = GramaClara;
+                        cor = r < 55 ? tema.Chao1 : r < 85 ? tema.Chao2 : tema.Chao3;
+                        if (r >= 96) cor = tema.ChaoDestaque;
                     }
                     pixels[py * largura + px] = cor;
                 }
             }
 
-            DesenharDecoracoes(pixels, largura, altura, pontos);
+            DesenharDecoracoes(pixels, largura, altura, pontos, tema);
 
             var tex = new Texture2D(largura, altura, TextureFormat.RGBA32, false)
             {
@@ -206,7 +240,7 @@ namespace TowerDefense.Visual
 
         // ---------------------------------------------------------------
 
-        private static void DesenharDecoracoes(Color[] pixels, int largura, int altura, IReadOnlyList<Vector3> pontos)
+        private static void DesenharDecoracoes(Color[] pixels, int largura, int altura, IReadOnlyList<Vector3> pontos, Tema tema)
         {
             var rng = new System.Random(1234);
             int quantidade = (largura * altura) / 900;
@@ -224,29 +258,29 @@ namespace TowerDefense.Visual
                 if (tipo < 6)
                 {
                     // Florzinha em cruz
-                    Color petala = tipo < 2 ? FlorVermelha : tipo < 4 ? FlorAmarela : FlorBranca;
+                    Color petala = tipo < 2 ? tema.FlorA : tipo < 4 ? tema.FlorB : tema.FlorC;
                     Pintar(pixels, largura, altura, px, py + 1, petala);
                     Pintar(pixels, largura, altura, px - 1, py, petala);
                     Pintar(pixels, largura, altura, px + 1, py, petala);
                     Pintar(pixels, largura, altura, px, py - 1, petala);
-                    Pintar(pixels, largura, altura, px, py, FlorAmarela);
+                    Pintar(pixels, largura, altura, px, py, tema.Miolo);
                 }
                 else if (tipo < 9)
                 {
                     // Arbustinho 3x2
                     for (int dx = -1; dx <= 1; dx++)
                     {
-                        Pintar(pixels, largura, altura, px + dx, py, Arbusto);
-                        Pintar(pixels, largura, altura, px + dx, py + 1, dx == 0 ? ArbustoClaro : Arbusto);
+                        Pintar(pixels, largura, altura, px + dx, py, tema.Arbusto);
+                        Pintar(pixels, largura, altura, px + dx, py + 1, dx == 0 ? tema.ArbustoClaro : tema.Arbusto);
                     }
                 }
                 else
                 {
                     // Pedra 2x2
-                    Pintar(pixels, largura, altura, px, py, Pedrinha);
-                    Pintar(pixels, largura, altura, px + 1, py, Pedrinha);
-                    Pintar(pixels, largura, altura, px, py + 1, PedrinhaClara);
-                    Pintar(pixels, largura, altura, px + 1, py + 1, Pedrinha);
+                    Pintar(pixels, largura, altura, px, py, tema.Pedra);
+                    Pintar(pixels, largura, altura, px + 1, py, tema.Pedra);
+                    Pintar(pixels, largura, altura, px, py + 1, tema.PedraClara);
+                    Pintar(pixels, largura, altura, px + 1, py + 1, tema.Pedra);
                 }
             }
         }

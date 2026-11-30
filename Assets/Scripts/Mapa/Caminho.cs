@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using TowerDefense.Combate;
+using TowerDefense.Core;
 using TowerDefense.Visual;
 
 namespace TowerDefense.Mapa
@@ -17,6 +18,9 @@ namespace TowerDefense.Mapa
         [SerializeField] private Elemento elementoInimigosMapa = Elemento.Agua;
         [SerializeField] private Elemento[] elementosPorOnda;
         [SerializeField] private bool bossPossuiElemento = true;
+
+        [Tooltip("Sorteia um elemento por partida para os inimigos e o Boss; o cenário muda junto (vulcão, tundra...).")]
+        [SerializeField] private bool sortearElementoPorPartida = true;
 
         [Header("Visual")]
         [Tooltip("Desenha também a trilha antiga (linha cinza) por cima do chão pixel art.")]
@@ -73,8 +77,25 @@ namespace TowerDefense.Mapa
             return bossPossuiElemento ? elementoBossMapa : (Elemento?)null;
         }
 
+        private static readonly Elemento[] ElementosSorteaveis =
+        {
+            Elemento.Fogo, Elemento.Agua, Elemento.Gelo, Elemento.Raio,
+            Elemento.Luz, Elemento.Escuridao, Elemento.Terra, Elemento.Vento
+        };
+
+        public Elemento ElementoDoMapa => inimigosPossuemElemento ? elementoInimigosMapa : Elemento.Neutro;
+
         private void Awake()
         {
+            if (sortearElementoPorPartida)
+            {
+                elementoInimigosMapa = ElementosSorteaveis[Random.Range(0, ElementosSorteaveis.Length)];
+                elementoBossMapa = elementoInimigosMapa;
+                elementosPorOnda = null;
+                inimigosPossuemElemento = true;
+                bossPossuiElemento = true;
+            }
+
             DesenharTrilha();
             CriarMarcadores();
         }
@@ -91,7 +112,7 @@ namespace TowerDefense.Mapa
                 chao.transform.SetParent(transform, false);
                 chao.transform.position = FabricaMapa.CentroDoChao;
                 var srChao = chao.AddComponent<SpriteRenderer>();
-                srChao.sprite = FabricaMapa.CriarChao(pontos);
+                srChao.sprite = FabricaMapa.CriarChao(pontos, ElementoDoMapa);
                 srChao.sortingOrder = -10;
             }
 
@@ -118,6 +139,13 @@ namespace TowerDefense.Mapa
             var corTrilha = new Color(0.24f, 0.27f, 0.34f, 1f);
             linha.startColor = corTrilha;
             linha.endColor = corTrilha;
+        }
+
+        private void Start()
+        {
+            // Start roda depois que a HUD já escuta a central, então o aviso aparece no log.
+            var tema = FabricaMapa.ObterTema(ElementoDoMapa);
+            CentralDeAvisos.PublicarLog($"[Mapa] {tema.Nome}: inimigos de {ElementoDoMapa.ObterNome()}");
         }
 
         private void CriarMarcadores()
