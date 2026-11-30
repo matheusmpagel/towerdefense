@@ -49,6 +49,9 @@ namespace TowerDefense.Combate
         private ModificadorInimigo _modificador1 = ModificadorInimigo.Nenhum;
         private ModificadorInimigo _modificador2 = ModificadorInimigo.Nenhum;
         private TipoBoss _tipoBoss = TipoBoss.Nenhum;
+        private bool _ehCriaturaForte;
+        private bool _temElemento;
+        private Elemento _elemento;
 
         private int _vidaMaximaEfetiva;
         private int _vidaAtual;
@@ -77,6 +80,7 @@ namespace TowerDefense.Combate
         private float _atordoadoAte;
 
         private SpriteRenderer _renderer;
+        private SpriteRenderer _rendererSimboloElemento;
         private Transform _barraVidaPreenchimento;
         private GameObject _indicadorStunBoss;
 
@@ -88,6 +92,10 @@ namespace TowerDefense.Combate
         public int DanoNaBase => _danoNaBaseEfetivo > 0 ? _danoNaBaseEfetivo : danoNaBase;
         public bool EstaVivo => !_encerrado && _vidaAtual > 0;
         public bool EhBoss => _tipoBoss != TipoBoss.Nenhum;
+        public bool EhCriaturaForte => _ehCriaturaForte;
+        public bool DerrotaImediataNaBase => EhBoss || _ehCriaturaForte;
+        public bool TemElemento => _temElemento;
+        public Elemento ElementoAtual => _elemento;
         public TipoBoss TipoBossAtual => _tipoBoss;
         public float ProgressoNoCaminho => _distanciaPercorrida;
         public int IndicePontoAtual => _indicePontoAtual;
@@ -166,9 +174,11 @@ namespace TowerDefense.Combate
         /// Inicializa o inimigo no caminho usando os atributos definidos no Prefab,
         /// sorteando modificadores (2 rolagens de 10% -> 1..5) e aplicando bônus de onda.
         /// </summary>
-        public void Inicializar(IReadOnlyList<Vector3> pontosCaminho, int bonusVida = 0, float bonusVelocidade = 0f, bool sortearModificadores = true)
+        public void Inicializar(IReadOnlyList<Vector3> pontosCaminho, int bonusVida = 0, float bonusVelocidade = 0f,
+            bool sortearModificadores = true, Elemento? elemento = null)
         {
             _tipoBoss = TipoBoss.Nenhum;
+            _ehCriaturaForte = false;
             _direcaoReversa = false;
             _bossAlvoCura = null;
             _recompensaOuroEfetiva = recompensaOuro;
@@ -182,6 +192,7 @@ namespace TowerDefense.Combate
                 transform.position = _pontosCaminho[0];
 
             AplicarVisualModificadores();
+            ConfigurarElemento(elemento);
             AtualizarBarraDeVida();
             CentralDeAvisos.AvisarInimigoSpawnado(this);
 
@@ -193,9 +204,11 @@ namespace TowerDefense.Combate
         /// continuando do ponto exato em que o Clonador morreu.
         /// </summary>
         public void InicializarComoClone(IReadOnlyList<Vector3> pontosCaminho, Vector3 posicaoSpawn,
-            int vidaFixa, float bonusVelocidade, int indicePontoInicial, float distanciaInicial)
+            int vidaFixa, float bonusVelocidade, int indicePontoInicial, float distanciaInicial,
+            Elemento? elemento = null)
         {
             _tipoBoss = TipoBoss.Nenhum;
+            _ehCriaturaForte = false;
             _direcaoReversa = false;
             _bossAlvoCura = null;
             _recompensaOuroEfetiva = recompensaOuro;
@@ -219,6 +232,7 @@ namespace TowerDefense.Combate
             transform.position = posicaoSpawn;
 
             AplicarVisualModificadores();
+            ConfigurarElemento(elemento);
             AtualizarBarraDeVida();
             CentralDeAvisos.AvisarInimigoSpawnado(this);
         }
@@ -230,9 +244,10 @@ namespace TowerDefense.Combate
         /// </summary>
         public void InicializarInvocadoPorBoss(IReadOnlyList<Vector3> pontosCaminho, Vector3 posicaoSpawn,
             int bonusVida, float bonusVelocidade, int indicePontoInicial, float distanciaInicial,
-            bool direcaoReversa, Inimigo bossAlvo)
+            bool direcaoReversa, Inimigo bossAlvo, Elemento? elemento = null)
         {
             _tipoBoss = TipoBoss.Nenhum;
+            _ehCriaturaForte = false;
             _direcaoReversa = direcaoReversa;
             _bossAlvoCura = direcaoReversa ? bossAlvo : null;
             _recompensaOuroEfetiva = recompensaOuro;
@@ -255,6 +270,7 @@ namespace TowerDefense.Combate
             transform.position = posicaoSpawn;
 
             AplicarVisualModificadores();
+            ConfigurarElemento(elemento);
             if (_direcaoReversa)
                 CriarAuraInimigoReverso();
 
@@ -264,12 +280,14 @@ namespace TowerDefense.Combate
 
         /// <summary>
         /// Inicializa a criatura muito forte invocada pelo Boss Invocador caso o jogador falhe o QTE:
-        /// 10x a vida normal da onda e 40% menos velocidade (0.60x).
+        /// 10x a vida normal da onda, 40% menos velocidade (0.60x) e derrota imediata ao alcançar a base.
         /// </summary>
         public void InicializarComoCriaturaForte(IReadOnlyList<Vector3> pontosCaminho, Vector3 posicaoSpawn,
-            int bonusVida, float bonusVelocidade, int indicePontoInicial, float distanciaInicial)
+            int bonusVida, float bonusVelocidade, int indicePontoInicial, float distanciaInicial,
+            Elemento? elemento = null)
         {
             _tipoBoss = TipoBoss.Nenhum;
+            _ehCriaturaForte = true;
             _direcaoReversa = false;
             _bossAlvoCura = null;
             _modificador1 = ModificadorInimigo.Nenhum;
@@ -311,16 +329,20 @@ namespace TowerDefense.Combate
             auraSr.color = new Color(0.24f, 1.0f, 0.45f, 0.90f);
             auraSr.sortingOrder = 12;
 
+            ConfigurarElemento(elemento);
             AtualizarBarraDeVida();
             CentralDeAvisos.AvisarInimigoSpawnado(this);
         }
 
         /// <summary>
-        /// Inicializa este inimigo como o BOSS da última onda (bola preta grande, 20x vida, 30% velocidade).
+        /// Inicializa este inimigo como o BOSS da última onda (bola preta grande, 20x vida, 30% velocidade
+        /// e derrota imediata ao alcançar a base).
         /// </summary>
-        public void InicializarComoBoss(IReadOnlyList<Vector3> pontosCaminho, TipoBoss tipoBoss, int bonusVida, float bonusVelocidade)
+        public void InicializarComoBoss(IReadOnlyList<Vector3> pontosCaminho, TipoBoss tipoBoss,
+            int bonusVida, float bonusVelocidade, Elemento? elemento = null)
         {
             _tipoBoss = tipoBoss;
+            _ehCriaturaForte = false;
             _direcaoReversa = false;
             _bossAlvoCura = null;
             _modificador1 = ModificadorInimigo.Nenhum;
@@ -353,9 +375,11 @@ namespace TowerDefense.Combate
                 transform.position = _pontosCaminho[0];
 
             AplicarVisualBoss(tipoBoss);
+            ConfigurarElemento(elemento);
             AtualizarBarraDeVida();
             CentralDeAvisos.AvisarInimigoSpawnado(this);
-            CentralDeAvisos.PublicarLog($"[BOSS] Boss {tipoBoss.ObterNome()} apareceu! (Vida: {_vidaMaximaEfetiva})");
+            string infoElem = _temElemento ? $" | Elemento: {_elemento.ObterNome()}" : string.Empty;
+            CentralDeAvisos.PublicarLog($"[BOSS] Boss {tipoBoss.ObterNome()} apareceu! (Vida: {_vidaMaximaEfetiva}{infoElem})");
         }
 
         public void CurarPorcentagem(float fracaoVidaMaxima)
@@ -526,6 +550,41 @@ namespace TowerDefense.Combate
             outline.effectDistance = new Vector2(2f, -2f);
         }
 
+        private void ConfigurarElemento(Elemento? elemento)
+        {
+            _temElemento = elemento.HasValue;
+            _elemento = elemento ?? Elemento.Neutro;
+            AtualizarVisualSimboloElemento();
+        }
+
+        private void AtualizarVisualSimboloElemento()
+        {
+            if (!_temElemento)
+            {
+                if (_rendererSimboloElemento != null)
+                    _rendererSimboloElemento.gameObject.SetActive(false);
+                return;
+            }
+
+            if (_rendererSimboloElemento == null)
+            {
+                Transform existente = transform.Find("SimboloElemento");
+                GameObject obj = existente != null ? existente.gameObject : new GameObject("SimboloElemento");
+                obj.transform.SetParent(transform, false);
+                obj.transform.localPosition = Vector3.zero;
+                obj.transform.localScale = new Vector3(0.62f, 0.62f, 1f);
+
+                _rendererSimboloElemento = obj.GetComponent<SpriteRenderer>();
+                if (_rendererSimboloElemento == null)
+                    _rendererSimboloElemento = obj.AddComponent<SpriteRenderer>();
+                _rendererSimboloElemento.sortingOrder = 14;
+            }
+
+            _rendererSimboloElemento.sprite = FabricaSprites.ObterSimboloElemento(_elemento);
+            _rendererSimboloElemento.color = Color.white;
+            _rendererSimboloElemento.gameObject.SetActive(true);
+        }
+
         private void CriarAuraInimigoReverso()
         {
             var auraObj = new GameObject("AuraCuraBoss");
@@ -651,7 +710,8 @@ namespace TowerDefense.Combate
             _distanciaPercorrida += Vector3.Distance(transform.position, novaPosicao);
             transform.position = novaPosicao;
 
-            if (Vector3.SqrMagnitude(transform.position - destino) <= 0.0004f)
+            if (Vector3.SqrMagnitude(transform.position - destino) <= 0.0004f ||
+                (_indicePontoAtual == 0 && Vector2.Distance(transform.position, _pontosCaminho[0]) <= 0.15f))
             {
                 _indicePontoAtual--;
                 if (_indicePontoAtual < 0)
@@ -698,12 +758,36 @@ namespace TowerDefense.Combate
 
         public void ReceberDano(int dano)
         {
+            ReceberDanoInterno(dano, temElementoAtaque: false, Elemento.Neutro);
+        }
+
+        public void ReceberDano(int dano, Elemento elementoAtaque)
+        {
+            ReceberDanoInterno(dano, temElementoAtaque: true, elementoAtaque);
+        }
+
+        private void ReceberDanoInterno(int dano, bool temElementoAtaque, Elemento elementoAtaque)
+        {
             if (_encerrado || dano <= 0)
                 return;
 
-            _vidaAtual = Mathf.Max(0, _vidaAtual - dano);
+            int danoFinal = dano;
+            if (temElementoAtaque && _temElemento)
+            {
+                float multiplicador = ElementoExtensions.ObterMultiplicadorDano(elementoAtaque, _elemento);
+                if (!Mathf.Approximately(multiplicador, 1.0f))
+                {
+                    danoFinal = (int)System.Math.Round(dano * (double)multiplicador,
+                        System.MidpointRounding.AwayFromZero);
+                    danoFinal = multiplicador > 1.0f
+                        ? Mathf.Max(dano + 1, danoFinal)
+                        : Mathf.Max(1, danoFinal);
+                }
+            }
+
+            _vidaAtual = Mathf.Max(0, _vidaAtual - danoFinal);
             AtualizarBarraDeVida();
-            CentralDeAvisos.AvisarInimigoRecebeuDano(this, dano, _vidaAtual);
+            CentralDeAvisos.AvisarInimigoRecebeuDano(this, danoFinal, _vidaAtual);
 
             if (_vidaAtual <= 0)
             {
@@ -906,7 +990,18 @@ namespace TowerDefense.Combate
         {
             if (_encerrado) return;
             _encerrado = true;
-            CentralDeAvisos.AvisarInimigoRemovidoSemDano(this);
+
+            if (_direcaoReversa)
+            {
+                CriarEfeitoOndaVisual(transform.position, 1.0f, new Color(0.24f, 0.96f, 0.66f, 0.78f), 0.25f);
+                CentralDeAvisos.AvisarInimigoRemovidoSemDano(this,
+                    "[Boss Invocador] Inimigo de cura chegou ao spawn e desapareceu.");
+            }
+            else
+            {
+                CentralDeAvisos.AvisarInimigoRemovidoSemDano(this);
+            }
+
             Destroy(gameObject);
         }
 

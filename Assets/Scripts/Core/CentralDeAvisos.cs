@@ -108,8 +108,19 @@ namespace TowerDefense.Core
 
         public static void AvisarInimigoChegouNaBase(Inimigo inimigo, int danoNaBase)
         {
+            if (inimigo != null && inimigo.DerrotaImediataNaBase)
+            {
+                string nomeAlvo = inimigo.EhBoss
+                    ? $"Boss {inimigo.TipoBossAtual.ObterNome()}"
+                    : "Criatura Suprema do Boss";
+                PublicarLog($"[ALERTA CRÍTICO] {nomeAlvo} atingiu a base! Derrota imediata!");
+            }
+            else
+            {
+                PublicarLog($"[Alerta] Inimigo atingiu a base (-{danoNaBase} vida)");
+            }
+
             OnInimigoChegouNaBase?.Invoke(inimigo, danoNaBase);
-            PublicarLog($"[Alerta] Inimigo atingiu a base (-{danoNaBase} vida)");
         }
 
         public static void AvisarExplosaoInimigo(Vector3 centro, float raio, float duracaoStun)

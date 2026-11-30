@@ -30,9 +30,9 @@ namespace TowerDefense.EditorTools
             // Garante que todos os Prefabs padrão em Assets/Resources/Prefabs existam
             GeradorDePrefabsEditor.GerarPrefabs(sobrescreverExistentes: false);
 
-            // Configurações ideais para rodar sem erro no GitHub Pages
-            PlayerSettings.defaultWebScreenWidth = 1280;
-            PlayerSettings.defaultWebScreenHeight = 720;
+            // Configurações ideais para rodar sem erro no GitHub Pages (1024x576 cabe em telas menores sem cortar)
+            PlayerSettings.defaultWebScreenWidth = 1024;
+            PlayerSettings.defaultWebScreenHeight = 576;
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
 
@@ -65,6 +65,9 @@ namespace TowerDefense.EditorTools
                 if (!File.Exists(caminhoNoJekyll))
                     File.WriteAllText(caminhoNoJekyll, string.Empty);
 
+                // Aplica CSS responsivo para o canvas 16:9 sempre caber inteiro na janela do navegador
+                AplicarEstiloResponsivoWeb(pastaDocs);
+
                 EditorUtility.DisplayDialog(
                     "Build Web concluída!",
                     "A build WebGL foi gerada com sucesso na pasta docs/.\n\n" +
@@ -81,6 +84,29 @@ namespace TowerDefense.EditorTools
                     $"A build WebGL terminou com status: {relatorio.summary.result}.\nVerifique o Console do Unity para detalhes.",
                     "OK");
             }
+        }
+
+        private static void AplicarEstiloResponsivoWeb(string pastaDocs)
+        {
+            string caminhoCss = Path.Combine(pastaDocs, "TemplateData", "style.css");
+            if (!File.Exists(caminhoCss))
+                return;
+
+            const string marcador = "/* TowerDefense Responsive Fit */";
+            string cssAtual = File.ReadAllText(caminhoCss);
+            if (cssAtual.Contains(marcador))
+                return;
+
+            const string blocoResponsivo = @"
+
+/* TowerDefense Responsive Fit */
+html, body { width: 100%; height: 100%; margin: 0; padding: 0; background: #0e1218; overflow: hidden; }
+#unity-container.unity-desktop { position: fixed; inset: 0; left: auto; top: auto; transform: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#unity-fullscreen-container { width: min(1024px, 96vw, calc((100vh - 52px) * 16 / 9)) !important; height: min(576px, calc(96vw * 9 / 16), calc(100vh - 52px)) !important; }
+#unity-fullscreen-container:fullscreen, #unity-fullscreen-container:-webkit-full-screen { width: 100vw !important; height: 100vh !important; }
+#unity-footer { width: min(1024px, 96vw, calc((100vh - 52px) * 16 / 9)); color: #cbd5e1; }
+";
+            File.WriteAllText(caminhoCss, cssAtual + blocoResponsivo);
         }
     }
 }

@@ -483,7 +483,7 @@ namespace TowerDefense.Combate
                 projetil = projObj.AddComponent<Projetil>();
             }
 
-            projetil.Configurar(alvo, danoPorTiro, VelocidadeProjetilPadrao);
+            projetil.Configurar(alvo, danoPorTiro, VelocidadeProjetilPadrao, elemento);
             CentralDeAvisos.AvisarTorreDisparou(this, alvo);
         }
     }

@@ -41,7 +41,11 @@ namespace TowerDefense.Sistemas
         {
             if (_encerrado) return;
 
-            _vidaAtual = Mathf.Max(0, _vidaAtual - danoNaBase);
+            if (inimigo != null && inimigo.DerrotaImediataNaBase)
+                _vidaAtual = 0;
+            else
+                _vidaAtual = Mathf.Max(0, _vidaAtual - danoNaBase);
+
             CentralDeAvisos.AvisarVidaBaseAlterada(_vidaAtual, vidaMaxima);
 
             if (_vidaAtual <= 0)

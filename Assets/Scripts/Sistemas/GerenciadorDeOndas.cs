@@ -162,14 +162,16 @@ namespace TowerDefense.Sistemas
         private void CriarInimigo(int indice, int bonusVida, float bonusVelocidade)
         {
             Inimigo inimigo = InstanciarInimigoBase($"Inimigo_O{_ondaAtual}_{indice}", caminho.Pontos[0]);
-            inimigo.Inicializar(caminho.Pontos, bonusVida, bonusVelocidade);
+            Elemento? elementoOnda = caminho != null ? caminho.ObterElementoInimigo(_ondaAtual) : null;
+            inimigo.Inicializar(caminho.Pontos, bonusVida, bonusVelocidade, sortearModificadores: true, elemento: elementoOnda);
         }
 
         private void CriarBoss(int bonusVida, float bonusVelocidade)
         {
             TipoBoss tipoSorteado = Random.value < 0.5f ? TipoBoss.Invocador : TipoBoss.Mago;
             Inimigo boss = InstanciarInimigoBase($"Boss_{tipoSorteado.ObterNome()}", caminho.Pontos[0]);
-            boss.InicializarComoBoss(caminho.Pontos, tipoSorteado, bonusVida, bonusVelocidade);
+            Elemento? elementoBoss = caminho != null ? caminho.ObterElementoBoss() : null;
+            boss.InicializarComoBoss(caminho.Pontos, tipoSorteado, bonusVida, bonusVelocidade, elementoBoss);
         }
 
         private Inimigo InstanciarInimigoBase(string nomeFallback, Vector3 posicao)
@@ -193,6 +195,9 @@ namespace TowerDefense.Sistemas
 
         private void AoInimigoChegouNaBase(Inimigo inimigo, int dano)
         {
+            if (inimigo != null && inimigo.DerrotaImediataNaBase)
+                return;
+
             RegistrarSaidaDeInimigo();
         }
 
@@ -215,6 +220,10 @@ namespace TowerDefense.Sistemas
             float bonusVelocidade = (_ondaAtual - 1) * bonusVelocidadePorOnda;
             Vector3 origem = clonador != null ? clonador.transform.position : caminho.Pontos[0];
 
+            Elemento? elementoClone = (clonador != null && clonador.TemElemento)
+                ? clonador.ElementoAtual
+                : caminho.ObterElementoInimigo(_ondaAtual);
+
             for (int i = 0; i < quantidade; i++)
             {
                 float angulo = (i / (float)quantidade) * Mathf.PI * 2f;
@@ -222,7 +231,8 @@ namespace TowerDefense.Sistemas
                 Vector3 posSpawn = origem + offset;
 
                 Inimigo clone = InstanciarInimigoBase($"Clone_O{_ondaAtual}_{i + 1}", posSpawn);
-                clone.InicializarComoClone(caminho.Pontos, posSpawn, vidaPorClone, bonusVelocidade, indicePontoAtual, distanciaPercorrida);
+                clone.InicializarComoClone(caminho.Pontos, posSpawn, vidaPorClone, bonusVelocidade,
+                    indicePontoAtual, distanciaPercorrida, elementoClone);
             }
         }
 
@@ -250,6 +260,8 @@ namespace TowerDefense.Sistemas
             dirFrente = dirFrente.sqrMagnitude > 0.0001f ? dirFrente.normalized : Vector3.right;
             Vector3 perpFrente = new Vector3(-dirFrente.y, dirFrente.x, 0f);
 
+            Elemento? elementoInvocados = caminho.ObterElementoInimigo(_ondaAtual);
+
             for (int i = 0; i < quantidadeFrente; i++)
             {
                 float avanco = 0.85f + i * 0.28f;
@@ -258,7 +270,7 @@ namespace TowerDefense.Sistemas
 
                 Inimigo invocado = InstanciarInimigoBase($"InvocadoFrente_{i + 1}", posSpawn);
                 invocado.InicializarInvocadoPorBoss(caminho.Pontos, posSpawn, bonusVida, bonusVelocidade,
-                    idxFrente, boss.ProgressoNoCaminho + avanco, direcaoReversa: false, bossAlvo: null);
+                    idxFrente, boss.ProgressoNoCaminho + avanco, direcaoReversa: false, bossAlvo: null, elemento: elementoInvocados);
             }
 
             // Variação 2: invocados NA BASE fazendo o caminho contrário até o Boss (curam 5% se alcançá-lo)
@@ -276,7 +288,7 @@ namespace TowerDefense.Sistemas
 
                 Inimigo invocadoReverso = InstanciarInimigoBase($"InvocadoBase_{i + 1}", posSpawn);
                 invocadoReverso.InicializarInvocadoPorBoss(caminho.Pontos, posSpawn, bonusVida, bonusVelocidade,
-                    ultimoIdx - 1, 0f, direcaoReversa: true, bossAlvo: boss);
+                    ultimoIdx - 1, 0f, direcaoReversa: true, bossAlvo: boss, elemento: elementoInvocados);
             }
         }
 
@@ -299,9 +311,10 @@ namespace TowerDefense.Sistemas
             dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.right;
             Vector3 posSpawn = boss.transform.position + dir * 0.75f;
 
+            Elemento? elementoCriatura = boss.TemElemento ? boss.ElementoAtual : caminho.ObterElementoBoss();
             Inimigo criatura = InstanciarInimigoBase("CriaturaSupremaBoss", posSpawn);
             criatura.InicializarComoCriaturaForte(caminho.Pontos, posSpawn, bonusVida, bonusVelocidade,
-                idxFrente, boss.ProgressoNoCaminho + 0.75f);
+                idxFrente, boss.ProgressoNoCaminho + 0.75f, elementoCriatura);
         }
 
         private void RegistrarSaidaDeInimigo()

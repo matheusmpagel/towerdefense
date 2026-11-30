@@ -16,3 +16,11 @@ body { padding: 0; margin: 0 }
 #unity-build-title { float: right; margin-right: 10px; line-height: 38px; font-family: arial; font-size: 18px }
 #unity-fullscreen-button { cursor:pointer; float: right; width: 38px; height: 38px; background: url('fullscreen-button.png') no-repeat center }
 #unity-warning { position: absolute; left: 50%; top: 5%; transform: translate(-50%); background: white; padding: 10px; display: none }
+
+
+/* TowerDefense Responsive Fit */
+html, body { width: 100%; height: 100%; margin: 0; padding: 0; background: #0e1218; overflow: hidden; }
+#unity-container.unity-desktop { position: fixed; inset: 0; left: auto; top: auto; transform: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+#unity-fullscreen-container { width: min(1024px, 96vw, calc((100vh - 52px) * 16 / 9)) !important; height: min(576px, calc(96vw * 9 / 16), calc(100vh - 52px)) !important; }
+#unity-fullscreen-container:fullscreen, #unity-fullscreen-container:-webkit-full-screen { width: 100vw !important; height: 100vh !important; }
+#unity-footer { width: min(1024px, 96vw, calc((100vh - 52px) * 16 / 9)); color: #cbd5e1; }

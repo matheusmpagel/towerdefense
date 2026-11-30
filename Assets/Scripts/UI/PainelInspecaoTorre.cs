@@ -22,8 +22,8 @@ namespace TowerDefense.UI
         private Image _imagemSpriteTorre;
         private Text _textoNome;
         private Text _textoSubtituloUpgrades;
+        private BadgeElementoUI _badgeElemento;
 
-        private Text _valorElemento;
         private Text _valorDano;
         private Text _valorAlcance;
         private Text _valorCadencia;
@@ -44,7 +44,7 @@ namespace TowerDefense.UI
             // Painel principal ancorado no lado direito da tela
             _raizPainel = CriarPainel(canvasPai, "PainelDetalhesTorre",
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-20f, 10f), new Vector2(390f, 470f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
+                new Vector2(-20f, 10f), new Vector2(390f, 434f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
 
             // Borda superior decorativa
             CriarPainel(_raizPainel.transform, "FaixaTopo",
@@ -74,16 +74,21 @@ namespace TowerDefense.UI
             _imagemSpriteTorre = spriteObj.AddComponent<Image>();
             _imagemSpriteTorre.preserveAspect = true;
 
-            // Nome e contador de upgrades
+            // Nome, contador de upgrades e círculo do elemento
             _textoNome = CriarTexto(_raizPainel.transform, "NomeTorre", "Torre", 24, TextAnchor.MiddleLeft,
                 Color.white,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(104f, -20f), new Vector2(-164f, 34f));
+                new Vector2(104f, -20f), new Vector2(-216f, 34f));
 
             _textoSubtituloUpgrades = CriarTexto(_raizPainel.transform, "SubtituloUpgrades", "Upgrades: 0 / 3", 17,
                 TextAnchor.MiddleLeft, new Color(0.55f, 0.82f, 1.0f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(104f, -54f), new Vector2(-164f, 26f));
+                new Vector2(104f, -54f), new Vector2(-216f, 26f));
+
+            _badgeElemento = PainelGuiaDoJogo.CriarBadgeElemento(
+                _raizPainel.transform, "BadgeElementoTorre",
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-60f, -14f), 40f, Elemento.Raio);
 
             // Título da seção de atributos
             CriarTexto(_raizPainel.transform, "TituloAtributos", "ATRIBUTOS DA TORRE", 15, TextAnchor.MiddleLeft,
@@ -94,23 +99,22 @@ namespace TowerDefense.UI
             // Categorias bem definidas de atributos
             float y = -132f;
             float passo = 38f;
-            _valorElemento = CriarLinhaAtributo(_raizPainel.transform, "ELEMENTO", Color.white, y);
-            _valorDano = CriarLinhaAtributo(_raizPainel.transform, "DANO", new Color(1.0f, 0.48f, 0.36f, 1f), y - passo * 1);
-            _valorAlcance = CriarLinhaAtributo(_raizPainel.transform, "ALCANCE", new Color(0.42f, 0.82f, 1.0f, 1f), y - passo * 2);
-            _valorCadencia = CriarLinhaAtributo(_raizPainel.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.38f, 1f), y - passo * 3);
-            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 4);
+            _valorDano = CriarLinhaAtributo(_raizPainel.transform, "DANO", new Color(1.0f, 0.48f, 0.36f, 1f), y);
+            _valorAlcance = CriarLinhaAtributo(_raizPainel.transform, "ALCANCE", new Color(0.42f, 0.82f, 1.0f, 1f), y - passo * 1);
+            _valorCadencia = CriarLinhaAtributo(_raizPainel.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.38f, 1f), y - passo * 2);
+            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 3);
 
             // Descrição resumida do efeito do upgrade
             CriarTexto(_raizPainel.transform, "InfoUpgrade", "Upgrade: Dano/Alcance +20% | Cadência -20%", 13,
                 TextAnchor.MiddleCenter, new Color(0.70f, 0.84f, 0.96f, 0.95f),
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -326f), new Vector2(354f, 20f));
+                new Vector2(0f, -288f), new Vector2(354f, 20f));
 
             // Botão Upgrade principal (aplica direto em todos os atributos)
             (_botaoUpgrade, _textoBotaoUpgrade) = CriarBotao(_raizPainel.transform, "BotaoUpgrade",
                 "Upgrade 1/3 ($50)", new Color(0.18f, 0.54f, 0.86f, 1f), 20,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -352f), new Vector2(354f, 46f),
+                new Vector2(0f, -314f), new Vector2(354f, 46f),
                 AoClicarUpgrade);
             _fundoBotaoUpgrade = _botaoUpgrade.GetComponent<Image>();
 
@@ -216,8 +220,7 @@ namespace TowerDefense.UI
             _textoNome.text = _torreAtual.NomePersonagem;
             _textoSubtituloUpgrades.text = $"Upgrades: {_torreAtual.UpgradesFeitos} / {Torre.MaxUpgrades}";
 
-            _valorElemento.text = _torreAtual.Elemento.ObterNome();
-            _valorElemento.color = _torreAtual.Elemento.ObterCor();
+            _badgeElemento.DefinirElemento(_torreAtual.Elemento);
             _valorDano.text = $"{_torreAtual.DanoPorTiro}";
             _valorAlcance.text = $"{_torreAtual.Alcance:0.00}";
             float tirosPorSegundo = _torreAtual.IntervaloDisparo > 0f ? 1f / _torreAtual.IntervaloDisparo : 0f;

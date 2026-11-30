@@ -22,6 +22,8 @@ namespace TowerDefense.Combate
         private float _velocidade;
         private float _distanciaInicial;
         private bool _encerrado;
+        private bool _temElemento;
+        private Elemento _elemento;
 
         private void Awake()
         {
@@ -38,6 +40,7 @@ namespace TowerDefense.Combate
         {
             CentralDeAvisos.OnInimigoMorreu += AoInimigoMorreu;
             CentralDeAvisos.OnInimigoChegouNaBase += AoInimigoChegouNaBase;
+            CentralDeAvisos.OnInimigoRemovidoSemDano += AoInimigoRemovidoSemDano;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
 
@@ -45,14 +48,17 @@ namespace TowerDefense.Combate
         {
             CentralDeAvisos.OnInimigoMorreu -= AoInimigoMorreu;
             CentralDeAvisos.OnInimigoChegouNaBase -= AoInimigoChegouNaBase;
+            CentralDeAvisos.OnInimigoRemovidoSemDano -= AoInimigoRemovidoSemDano;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
         }
 
-        public void Configurar(Inimigo alvo, int dano, float velocidade)
+        public void Configurar(Inimigo alvo, int dano, float velocidade, Elemento? elemento = null)
         {
             _alvo = alvo;
             _dano = dano;
             _velocidade = velocidade;
+            _temElemento = elemento.HasValue;
+            _elemento = elemento ?? Elemento.Neutro;
             _encerrado = false;
 
             if (_alvo != null)
@@ -88,7 +94,10 @@ namespace TowerDefense.Combate
 
             if (Vector3.SqrMagnitude(transform.position - destino) <= 0.06f)
             {
-                _alvo.ReceberDano(_dano);
+                if (_temElemento)
+                    _alvo.ReceberDano(_dano, _elemento);
+                else
+                    _alvo.ReceberDano(_dano);
                 Encerrar();
             }
         }
@@ -109,6 +118,12 @@ namespace TowerDefense.Combate
         }
 
         private void AoInimigoChegouNaBase(Inimigo inimigo, int danoNaBase)
+        {
+            if (inimigo == _alvo)
+                Encerrar();
+        }
+
+        private void AoInimigoRemovidoSemDano(Inimigo inimigo)
         {
             if (inimigo == _alvo)
                 Encerrar();

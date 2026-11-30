@@ -1,15 +1,24 @@
 using System.Collections.Generic;
 using UnityEngine;
+using TowerDefense.Combate;
 using TowerDefense.Visual;
 
 namespace TowerDefense.Mapa
 {
     /// <summary>
-    /// Define um trajeto longo com voltas e cruzamentos (estilo Bloons TD 6)
+    /// Define um trajeto longo com voltas e cruzamentos (estilo Bloons TD 6),
+    /// os elementos configurados para os inimigos e Boss deste mapa,
     /// e desenha a trilha visualmente com marcadores de Spawn e Base.
     /// </summary>
     public class Caminho : MonoBehaviour
     {
+        [Header("Elementos do Mapa (não aleatórios)")]
+        [SerializeField] private bool inimigosPossuemElemento = true;
+        [SerializeField] private Elemento elementoInimigosMapa = Elemento.Agua;
+        [SerializeField] private Elemento[] elementosPorOnda;
+        [SerializeField] private bool bossPossuiElemento = true;
+        [SerializeField] private Elemento elementoBossMapa = Elemento.Agua;
+
         [SerializeField] private List<Vector3> pontos = new List<Vector3>
         {
             new Vector3(-13.5f,  4.5f, 0f),
@@ -33,6 +42,32 @@ namespace TowerDefense.Mapa
         };
 
         public IReadOnlyList<Vector3> Pontos => pontos;
+
+        /// <summary>
+        /// Retorna o elemento configurado para os inimigos da onda neste mapa (ou null se o mapa não usar elementos).
+        /// Se elementosPorOnda estiver preenchido no Inspector, usa o elemento da onda correspondente.
+        /// </summary>
+        public Elemento? ObterElementoInimigo(int numeroOnda)
+        {
+            if (!inimigosPossuemElemento)
+                return null;
+
+            if (elementosPorOnda != null && elementosPorOnda.Length > 0)
+            {
+                int idx = Mathf.Clamp(numeroOnda - 1, 0, elementosPorOnda.Length - 1);
+                return elementosPorOnda[idx];
+            }
+
+            return elementoInimigosMapa;
+        }
+
+        /// <summary>
+        /// Retorna o elemento configurado para o Boss neste mapa (ou null se o Boss não tiver elemento).
+        /// </summary>
+        public Elemento? ObterElementoBoss()
+        {
+            return bossPossuiElemento ? elementoBossMapa : (Elemento?)null;
+        }
 
         private void Awake()
         {

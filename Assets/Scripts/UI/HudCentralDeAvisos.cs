@@ -42,6 +42,8 @@ namespace TowerDefense.UI
         private Text _textoCountdown;
         private GameObject _painelFimDeJogo;
         private Text _textoFimDeJogo;
+        private PainelGuiaDoJogo _painelGuia;
+        private bool _guiaAberto;
         private int _ouroAtual;
 
         private class SlotPersonagemUI
@@ -74,6 +76,8 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnOndaConcluida += AoOndaConcluida;
             CentralDeAvisos.OnCountdownOnda += AoCountdownOnda;
             CentralDeAvisos.OnPersonagemSelecionado += AoPersonagemSelecionado;
+            CentralDeAvisos.OnQteIniciado += AoQteIniciado;
+            CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesIniciado;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
             CentralDeAvisos.OnAvisoLogado += AoAvisoLogado;
         }
@@ -86,6 +90,8 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnOndaConcluida -= AoOndaConcluida;
             CentralDeAvisos.OnCountdownOnda -= AoCountdownOnda;
             CentralDeAvisos.OnPersonagemSelecionado -= AoPersonagemSelecionado;
+            CentralDeAvisos.OnQteIniciado -= AoQteIniciado;
+            CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesIniciado;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             CentralDeAvisos.OnAvisoLogado -= AoAvisoLogado;
             Time.timeScale = 1f;
@@ -168,8 +174,25 @@ namespace TowerDefense.UI
             }
         }
 
+        private void AoQteIniciado(Inimigo boss, char[] letras, float duracao)
+        {
+            _painelGuia?.Fechar();
+        }
+
+        private void AoQteOrbesIniciado(Inimigo boss, int quantidadeOrbes, float duracao)
+        {
+            _painelGuia?.Fechar();
+        }
+
+        private void AoAlternarGuiaAberto(bool aberto)
+        {
+            _guiaAberto = aberto;
+            Time.timeScale = aberto ? 0f : (_velocidade2x ? 2f : 1f);
+        }
+
         private void AoJogoEncerrado(bool vitoria)
         {
+            _painelGuia?.Fechar();
             DefinirVelocidade2x(false, publicarEvento: false);
 
             if (_painelCountdown != null)
@@ -236,7 +259,8 @@ namespace TowerDefense.UI
         private void DefinirVelocidade2x(bool ativar, bool publicarEvento)
         {
             _velocidade2x = ativar;
-            Time.timeScale = _velocidade2x ? 2f : 1f;
+            if (!_guiaAberto)
+                Time.timeScale = _velocidade2x ? 2f : 1f;
 
             if (_textoBotaoVelocidade != null)
                 _textoBotaoVelocidade.text = _velocidade2x ? ">> 2x" : ">>";
@@ -317,13 +341,19 @@ namespace TowerDefense.UI
             _textoOnda = CriarTexto(barraTopo.transform, "TextoOnda", "ONDA: 0/5", 28, TextAnchor.MiddleLeft,
                 new Color(0.75f, 0.86f, 1.0f, 1f),
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(495f, 0f), new Vector2(210f, 0f));
+                new Vector2(495f, 0f), new Vector2(185f, 0f));
 
             CriarTexto(barraTopo.transform, "TextoDica",
                 "Clique na torre para Range/Upgrade | [1-5] Personagem | [R] Reiniciar",
                 17, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(25f, 0f), new Vector2(560f, 0f));
+                new Vector2(-18f, 0f), new Vector2(540f, 0f));
+
+            CriarBotao(barraTopo.transform, "BotaoGuiaHud", "?",
+                new Color(0.18f, 0.44f, 0.74f, 1f),
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-554f, 0f), new Vector2(54f, 54f),
+                () => _painelGuia?.Alternar());
 
             CriarBotao(barraTopo.transform, "BotaoMenu", "Menu",
                 new Color(0.26f, 0.30f, 0.40f, 1f),
@@ -364,34 +394,35 @@ namespace TowerDefense.UI
             // Painel de Feed da Central de Avisos (canto inferior esquerdo)
             var painelLog = CriarPainel(canvasObj.transform, "PainelCentralAvisos",
                 new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
-                new Vector2(18f, 16f), new Vector2(520f, 148f), new Color(0.07f, 0.09f, 0.13f, 0.78f));
+                new Vector2(18f, 14f), new Vector2(480f, 160f), new Color(0.07f, 0.09f, 0.13f, 0.80f));
 
             _textoFeedAvisos = CriarTexto(painelLog.transform, "TextoFeedAvisos",
-                "CENTRAL DE AVISOS", 17, TextAnchor.UpperLeft,
-                new Color(0.82f, 0.90f, 0.96f, 0.95f),
+                "CENTRAL DE AVISOS", 18, TextAnchor.UpperLeft,
+                new Color(0.84f, 0.91f, 0.97f, 0.96f),
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(-20f, -16f));
 
-            // Barra inferior de Personagens (estilo Roblox Anime TD, centralizada)
+            // Barra inferior de Personagens (ampliada para melhor legibilidade)
             var barraPersonagens = CriarPainel(canvasObj.transform, "BarraPersonagens",
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 16f), new Vector2(740f, 136f), new Color(0.07f, 0.09f, 0.14f, 0.90f));
+                new Vector2(44f, 14f), new Vector2(940f, 178f), new Color(0.07f, 0.09f, 0.14f, 0.92f));
 
-            CriarTexto(barraPersonagens.transform, "TituloPersonagens", "PERSONAGENS", 15, TextAnchor.UpperCenter,
-                new Color(0.65f, 0.75f, 0.88f, 0.95f),
+            var tituloPersonagens = CriarTexto(barraPersonagens.transform, "TituloPersonagens", "PERSONAGENS", 20, TextAnchor.UpperCenter,
+                new Color(0.72f, 0.82f, 0.94f, 0.96f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -4f), new Vector2(0f, 22f));
+                new Vector2(0f, -5f), new Vector2(0f, 26f));
+            tituloPersonagens.fontStyle = FontStyle.Bold;
 
             var containerObj = new GameObject("SlotsHotbar");
             containerObj.transform.SetParent(barraPersonagens.transform, false);
             var containerRect = containerObj.AddComponent<RectTransform>();
             containerRect.anchorMin = new Vector2(0f, 0f);
             containerRect.anchorMax = new Vector2(1f, 1f);
-            containerRect.offsetMin = new Vector2(14f, 10f);
-            containerRect.offsetMax = new Vector2(-14f, -24f);
+            containerRect.offsetMin = new Vector2(16f, 10f);
+            containerRect.offsetMax = new Vector2(-16f, -32f);
 
             var layout = containerObj.AddComponent<HorizontalLayoutGroup>();
-            layout.spacing = 12f;
+            layout.spacing = 14f;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
@@ -431,6 +462,10 @@ namespace TowerDefense.UI
                 () => InicializadorDoJogo.VoltarParaTelaInicial());
 
             _painelFimDeJogo.SetActive(false);
+
+            // Painel Guia do Jogo ("?") exibido por cima do HUD
+            _painelGuia = gameObject.AddComponent<PainelGuiaDoJogo>();
+            _painelGuia.Construir(canvasObj.transform, _fonte, AoAlternarGuiaAberto);
         }
 
         private void PopularBarraPersonagens()
@@ -473,10 +508,11 @@ namespace TowerDefense.UI
             fundoImg.color = new Color(0.10f, 0.13f, 0.19f, 0.92f);
 
             // Número da tecla no canto superior esquerdo
-            CriarTexto(fundoObj.transform, "Atalho", $"{indice + 1}", 16, TextAnchor.UpperLeft,
-                new Color(0.70f, 0.76f, 0.86f, 0.85f),
+            var txtAtalho = CriarTexto(fundoObj.transform, "Atalho", $"{indice + 1}", 22, TextAnchor.UpperLeft,
+                new Color(0.76f, 0.82f, 0.92f, 0.92f),
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(6f, -4f), new Vector2(24f, 22f));
+                new Vector2(8f, -5f), new Vector2(30f, 26f));
+            txtAtalho.fontStyle = FontStyle.Bold;
 
             Text textoCusto = null;
 
@@ -486,27 +522,34 @@ namespace TowerDefense.UI
                 var iconeObj = new GameObject("Icone");
                 iconeObj.transform.SetParent(fundoObj.transform, false);
                 var iconeRect = iconeObj.AddComponent<RectTransform>();
-                iconeRect.anchorMin = new Vector2(0.5f, 0.65f);
-                iconeRect.anchorMax = new Vector2(0.5f, 0.65f);
+                iconeRect.anchorMin = new Vector2(0.5f, 0.68f);
+                iconeRect.anchorMax = new Vector2(0.5f, 0.68f);
                 iconeRect.pivot = new Vector2(0.5f, 0.5f);
                 iconeRect.anchoredPosition = Vector2.zero;
-                iconeRect.sizeDelta = new Vector2(54f, 44f);
+                iconeRect.sizeDelta = new Vector2(68f, 58f);
                 var iconeImg = iconeObj.AddComponent<Image>();
                 iconeImg.sprite = prefab.SpriteVisual;
                 iconeImg.color = prefab.CorBase;
                 iconeImg.preserveAspect = true;
 
+                // Mini círculo com o símbolo do elemento no canto superior direito do slot
+                PainelGuiaDoJogo.CriarBadgeElemento(fundoObj.transform, "BadgeElementoSlot",
+                    new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                    new Vector2(-6f, -6f), 30f, prefab.Elemento);
+
                 // Nome
-                CriarTexto(fundoObj.transform, "Nome", prefab.NomePersonagem, 15, TextAnchor.MiddleCenter,
+                var txtNome = CriarTexto(fundoObj.transform, "Nome", prefab.NomePersonagem, 21, TextAnchor.MiddleCenter,
                     Color.white,
-                    new Vector2(0f, 0.22f), new Vector2(1f, 0.44f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, 0.22f), new Vector2(1f, 0.45f), new Vector2(0.5f, 0.5f),
                     Vector2.zero, new Vector2(-8f, 0f));
+                txtNome.fontStyle = FontStyle.Bold;
 
                 // Custo
-                textoCusto = CriarTexto(fundoObj.transform, "Custo", $"${prefab.CustoOuro}", 16, TextAnchor.MiddleCenter,
+                textoCusto = CriarTexto(fundoObj.transform, "Custo", $"${prefab.CustoOuro}", 22, TextAnchor.MiddleCenter,
                     new Color(1.0f, 0.85f, 0.30f, 1f),
-                    new Vector2(0f, 0f), new Vector2(1f, 0.24f), new Vector2(0.5f, 0.5f),
+                    new Vector2(0f, 0.02f), new Vector2(1f, 0.24f), new Vector2(0.5f, 0.5f),
                     Vector2.zero, Vector2.zero);
+                textoCusto.fontStyle = FontStyle.Bold;
 
                 int indiceLocal = indice;
                 var botao = bordaObj.AddComponent<Button>();
@@ -515,8 +558,8 @@ namespace TowerDefense.UI
             }
             else
             {
-                CriarTexto(fundoObj.transform, "Vazio", "Vazio", 16, TextAnchor.MiddleCenter,
-                    new Color(0.42f, 0.46f, 0.54f, 0.7f),
+                CriarTexto(fundoObj.transform, "Vazio", "Vazio", 22, TextAnchor.MiddleCenter,
+                    new Color(0.46f, 0.50f, 0.58f, 0.78f),
                     Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                     Vector2.zero, Vector2.zero);
             }

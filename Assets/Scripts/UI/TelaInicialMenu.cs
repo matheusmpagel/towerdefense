@@ -33,7 +33,7 @@ namespace TowerDefense.UI
         private Image _detalheSprite;
         private Text _detalheNome;
         private Text _detalheStatus;
-        private Text _detalheElemento;
+        private BadgeElementoUI _badgeElementoDetalhe;
         private Text _detalheCusto;
         private Text _detalheDano;
         private Text _detalheAlcance;
@@ -41,6 +41,7 @@ namespace TowerDefense.UI
         private Button _botaoEquiparDesequipar;
         private Image _fundoBotaoEquipar;
         private Text _textoBotaoEquipar;
+        private PainelGuiaDoJogo _painelGuia;
 
         private Torre _personagemEmFoco;
         private readonly List<CardPersonagemUI> _cards = new List<CardPersonagemUI>();
@@ -172,6 +173,16 @@ namespace TowerDefense.UI
 
             ConstruirMenuPrincipal(canvasObj.transform);
             ConstruirTelaPersonagens(canvasObj.transform);
+
+            // Botão "?" (Guia do Jogo) acessível em qualquer tela do menu
+            CriarBotaoRetro(canvasObj.transform, "BotaoGuiaMenu", "?",
+                new Color(0.18f, 0.44f, 0.74f, 1f), new Color(0.45f, 0.82f, 1.0f, 1f),
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -24f), new Vector2(60f, 60f), 32,
+                () => _painelGuia?.Alternar());
+
+            _painelGuia = gameObject.AddComponent<PainelGuiaDoJogo>();
+            _painelGuia.Construir(canvasObj.transform, _fonteRetro);
 
             _telaMenuPrincipal.SetActive(true);
             _telaPersonagens.SetActive(false);
@@ -340,21 +351,26 @@ namespace TowerDefense.UI
             _detalheNome = CriarTextoRetro(painelDetalhes.transform, "NomeDetalhe", "PERSONAGEM", 32,
                 TextAnchor.MiddleLeft, Color.white,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(176f, -38f), new Vector2(-200f, 44f));
+                new Vector2(176f, -38f), new Vector2(-276f, 44f));
 
             _detalheStatus = CriarTextoRetro(painelDetalhes.transform, "StatusDetalhe", "EQUIPADO", 22,
                 TextAnchor.MiddleLeft, new Color(0.32f, 0.92f, 0.52f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(176f, -88f), new Vector2(-200f, 34f));
+                new Vector2(176f, -88f), new Vector2(-276f, 34f));
+
+            // Círculo colorido com o símbolo do respectivo elemento do personagem
+            _badgeElementoDetalhe = PainelGuiaDoJogo.CriarBadgeElemento(
+                painelDetalhes.transform, "BadgeElementoDetalhe",
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -44f), 64f, Elemento.Raio);
 
             // Categorias de atributos do personagem
-            float y = -176f;
-            float passo = 48f;
-            _detalheElemento = CriarLinhaInfo(painelDetalhes.transform, "ELEMENTO", Color.white, y);
-            _detalheCusto = CriarLinhaInfo(painelDetalhes.transform, "CUSTO", new Color(1.0f, 0.85f, 0.30f, 1f), y - passo * 1);
-            _detalheDano = CriarLinhaInfo(painelDetalhes.transform, "DANO", new Color(1.0f, 0.48f, 0.38f, 1f), y - passo * 2);
-            _detalheAlcance = CriarLinhaInfo(painelDetalhes.transform, "ALCANCE", new Color(0.45f, 0.84f, 1.0f, 1f), y - passo * 3);
-            _detalheCadencia = CriarLinhaInfo(painelDetalhes.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.42f, 1f), y - passo * 4);
+            float y = -186f;
+            float passo = 54f;
+            _detalheCusto = CriarLinhaInfo(painelDetalhes.transform, "CUSTO", new Color(1.0f, 0.85f, 0.30f, 1f), y);
+            _detalheDano = CriarLinhaInfo(painelDetalhes.transform, "DANO", new Color(1.0f, 0.48f, 0.38f, 1f), y - passo * 1);
+            _detalheAlcance = CriarLinhaInfo(painelDetalhes.transform, "ALCANCE", new Color(0.45f, 0.84f, 1.0f, 1f), y - passo * 2);
+            _detalheCadencia = CriarLinhaInfo(painelDetalhes.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.42f, 1f), y - passo * 3);
 
             // Botão EQUIPAR (verde) / DESEQUIPAR (vermelho)
             (_botaoEquiparDesequipar, _fundoBotaoEquipar, _textoBotaoEquipar) = CriarBotaoRetroDetalhado(
@@ -412,6 +428,11 @@ namespace TowerDefense.UI
             iconeImg.sprite = prefab.SpriteVisual;
             iconeImg.color = prefab.CorBase;
             iconeImg.preserveAspect = true;
+
+            // Mini círculo com o símbolo do elemento no canto superior direito do card
+            PainelGuiaDoJogo.CriarBadgeElemento(fundoObj.transform, "BadgeElementoCard",
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-8f, -8f), 28f, prefab.Elemento);
 
             CriarTextoRetro(fundoObj.transform, "Nome", prefab.NomePersonagem, 18, TextAnchor.MiddleCenter,
                 Color.white,
@@ -472,6 +493,7 @@ namespace TowerDefense.UI
             {
                 _detalheNome.text = "NENHUM PERSONAGEM";
                 _detalheStatus.text = "Crie Prefabs em Resources/Prefabs";
+                _badgeElementoDetalhe.DefinirVisivel(false);
                 _botaoEquiparDesequipar.interactable = false;
                 _fundoBotaoEquipar.color = CorBotaoDesabilitado;
                 return;
@@ -488,8 +510,8 @@ namespace TowerDefense.UI
                 ? new Color(0.32f, 0.92f, 0.52f, 1f)
                 : new Color(0.70f, 0.78f, 0.88f, 1f);
 
-            _detalheElemento.text = _personagemEmFoco.Elemento.ObterNome().ToUpperInvariant();
-            _detalheElemento.color = _personagemEmFoco.Elemento.ObterCor();
+            _badgeElementoDetalhe.DefinirVisivel(true);
+            _badgeElementoDetalhe.DefinirElemento(_personagemEmFoco.Elemento);
             _detalheCusto.text = $"${_personagemEmFoco.CustoOuro}";
             _detalheDano.text = $"{_personagemEmFoco.DanoPorTiro}";
             _detalheAlcance.text = $"{_personagemEmFoco.Alcance:0.0}";
