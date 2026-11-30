@@ -59,6 +59,8 @@ namespace TowerDefense.Combate
         private int _danoNaBaseEfetivo;
         private float _velocidadeBaseEfetiva;
         private float _acumuladorCura;
+        private float _fatorLentidao = 1f;
+        private float _lentidaoAte;
         private bool _encerrado;
         private bool _jogoAtivo = true;
 
@@ -88,6 +90,7 @@ namespace TowerDefense.Combate
         public int VidaMaxima => vidaMaxima;
         public int VidaMaximaEfetiva => _vidaMaximaEfetiva;
         public float Velocidade => velocidade;
+        public int VidaAtual => _vidaAtual;
         public int RecompensaOuro => _recompensaOuroEfetiva > 0 ? _recompensaOuroEfetiva : recompensaOuro;
         public int DanoNaBase => _danoNaBaseEfetivo > 0 ? _danoNaBaseEfetivo : danoNaBase;
         public bool EstaVivo => !_encerrado && _vidaAtual > 0;
@@ -645,6 +648,8 @@ namespace TowerDefense.Combate
 
             // Decelerador: 1 stack (2x -> 1x) | 2 stacks (3x -> 2x) conforme avança
             float velocidadeAtual = _velocidadeBaseEfetiva;
+            if (Time.time < _lentidaoAte)
+                velocidadeAtual *= _fatorLentidao;
             int stacksDecelerador = ContarModificador(ModificadorInimigo.Decelerador);
             if (stacksDecelerador > 0)
             {
@@ -754,6 +759,20 @@ namespace TowerDefense.Combate
                     : new Color(1.0f, 0.16f, 0.38f, 0.90f);
                 CriarEfeitoOndaVisual(transform.position, 3.2f, corPulso, 0.55f, usarTempoNaoEscalado: true);
             }
+        }
+
+        /// <summary>
+        /// Reduz a velocidade por um tempo (fator 0 = parado). Usado pelos poderes dos personagens.
+        /// </summary>
+        public void AplicarLentidao(float fator, float duracao)
+        {
+            if (_encerrado || duracao <= 0f)
+                return;
+
+            fator = Mathf.Clamp01(fator);
+            if (Time.time >= _lentidaoAte || fator < _fatorLentidao)
+                _fatorLentidao = fator;
+            _lentidaoAte = Mathf.Max(_lentidaoAte, Time.time + duracao);
         }
 
         public void ReceberDano(int dano)

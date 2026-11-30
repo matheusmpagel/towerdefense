@@ -58,22 +58,29 @@ Cada personagem tem um elemento, e os inimigos recebem elementos de acordo com o
 
 A tabela está em `Assets/Scripts/Combate/Elemento.cs`. O botão **?** dentro do jogo abre o guia com os elementos, atributos e modificadores dos inimigos.
 
-## Personagens
+## Personagens e poderes
 
-| Personagem | Elemento | Origem |
-|------------|----------|--------|
-| Cloud Strife | Raio | Final Fantasy VII |
-| Kirito | Gelo | Sword Art Online |
-| Sojourn | Raio | Overwatch |
-| Caveira | Terra | Rainbow Six Siege |
-| Poseidon | Água | Mitologia grega |
-| Miyamoto Musashi | Vento | Vagabond |
-| Sem Rosto | Neutro | A Viagem de Chihiro |
-| Angel Devil | Luz | Chainsaw Man |
-| Mega Charizard X | Fogo | Pokémon |
-| Alucard | Escuridão | Hellsing |
+Cada personagem tem um poder. O poder é um componente que **escuta a Central de Avisos** (`OnTorreDisparou`, `OnInimigoMorreu`, `OnInimigoChegouNaBase`) e reage. Ele nunca pergunta à torre se ela atirou. Quando um poder rende ouro ou cura a base, ele publica `OnOuroBonus` ou `OnBaseCurada`, e a economia e a base escutam esses eventos. Quando ativa, publica `OnPoderAtivado` e o aviso aparece no log da HUD.
 
-Os personagens novos são gerados pelo menu **Tower Defense > Gerar ou Recriar Prefabs Padrão**, a partir da lista em `Assets/Scripts/Editor/GeradorDePrefabsEditor.cs`. Sprites em `Assets/Sprites/Personagens/`.
+Código em `Assets/Scripts/Combate/Poderes/`. Todos herdam de `PoderPersonagem` (polimorfismo):
+
+| Poder | O que faz | Exemplos |
+|-------|-----------|----------|
+| `PoderFuria` | Base atingida ou a cada 8 ataques: dano dobrado por 5s (berserker) | Kratos, Guts, Alucard, Luffy (Gear 5), Rock Lee |
+| `PoderCombo` | A cada 5 ataques, sequência de 6 golpes rápidos | Kirito, Vergil, Minato, Itadori |
+| `PoderCarregado` | Carrega a cada ataque; cheio, 4x no alvo e 1,5x em área | Sojourn, Artoria, Frieren, All Might |
+| `PoderOnda` | A cada 4 ataques, dano em área e lentidão | Poseidon, Byakuya, Sailor Mercury |
+| `PoderPararTempo` | A cada 10 ataques, inimigos no alcance param por 2,5s | Jotaro, Lelouch |
+| `PoderQueimadura` | Queima o alvo por 3 ticks e respinga em volta | Mega Charizard X, Roy Mustang |
+| `PoderAlvosExtras` | Cada ataque atinge mais 2 inimigos | Zoro, Musashi, Gilgamesh, Chrollo |
+| `PoderOuro` | A cada 3 abates, ouro em dobro | Caveira, Ranpo |
+| `PoderCuraBase` | A cada 8 abates, +1 de vida na base | Angel Devil, Madoka, Xie Lian |
+| `PoderCrescer` | Cada abate dá +1 de dano (até +30) | Sem Rosto, Jin-Woo, Mahoraga |
+| `PoderExecutar` | Mata na hora inimigo comum com menos de 25% de vida | Light Yagami, Übel, SCP-173 |
+| `PoderApagar` | Uma vez por partida, apaga todos os comuns no alcance | Lain |
+| `PoderGolpeNoMaisForte` | A cada 20 ataques, 999999 no inimigo com mais vida | Chara |
+
+A lista completa (66 personagens, com elemento, atributos e nome do poder) está em `Assets/Scripts/Editor/GeradorDePrefabsEditor.cs`. Os prefabs são criados pelo menu **Tower Defense > Gerar ou Recriar Prefabs Padrão**. Sem sprite, cada torre aparece como quadrado na cor do elemento.
 
 ## Como rodar
 

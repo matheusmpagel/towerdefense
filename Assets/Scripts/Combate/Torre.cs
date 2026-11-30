@@ -78,6 +78,14 @@ namespace TowerDefense.Combate
         public float Alcance => alcance;
         public float IntervaloDisparo => intervaloDisparo;
         public int DanoPorTiro => danoPorTiro;
+        public IReadOnlyList<Inimigo> AlvosNoAlcance => _alvosNoAlcance;
+
+        /// <summary>Usado por poderes que fortalecem a torre (ex.: crescer a cada abate).</summary>
+        public void AumentarDano(int valor)
+        {
+            if (valor > 0)
+                danoPorTiro += valor;
+        }
         public int UpgradesFeitos => _upgradesFeitos;
         public bool PodeFazerUpgrade => _upgradesFeitos < MaxUpgrades;
         public int CustoProximoUpgrade => PodeFazerUpgrade ? (_upgradesFeitos + 1) * custoOuro : 0;

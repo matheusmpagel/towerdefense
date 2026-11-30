@@ -43,6 +43,9 @@ namespace TowerDefense.Core
         public delegate void JogoEncerradoHandler(bool vitoria);
         public delegate void VelocidadeJogoAlteradaHandler(float multiplicador);
         public delegate void AvisoLogadoHandler(string mensagem);
+        public delegate void PoderAtivadoHandler(Torre torre, string nomePoder);
+        public delegate void OuroBonusHandler(Torre torre, int quantidade);
+        public delegate void BaseCuradaHandler(int quantidade);
 
         // --- Eventos públicos ---
         public static event InimigoHandler OnInimigoSpawnado;
@@ -76,6 +79,9 @@ namespace TowerDefense.Core
         public static event JogoEncerradoHandler OnJogoEncerrado;
         public static event VelocidadeJogoAlteradaHandler OnVelocidadeJogoAlterada;
         public static event AvisoLogadoHandler OnAvisoLogado;
+        public static event PoderAtivadoHandler OnPoderAtivado;
+        public static event OuroBonusHandler OnOuroBonus;
+        public static event BaseCuradaHandler OnBaseCurada;
 
         // --- Métodos de publicação ---
 
@@ -262,6 +268,24 @@ namespace TowerDefense.Core
             PublicarLog($"[Velocidade] Partida em {multiplicador:0.#}x");
         }
 
+        public static void AvisarPoderAtivado(Torre torre, string nomePoder)
+        {
+            OnPoderAtivado?.Invoke(torre, nomePoder);
+            PublicarLog($"[Poder] {torre.NomePersonagem}: {nomePoder}!");
+        }
+
+        public static void AvisarOuroBonus(Torre torre, int quantidade)
+        {
+            OnOuroBonus?.Invoke(torre, quantidade);
+            PublicarLog($"[Poder] {torre.NomePersonagem} rendeu +{quantidade} ouro");
+        }
+
+        public static void AvisarBaseCurada(int quantidade)
+        {
+            OnBaseCurada?.Invoke(quantidade);
+            PublicarLog($"[Poder] Base curada em +{quantidade}");
+        }
+
         public static void PublicarLog(string mensagem)
         {
             OnAvisoLogado?.Invoke(mensagem);
@@ -304,6 +328,9 @@ namespace TowerDefense.Core
             OnJogoEncerrado = null;
             OnVelocidadeJogoAlterada = null;
             OnAvisoLogado = null;
+            OnPoderAtivado = null;
+            OnOuroBonus = null;
+            OnBaseCurada = null;
         }
     }
 }

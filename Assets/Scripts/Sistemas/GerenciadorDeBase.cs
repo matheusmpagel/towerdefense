@@ -24,12 +24,14 @@ namespace TowerDefense.Sistemas
         {
             CentralDeAvisos.OnInimigoChegouNaBase += AoInimigoChegouNaBase;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
+            CentralDeAvisos.OnBaseCurada += AoBaseCurada;
         }
 
         private void OnDisable()
         {
             CentralDeAvisos.OnInimigoChegouNaBase -= AoInimigoChegouNaBase;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
+            CentralDeAvisos.OnBaseCurada -= AoBaseCurada;
         }
 
         private void Start()
@@ -53,6 +55,14 @@ namespace TowerDefense.Sistemas
                 _encerrado = true;
                 CentralDeAvisos.AvisarJogoEncerrado(false);
             }
+        }
+
+        private void AoBaseCurada(int quantidade)
+        {
+            if (_encerrado || quantidade <= 0) return;
+
+            _vidaAtual = Mathf.Min(vidaMaxima, _vidaAtual + quantidade);
+            CentralDeAvisos.AvisarVidaBaseAlterada(_vidaAtual, vidaMaxima);
         }
 
         private void AoJogoEncerrado(bool vitoria)

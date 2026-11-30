@@ -27,6 +27,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnTorreConstruida += AoTorreConstruida;
             CentralDeAvisos.OnTorreAtualizada += AoTorreAtualizada;
             CentralDeAvisos.OnTorreVendida += AoTorreVendida;
+            CentralDeAvisos.OnOuroBonus += AoOuroBonus;
         }
 
         private void OnDisable()
@@ -35,6 +36,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnTorreConstruida -= AoTorreConstruida;
             CentralDeAvisos.OnTorreAtualizada -= AoTorreAtualizada;
             CentralDeAvisos.OnTorreVendida -= AoTorreVendida;
+            CentralDeAvisos.OnOuroBonus -= AoOuroBonus;
         }
 
         private void Start()
@@ -57,6 +59,12 @@ namespace TowerDefense.Sistemas
         private void AoTorreAtualizada(Torre torre, int custoUpgrade)
         {
             _ouroAtual = Mathf.Max(0, _ouroAtual - custoUpgrade);
+            CentralDeAvisos.AvisarOuroAlterado(_ouroAtual);
+        }
+
+        private void AoOuroBonus(Torre torre, int quantidade)
+        {
+            _ouroAtual += quantidade;
             CentralDeAvisos.AvisarOuroAlterado(_ouroAtual);
         }
 

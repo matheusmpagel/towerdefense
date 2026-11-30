@@ -322,10 +322,21 @@ namespace TowerDefense.UI
             gridRect.offsetMax = new Vector2(-18f, -56f);
 
             var grid = gridObj.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(182f, 200f);
-            grid.spacing = new Vector2(14f, 14f);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 3;
+            // Com muitos personagens os cards encolhem para caber todos no painel (sem scroll).
+            int totalPersonagens = GerenciadorDeEquipe.Disponiveis.Count;
+            if (totalPersonagens <= 9)
+            {
+                grid.cellSize = new Vector2(182f, 200f);
+                grid.spacing = new Vector2(14f, 14f);
+                grid.constraintCount = 3;
+            }
+            else
+            {
+                grid.cellSize = new Vector2(66f, 66f);
+                grid.spacing = new Vector2(5f, 5f);
+                grid.constraintCount = 8;
+            }
             _listaCardsContainer = gridObj.transform;
 
             // Coluna Direita: Informações detalhadas + Botão Equipar / Desequipar
