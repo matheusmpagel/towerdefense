@@ -152,6 +152,7 @@ Feito sem Unity e sem testar. Antes de juntar na `main`, alguém com Unity preci
 - **`Torre`:** expõe `AlvosNoAlcance` e ganhou `AumentarDano`, usados pelos poderes.
 - **`Inimigo`:** ganhou `VidaAtual` e `AplicarLentidao` (fator 0 deixa parado), usados pelos poderes de lentidão e de parar o tempo.
 - **Efeitos visuais dos poderes** (`EfeitosDePoder`), criados pelo `InicializadorDoJogo` e ligados só por eventos.
+- **Mapa em pixel art** gerado em código (`Assets/Scripts/Visual/FabricaMapa.cs`): grama com flores e arbustos, trilha de terra seguindo os pontos do `Caminho`, portal de spawn, forte da base e slots como placas de pedra. Não usa imagem externa. Para voltar à linha cinza antiga, marcar `usarLinhaSimples` no `Caminho`.
 - **Gerador de prefabs:** cria um prefab e um projétil na cor do elemento para cada personagem, já com o poder. Se existir sprite, usa o sprite.
 - **Tela de personagens:** com mais de 9 personagens, os cards encolhem para 8 colunas.
 

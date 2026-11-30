@@ -17,6 +17,10 @@ namespace TowerDefense.Mapa
         [SerializeField] private Elemento elementoInimigosMapa = Elemento.Agua;
         [SerializeField] private Elemento[] elementosPorOnda;
         [SerializeField] private bool bossPossuiElemento = true;
+
+        [Header("Visual")]
+        [Tooltip("Desenha também a trilha antiga (linha cinza) por cima do chão pixel art.")]
+        [SerializeField] private bool usarLinhaSimples = false;
         [SerializeField] private Elemento elementoBossMapa = Elemento.Agua;
 
         [SerializeField] private List<Vector3> pontos = new List<Vector3>
@@ -80,6 +84,20 @@ namespace TowerDefense.Mapa
             if (pontos == null || pontos.Count < 2)
                 return;
 
+            // Chão pixel art (grama + trilha de terra) gerado a partir dos pontos do caminho.
+            if (transform.Find("ChaoPixelArt") == null)
+            {
+                var chao = new GameObject("ChaoPixelArt");
+                chao.transform.SetParent(transform, false);
+                chao.transform.position = FabricaMapa.CentroDoChao;
+                var srChao = chao.AddComponent<SpriteRenderer>();
+                srChao.sprite = FabricaMapa.CriarChao(pontos);
+                srChao.sortingOrder = -10;
+            }
+
+            if (!usarLinhaSimples)
+                return;
+
             var linha = GetComponent<LineRenderer>();
             if (linha == null)
                 linha = gameObject.AddComponent<LineRenderer>();
@@ -107,11 +125,11 @@ namespace TowerDefense.Mapa
             if (pontos == null || pontos.Count < 2)
                 return;
 
-            CriarMarcador("PortalSpawn", pontos[0], new Color(0.68f, 0.28f, 0.85f, 1f), 1.05f);
-            CriarMarcador("BaseDefesa", pontos[pontos.Count - 1], new Color(0.20f, 0.78f, 0.55f, 1f), 1.2f);
+            CriarMarcador("PortalSpawn", pontos[0], FabricaMapa.Portal, 1.4f);
+            CriarMarcador("BaseDefesa", pontos[pontos.Count - 1], FabricaMapa.Base, 1.8f);
         }
 
-        private void CriarMarcador(string nome, Vector3 posicao, Color cor, float escala)
+        private void CriarMarcador(string nome, Vector3 posicao, Sprite sprite, float escala)
         {
             if (transform.Find(nome) != null)
                 return;
@@ -122,8 +140,8 @@ namespace TowerDefense.Mapa
             obj.transform.localScale = new Vector3(escala, escala, 1f);
 
             var sr = obj.AddComponent<SpriteRenderer>();
-            sr.sprite = FabricaSprites.Quadrado;
-            sr.color = cor;
+            sr.sprite = sprite;
+            sr.color = Color.white;
             sr.sortingOrder = 3;
         }
     }

@@ -13,17 +13,17 @@ namespace TowerDefense.Mapa
         private SpriteRenderer _renderer;
         private bool _ocupado;
 
-        private static readonly Color CorLivre = new Color(0.32f, 0.36f, 0.44f, 0.75f);
+        private static readonly Color CorLivre = new Color(0.78f, 0.80f, 0.84f, 1f);
         private static readonly Color CorHoverValido = new Color(0.32f, 0.75f, 0.48f, 0.9f);
         private static readonly Color CorHoverSemOuro = new Color(0.82f, 0.28f, 0.28f, 0.9f);
-        private static readonly Color CorOcupado = new Color(0.16f, 0.18f, 0.22f, 0.6f);
+        private static readonly Color CorOcupado = new Color(0.45f, 0.46f, 0.50f, 1f);
 
         public bool EstaOcupado => _ocupado;
 
         private void Awake()
         {
             _renderer = GetComponent<SpriteRenderer>();
-            _renderer.sprite = FabricaSprites.Quadrado;
+            _renderer.sprite = FabricaMapa.Slot;
             _renderer.color = CorLivre;
             _renderer.sortingOrder = 1;
 
