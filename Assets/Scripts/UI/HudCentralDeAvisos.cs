@@ -388,17 +388,19 @@ namespace TowerDefense.UI
 
             if (prefab != null)
             {
-                // Ícone quadrado representando o personagem/torre
+                // Ícone representando o personagem/torre (usa sprite real do Prefab)
                 var iconeObj = new GameObject("Icone");
                 iconeObj.transform.SetParent(fundoObj.transform, false);
                 var iconeRect = iconeObj.AddComponent<RectTransform>();
-                iconeRect.anchorMin = new Vector2(0.5f, 0.62f);
-                iconeRect.anchorMax = new Vector2(0.5f, 0.62f);
+                iconeRect.anchorMin = new Vector2(0.5f, 0.65f);
+                iconeRect.anchorMax = new Vector2(0.5f, 0.65f);
                 iconeRect.pivot = new Vector2(0.5f, 0.5f);
                 iconeRect.anchoredPosition = Vector2.zero;
-                iconeRect.sizeDelta = new Vector2(36f, 36f);
+                iconeRect.sizeDelta = new Vector2(54f, 44f);
                 var iconeImg = iconeObj.AddComponent<Image>();
+                iconeImg.sprite = prefab.SpriteVisual;
                 iconeImg.color = prefab.CorBase;
+                iconeImg.preserveAspect = true;
 
                 // Nome
                 CriarTexto(fundoObj.transform, "Nome", prefab.NomePersonagem, 15, TextAnchor.MiddleCenter,

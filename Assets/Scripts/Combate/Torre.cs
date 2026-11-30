@@ -31,6 +31,7 @@ namespace TowerDefense.Combate
 
         [Header("Identidade (Personagem)")]
         [SerializeField] private string nomePersonagem = "Guardião";
+        [SerializeField] private Elemento elemento = Elemento.Terra;
         [SerializeField] private int custoOuro = 50;
         [SerializeField] private Color corBase = new Color(0.22f, 0.56f, 0.94f, 1f);
         [SerializeField] private Color corAtirando = new Color(0.35f, 0.78f, 1.0f, 1f);
@@ -58,6 +59,7 @@ namespace TowerDefense.Combate
         private GameObject _indicadorAlcanceObj;
 
         public string NomePersonagem => nomePersonagem;
+        public Elemento Elemento => elemento;
         public int CustoOuro => custoOuro;
         public Color CorBase => corBase;
         public Sprite SpriteVisual

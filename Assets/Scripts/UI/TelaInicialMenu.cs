@@ -33,6 +33,7 @@ namespace TowerDefense.UI
         private Image _detalheSprite;
         private Text _detalheNome;
         private Text _detalheStatus;
+        private Text _detalheElemento;
         private Text _detalheCusto;
         private Text _detalheVida;
         private Text _detalheDano;
@@ -346,13 +347,14 @@ namespace TowerDefense.UI
                 new Vector2(176f, -88f), new Vector2(-200f, 34f));
 
             // Categorias de atributos do personagem
-            float y = -184f;
-            float passo = 54f;
-            _detalheCusto = CriarLinhaInfo(painelDetalhes.transform, "CUSTO", new Color(1.0f, 0.85f, 0.30f, 1f), y);
-            _detalheVida = CriarLinhaInfo(painelDetalhes.transform, "VIDA", new Color(0.32f, 0.90f, 0.55f, 1f), y - passo * 1);
-            _detalheDano = CriarLinhaInfo(painelDetalhes.transform, "DANO", new Color(1.0f, 0.48f, 0.38f, 1f), y - passo * 2);
-            _detalheAlcance = CriarLinhaInfo(painelDetalhes.transform, "ALCANCE", new Color(0.45f, 0.84f, 1.0f, 1f), y - passo * 3);
-            _detalheCadencia = CriarLinhaInfo(painelDetalhes.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.42f, 1f), y - passo * 4);
+            float y = -176f;
+            float passo = 48f;
+            _detalheElemento = CriarLinhaInfo(painelDetalhes.transform, "ELEMENTO", Color.white, y);
+            _detalheCusto = CriarLinhaInfo(painelDetalhes.transform, "CUSTO", new Color(1.0f, 0.85f, 0.30f, 1f), y - passo * 1);
+            _detalheVida = CriarLinhaInfo(painelDetalhes.transform, "VIDA", new Color(0.32f, 0.90f, 0.55f, 1f), y - passo * 2);
+            _detalheDano = CriarLinhaInfo(painelDetalhes.transform, "DANO", new Color(1.0f, 0.48f, 0.38f, 1f), y - passo * 3);
+            _detalheAlcance = CriarLinhaInfo(painelDetalhes.transform, "ALCANCE", new Color(0.45f, 0.84f, 1.0f, 1f), y - passo * 4);
+            _detalheCadencia = CriarLinhaInfo(painelDetalhes.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.42f, 1f), y - passo * 5);
 
             // Botão EQUIPAR (verde) / DESEQUIPAR (vermelho)
             (_botaoEquiparDesequipar, _fundoBotaoEquipar, _textoBotaoEquipar) = CriarBotaoRetroDetalhado(
@@ -486,6 +488,8 @@ namespace TowerDefense.UI
                 ? new Color(0.32f, 0.92f, 0.52f, 1f)
                 : new Color(0.70f, 0.78f, 0.88f, 1f);
 
+            _detalheElemento.text = _personagemEmFoco.Elemento.ObterNome().ToUpperInvariant();
+            _detalheElemento.color = _personagemEmFoco.Elemento.ObterCor();
             _detalheCusto.text = $"${_personagemEmFoco.CustoOuro}";
             _detalheVida.text = $"{_personagemEmFoco.VidaMaxima}";
             _detalheDano.text = $"{_personagemEmFoco.DanoPorTiro}";

@@ -11,6 +11,7 @@ namespace TowerDefense.Visual
         private static Sprite _quadrado;
         private static Sprite _circulo;
         private static Sprite _anelAlcance;
+        private static Sprite _corteEspada;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetarCache()
@@ -18,6 +19,7 @@ namespace TowerDefense.Visual
             _quadrado = null;
             _circulo = null;
             _anelAlcance = null;
+            _corteEspada = null;
         }
 
         public static Sprite Quadrado
@@ -47,6 +49,16 @@ namespace TowerDefense.Visual
                 if (_anelAlcance == null)
                     _anelAlcance = CriarAnel(128, 0.92f, 0.08f);
                 return _anelAlcance;
+            }
+        }
+
+        public static Sprite CorteEspada
+        {
+            get
+            {
+                if (_corteEspada == null)
+                    _corteEspada = CriarCorteEspada(32);
+                return _corteEspada;
             }
         }
 
@@ -132,6 +144,54 @@ namespace TowerDefense.Visual
             tex.Apply();
             // pixelsPerUnit = tamanho / 2 para que um raio de 1 unidade corresponda a localScale = (raio, raio, 1)
             return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho * 0.5f);
+        }
+
+        /// <summary>
+        /// Gera um arco/meia-lua cortante em pixel art (estilo Blade Beam) voltado para a direita (+X).
+        /// </summary>
+        private static Sprite CriarCorteEspada(int tamanho)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var pixels = new Color[tamanho * tamanho];
+            float metade = (tamanho - 1) * 0.5f;
+
+            float centroExternoX = metade - tamanho * 0.10f;
+            float raioExterno = tamanho * 0.46f;
+            float centroInternoX = metade - tamanho * 0.28f;
+            float raioInterno = tamanho * 0.43f;
+
+            for (int y = 0; y < tamanho; y++)
+            {
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float dy = y - metade;
+                    float dxExt = x - centroExternoX;
+                    float dxInt = x - centroInternoX;
+
+                    float distExt = Mathf.Sqrt(dxExt * dxExt + dy * dy);
+                    float distInt = Mathf.Sqrt(dxInt * dxInt + dy * dy);
+
+                    bool dentroMeiaLua = distExt <= raioExterno && distInt >= raioInterno && x >= metade - tamanho * 0.14f;
+                    if (!dentroMeiaLua)
+                    {
+                        pixels[y * tamanho + x] = Color.clear;
+                        continue;
+                    }
+
+                    float brilhoFrente = Mathf.Clamp01((distInt - raioInterno) / (tamanho * 0.14f));
+                    float alpha = Mathf.Lerp(0.55f, 1.0f, brilhoFrente);
+                    pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho);
         }
     }
 }

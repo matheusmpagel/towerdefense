@@ -5,26 +5,33 @@ using TowerDefense.Visual;
 namespace TowerDefense.Combate
 {
     /// <summary>
-    /// Projétil simples disparado pela torre.
+    /// Projétil ou Corte de Espada disparado pela torre.
     /// Escuta eventos de morte/chegada do alvo para se encerrar de forma limpa se o alvo sumir no trajeto.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class Projetil : MonoBehaviour
     {
+        [Header("Visual")]
         [SerializeField] private Color corVisual = new Color(1.0f, 0.88f, 0.25f, 1f);
+        [SerializeField] private bool estiloCorteEspada = false;
+        [SerializeField] private float escalaInicial = 0.24f;
+        [SerializeField] private float escalaFinal = 0.24f;
 
         private Inimigo _alvo;
         private int _dano;
         private float _velocidade;
+        private float _distanciaInicial;
         private bool _encerrado;
 
         private void Awake()
         {
             var sr = GetComponent<SpriteRenderer>();
             if (sr.sprite == null)
-                sr.sprite = FabricaSprites.Circulo;
+                sr.sprite = estiloCorteEspada ? FabricaSprites.CorteEspada : FabricaSprites.Circulo;
             sr.color = corVisual;
             sr.sortingOrder = 12;
+
+            transform.localScale = new Vector3(escalaInicial, escalaInicial, 1f);
         }
 
         private void OnEnable()
@@ -47,6 +54,12 @@ namespace TowerDefense.Combate
             _dano = dano;
             _velocidade = velocidade;
             _encerrado = false;
+
+            if (_alvo != null)
+            {
+                _distanciaInicial = Mathf.Max(0.1f, Vector3.Distance(transform.position, _alvo.transform.position));
+                AtualizarRotacao(_alvo.transform.position - transform.position);
+            }
         }
 
         private void Update()
@@ -60,13 +73,33 @@ namespace TowerDefense.Combate
             }
 
             Vector3 destino = _alvo.transform.position;
+            Vector3 direcao = destino - transform.position;
+            AtualizarRotacao(direcao);
+
             transform.position = Vector3.MoveTowards(transform.position, destino, _velocidade * Time.deltaTime);
 
-            if (Vector3.SqrMagnitude(transform.position - destino) <= 0.04f)
+            if (estiloCorteEspada && _distanciaInicial > 0.01f)
+            {
+                float distAtual = Vector3.Distance(transform.position, destino);
+                float progresso = Mathf.Clamp01(1f - (distAtual / _distanciaInicial));
+                float escala = Mathf.Lerp(escalaInicial, escalaFinal, progresso);
+                transform.localScale = new Vector3(escala, escala, 1f);
+            }
+
+            if (Vector3.SqrMagnitude(transform.position - destino) <= 0.06f)
             {
                 _alvo.ReceberDano(_dano);
                 Encerrar();
             }
+        }
+
+        private void AtualizarRotacao(Vector3 direcao)
+        {
+            if (!estiloCorteEspada || direcao.sqrMagnitude <= 0.0001f)
+                return;
+
+            float angulo = Mathf.Atan2(direcao.y, direcao.x) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0f, 0f, angulo);
         }
 
         private void AoInimigoMorreu(Inimigo inimigo, int recompensa)

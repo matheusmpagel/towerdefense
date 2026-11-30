@@ -24,6 +24,7 @@ namespace TowerDefense.UI
         private Text _textoNome;
         private Text _textoSubtituloUpgrades;
 
+        private Text _valorElemento;
         private Text _valorVida;
         private Text _valorDano;
         private Text _valorAlcance;
@@ -46,7 +47,7 @@ namespace TowerDefense.UI
             // Painel principal ancorado no lado direito da tela
             _raizPainel = CriarPainel(canvasPai, "PainelDetalhesTorre",
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-20f, 10f), new Vector2(390f, 535f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
+                new Vector2(-20f, 10f), new Vector2(390f, 575f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
 
             // Borda superior decorativa
             CriarPainel(_raizPainel.transform, "FaixaTopo",
@@ -96,24 +97,25 @@ namespace TowerDefense.UI
             // Categorias bem definidas de atributos
             float y = -132f;
             float passo = 38f;
-            _valorVida = CriarLinhaAtributo(_raizPainel.transform, "VIDA", new Color(0.32f, 0.88f, 0.55f, 1f), y);
-            _valorDano = CriarLinhaAtributo(_raizPainel.transform, "DANO", new Color(1.0f, 0.48f, 0.36f, 1f), y - passo * 1);
-            _valorAlcance = CriarLinhaAtributo(_raizPainel.transform, "ALCANCE", new Color(0.42f, 0.82f, 1.0f, 1f), y - passo * 2);
-            _valorCadencia = CriarLinhaAtributo(_raizPainel.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.38f, 1f), y - passo * 3);
-            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 4);
+            _valorElemento = CriarLinhaAtributo(_raizPainel.transform, "ELEMENTO", Color.white, y);
+            _valorVida = CriarLinhaAtributo(_raizPainel.transform, "VIDA", new Color(0.32f, 0.88f, 0.55f, 1f), y - passo * 1);
+            _valorDano = CriarLinhaAtributo(_raizPainel.transform, "DANO", new Color(1.0f, 0.48f, 0.36f, 1f), y - passo * 2);
+            _valorAlcance = CriarLinhaAtributo(_raizPainel.transform, "ALCANCE", new Color(0.42f, 0.82f, 1.0f, 1f), y - passo * 3);
+            _valorCadencia = CriarLinhaAtributo(_raizPainel.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.38f, 1f), y - passo * 4);
+            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 5);
 
             // Botão Upgrade principal
             (_botaoUpgrade, _textoBotaoUpgrade) = CriarBotao(_raizPainel.transform, "BotaoUpgrade",
                 "Upgrade 1/3 ($50)", new Color(0.18f, 0.54f, 0.86f, 1f), 20,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -334f), new Vector2(354f, 46f),
+                new Vector2(0f, -372f), new Vector2(354f, 46f),
                 AlternarMenuEscolhaAtributo);
             _fundoBotaoUpgrade = _botaoUpgrade.GetComponent<Image>();
 
             // Subpainel de escolha de atributo (+20%)
             _painelEscolhaAtributo = CriarPainel(_raizPainel.transform, "EscolhaAtributo",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -386f), new Vector2(354f, 86f), new Color(0.11f, 0.16f, 0.24f, 0.98f));
+                new Vector2(0f, -424f), new Vector2(354f, 86f), new Color(0.11f, 0.16f, 0.24f, 0.98f));
 
             CriarTexto(_painelEscolhaAtributo.transform, "TituloEscolha", "Escolha o atributo (+20%):", 14,
                 TextAnchor.UpperCenter, new Color(0.80f, 0.90f, 1f, 1f),
@@ -254,6 +256,8 @@ namespace TowerDefense.UI
             _textoNome.text = _torreAtual.NomePersonagem;
             _textoSubtituloUpgrades.text = $"Upgrades: {_torreAtual.UpgradesFeitos} / {Torre.MaxUpgrades}";
 
+            _valorElemento.text = _torreAtual.Elemento.ObterNome();
+            _valorElemento.color = _torreAtual.Elemento.ObterCor();
             _valorVida.text = $"{_torreAtual.VidaAtual} / {_torreAtual.VidaMaxima}";
             _valorDano.text = $"{_torreAtual.DanoPorTiro}";
             _valorAlcance.text = $"{_torreAtual.Alcance:0.00}";
