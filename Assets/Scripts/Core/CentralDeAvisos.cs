@@ -20,6 +20,8 @@ namespace TowerDefense.Core
         public delegate void InimigoNaBaseHandler(Inimigo inimigo, int danoNaBase);
         public delegate void TorreConstruidaHandler(Torre torre, int custo);
         public delegate void TorreDisparouHandler(Torre torre, Inimigo alvo);
+        public delegate void TorreSelecionadaHandler(Torre torreSelecionada);
+        public delegate void PersonagemSelecionadoHandler(Torre prefabPersonagem);
         public delegate void OuroAlteradoHandler(int ouroAtual);
         public delegate void VidaBaseAlteradaHandler(int vidaAtual, int vidaMaxima);
         public delegate void OndaIniciadaHandler(int numeroOnda, int totalInimigos);
@@ -36,6 +38,8 @@ namespace TowerDefense.Core
         public static event InimigoNaBaseHandler OnInimigoChegouNaBase;
         public static event TorreConstruidaHandler OnTorreConstruida;
         public static event TorreDisparouHandler OnTorreDisparou;
+        public static event TorreSelecionadaHandler OnTorreSelecionada;
+        public static event PersonagemSelecionadoHandler OnPersonagemSelecionado;
         public static event OuroAlteradoHandler OnOuroAlterado;
         public static event VidaBaseAlteradaHandler OnVidaBaseAlterada;
         public static event OndaIniciadaHandler OnOndaIniciada;
@@ -89,6 +93,16 @@ namespace TowerDefense.Core
             OnTorreDisparou?.Invoke(torre, alvo);
         }
 
+        public static void AvisarTorreSelecionada(Torre torreSelecionada)
+        {
+            OnTorreSelecionada?.Invoke(torreSelecionada);
+        }
+
+        public static void AvisarPersonagemSelecionado(Torre prefabPersonagem)
+        {
+            OnPersonagemSelecionado?.Invoke(prefabPersonagem);
+        }
+
         public static void AvisarOuroAlterado(int ouroAtual)
         {
             OnOuroAlterado?.Invoke(ouroAtual);
@@ -136,6 +150,8 @@ namespace TowerDefense.Core
             OnInimigoChegouNaBase = null;
             OnTorreConstruida = null;
             OnTorreDisparou = null;
+            OnTorreSelecionada = null;
+            OnPersonagemSelecionado = null;
             OnOuroAlterado = null;
             OnVidaBaseAlterada = null;
             OnOndaIniciada = null;

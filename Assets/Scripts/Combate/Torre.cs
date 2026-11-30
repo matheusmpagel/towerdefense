@@ -7,19 +7,26 @@ using TowerDefense.Visual;
 namespace TowerDefense.Combate
 {
     /// <summary>
-    /// Torre única do jogo (representada por um quadrado).
+    /// Torre/Personagem configurável via Prefab ([SerializeField]) e representada por um quadrado.
     /// REGRA DE OURO: Não possui Update() nem faz polling procurando inimigos.
-    /// Escuta exclusivamente a CentralDeAvisos e só ativa sua coroutine de disparo
-    /// enquanto houver alvos registrados pelos eventos de alcance.
+    /// Escuta exclusivamente a CentralDeAvisos e só exibe seu alcance quando selecionada via evento.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
+    [RequireComponent(typeof(BoxCollider2D))]
     public class Torre : MonoBehaviour
     {
-        [Header("Atributos")]
-        [SerializeField] private float alcance = 2.8f;
+        [Header("Identidade (Personagem)")]
+        [SerializeField] private string nomePersonagem = "Guardião";
+        [SerializeField] private int custoOuro = 50;
+        [SerializeField] private Color corBase = new Color(0.22f, 0.56f, 0.94f, 1f);
+        [SerializeField] private Color corAtirando = new Color(0.35f, 0.78f, 1.0f, 1f);
+
+        [Header("Atributos de Combate")]
+        [SerializeField] private float alcance = 3.2f;
         [SerializeField] private float intervaloDisparo = 0.65f;
         [SerializeField] private int danoPorTiro = 15;
-        [SerializeField] private float velocidadeProjetil = 10f;
+        [SerializeField] private float velocidadeProjetil = 12f;
+        [SerializeField] private Projetil prefabProjetil;
 
         private readonly List<Inimigo> _alvosNoAlcance = new List<Inimigo>();
         private Coroutine _rotinaDisparo;
@@ -27,18 +34,29 @@ namespace TowerDefense.Combate
         private bool _jogoAtivo = true;
 
         private SpriteRenderer _renderer;
-        private Color _corBase = new Color(0.22f, 0.56f, 0.94f, 1f);
-        private Color _corAtirando = new Color(0.35f, 0.78f, 1.0f, 1f);
+        private GameObject _indicadorAlcanceObj;
+
+        public string NomePersonagem => nomePersonagem;
+        public int CustoOuro => custoOuro;
+        public Color CorBase => corBase;
+        public float Alcance => alcance;
+        public float IntervaloDisparo => intervaloDisparo;
+        public int DanoPorTiro => danoPorTiro;
 
         private void Awake()
         {
             _renderer = GetComponent<SpriteRenderer>();
-            _renderer.sprite = FabricaSprites.Quadrado;
-            _renderer.color = _corBase;
+            if (_renderer.sprite == null)
+                _renderer.sprite = FabricaSprites.Quadrado;
+            _renderer.color = corBase;
             _renderer.sortingOrder = 5;
 
-            CriarVisualAlcance();
-            CriarSensorDeAlcance();
+            var col = GetComponent<BoxCollider2D>();
+            col.size = Vector2.one;
+            col.isTrigger = true;
+
+            GarantirVisualAlcance();
+            GarantirSensorDeAlcance();
         }
 
         private void OnEnable()
@@ -47,6 +65,7 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnInimigoSaiuDoAlcance += AoInimigoSaiuDoAlcance;
             CentralDeAvisos.OnInimigoMorreu += AoInimigoMorreu;
             CentralDeAvisos.OnInimigoChegouNaBase += AoInimigoChegouNaBase;
+            CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
 
@@ -56,35 +75,51 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnInimigoSaiuDoAlcance -= AoInimigoSaiuDoAlcance;
             CentralDeAvisos.OnInimigoMorreu -= AoInimigoMorreu;
             CentralDeAvisos.OnInimigoChegouNaBase -= AoInimigoChegouNaBase;
+            CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             PararCicloSeNecessario();
         }
 
-        private void CriarSensorDeAlcance()
+        private void GarantirSensorDeAlcance()
         {
-            var sensorObj = new GameObject("SensorDeAlcance");
+            Transform existente = transform.Find("SensorDeAlcance");
+            GameObject sensorObj = existente != null ? existente.gameObject : new GameObject("SensorDeAlcance");
             sensorObj.transform.SetParent(transform, false);
             sensorObj.transform.localPosition = Vector3.zero;
             sensorObj.transform.localScale = Vector3.one;
 
-            var sensor = sensorObj.AddComponent<SensorDeAlcance>();
+            var sensor = sensorObj.GetComponent<SensorDeAlcance>();
+            if (sensor == null)
+                sensor = sensorObj.AddComponent<SensorDeAlcance>();
             sensor.Configurar(this, alcance);
         }
 
-        private void CriarVisualAlcance()
+        private void GarantirVisualAlcance()
         {
-            var anelObj = new GameObject("IndicadorAlcance");
-            anelObj.transform.SetParent(transform, false);
-            anelObj.transform.localPosition = Vector3.zero;
-            anelObj.transform.localScale = new Vector3(alcance, alcance, 1f);
+            Transform existente = transform.Find("IndicadorAlcance");
+            _indicadorAlcanceObj = existente != null ? existente.gameObject : new GameObject("IndicadorAlcance");
+            _indicadorAlcanceObj.transform.SetParent(transform, false);
+            _indicadorAlcanceObj.transform.localPosition = Vector3.zero;
+            _indicadorAlcanceObj.transform.localScale = new Vector3(alcance, alcance, 1f);
 
-            var anelSr = anelObj.AddComponent<SpriteRenderer>();
+            var anelSr = _indicadorAlcanceObj.GetComponent<SpriteRenderer>();
+            if (anelSr == null)
+                anelSr = _indicadorAlcanceObj.AddComponent<SpriteRenderer>();
             anelSr.sprite = FabricaSprites.AnelAlcance;
-            anelSr.color = new Color(0.35f, 0.75f, 1f, 0.45f);
+            anelSr.color = new Color(0.35f, 0.75f, 1f, 0.55f);
             anelSr.sortingOrder = 2;
+
+            // Começa oculto: só aparece quando o jogador clicar nesta torre
+            _indicadorAlcanceObj.SetActive(false);
         }
 
         // --- Reações aos eventos da Central de Avisos ---
+
+        private void AoTorreSelecionada(Torre torreSelecionada)
+        {
+            if (_indicadorAlcanceObj != null)
+                _indicadorAlcanceObj.SetActive(torreSelecionada == this);
+        }
 
         private void AoInimigoEntrouNoAlcance(Torre torre, Inimigo inimigo)
         {
@@ -148,7 +183,7 @@ namespace TowerDefense.Combate
             }
 
             if (_renderer != null)
-                _renderer.color = _corBase;
+                _renderer.color = corBase;
         }
 
         private IEnumerator CicloDeDisparo()
@@ -178,7 +213,7 @@ namespace TowerDefense.Combate
 
             _rotinaDisparo = null;
             if (_renderer != null)
-                _renderer.color = _corBase;
+                _renderer.color = corBase;
         }
 
         private Inimigo SelecionarAlvoMaisAvancado()
@@ -208,15 +243,22 @@ namespace TowerDefense.Combate
         private void DispararEm(Inimigo alvo)
         {
             if (_renderer != null)
-                _renderer.color = _corAtirando;
+                _renderer.color = corAtirando;
 
-            var projObj = new GameObject("Projetil");
-            projObj.transform.position = transform.position;
-            projObj.transform.localScale = new Vector3(0.22f, 0.22f, 1f);
+            Projetil projetil;
+            if (prefabProjetil != null)
+            {
+                projetil = Instantiate(prefabProjetil, transform.position, Quaternion.identity);
+            }
+            else
+            {
+                var projObj = new GameObject("Projetil");
+                projObj.transform.position = transform.position;
+                projObj.transform.localScale = new Vector3(0.24f, 0.24f, 1f);
+                projetil = projObj.AddComponent<Projetil>();
+            }
 
-            var projetil = projObj.AddComponent<Projetil>();
             projetil.Configurar(alvo, danoPorTiro, velocidadeProjetil);
-
             CentralDeAvisos.AvisarTorreDisparou(this, alvo);
         }
     }

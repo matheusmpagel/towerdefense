@@ -7,22 +7,24 @@ using TowerDefense.Mapa;
 namespace TowerDefense.Sistemas
 {
     /// <summary>
-    /// Controla a geração das ondas usando apenas um tipo de inimigo (círculo).
+    /// Controla a geração das ondas instanciando o Prefab de Inimigo configurado via [SerializeField].
     /// Não possui Update(): conta inimigos restantes reagindo aos eventos de morte e chegada na base.
     /// </summary>
     public class GerenciadorDeOndas : MonoBehaviour
     {
+        public const string CaminhoPrefabInimigoPadrao = "Prefabs/InimigoBasico";
+
         [Header("Referências")]
         [SerializeField] private Caminho caminho;
+        [SerializeField] private Inimigo prefabInimigo;
 
         [Header("Configuração das Ondas")]
         [SerializeField] private int totalOndas = 5;
-        [SerializeField] private int inimigosBasePorOnda = 5;
-        [SerializeField] private int incrementoInimigosPorOnda = 3;
-        [SerializeField] private float intervaloSpawn = 0.85f;
-        [SerializeField] private int vidaBaseInimigo = 35;
-        [SerializeField] private float velocidadeBaseInimigo = 2.0f;
-        [SerializeField] private int recompensaPorInimigo = 15;
+        [SerializeField] private int inimigosBasePorOnda = 6;
+        [SerializeField] private int incrementoInimigosPorOnda = 4;
+        [SerializeField] private float intervaloSpawn = 0.75f;
+        [SerializeField] private int bonusVidaPorOnda = 15;
+        [SerializeField] private float bonusVelocidadePorOnda = 0.2f;
 
         private int _ondaAtual;
         private int _inimigosRestantesNaOnda;
@@ -34,9 +36,17 @@ namespace TowerDefense.Sistemas
         public int TotalOndas => totalOndas;
         public bool OndaEmAndamento => _ondaEmAndamento;
 
-        public void Configurar(Caminho caminhoMapa)
+        public void Configurar(Caminho caminhoMapa, Inimigo inimigoPrefab = null)
         {
             caminho = caminhoMapa;
+            if (inimigoPrefab != null)
+                prefabInimigo = inimigoPrefab;
+        }
+
+        private void Awake()
+        {
+            if (prefabInimigo == null)
+                prefabInimigo = Resources.Load<Inimigo>(CaminhoPrefabInimigoPadrao);
         }
 
         private void OnEnable()
@@ -75,9 +85,9 @@ namespace TowerDefense.Sistemas
 
         private IEnumerator SpawnarOnda(int quantidade)
         {
-            int vidaOnda = vidaBaseInimigo + (_ondaAtual - 1) * 15;
-            float velocidadeOnda = velocidadeBaseInimigo + (_ondaAtual - 1) * 0.2f;
-            float intervaloAtual = Mathf.Max(0.35f, intervaloSpawn - (_ondaAtual - 1) * 0.08f);
+            int bonusVida = (_ondaAtual - 1) * bonusVidaPorOnda;
+            float bonusVelocidade = (_ondaAtual - 1) * bonusVelocidadePorOnda;
+            float intervaloAtual = Mathf.Max(0.3f, intervaloSpawn - (_ondaAtual - 1) * 0.07f);
             var espera = new WaitForSeconds(intervaloAtual);
 
             for (int i = 0; i < quantidade; i++)
@@ -85,20 +95,28 @@ namespace TowerDefense.Sistemas
                 if (_jogoEncerrado)
                     yield break;
 
-                CriarInimigo(i + 1, vidaOnda, velocidadeOnda);
+                CriarInimigo(i + 1, bonusVida, bonusVelocidade);
                 yield return espera;
             }
 
             _rotinaSpawn = null;
         }
 
-        private void CriarInimigo(int indice, int vida, float velocidade)
+        private void CriarInimigo(int indice, int bonusVida, float bonusVelocidade)
         {
-            var obj = new GameObject($"Inimigo_O{_ondaAtual}_{indice}");
-            obj.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
+            Inimigo inimigo;
+            if (prefabInimigo != null)
+            {
+                inimigo = Instantiate(prefabInimigo, caminho.Pontos[0], Quaternion.identity);
+                inimigo.name = $"{prefabInimigo.NomeInimigo}_O{_ondaAtual}_{indice}";
+            }
+            else
+            {
+                var obj = new GameObject($"Inimigo_O{_ondaAtual}_{indice}");
+                inimigo = obj.AddComponent<Inimigo>();
+            }
 
-            var inimigo = obj.AddComponent<Inimigo>();
-            inimigo.Inicializar(caminho.Pontos, vida, velocidade, recompensaPorInimigo, 1);
+            inimigo.Inicializar(caminho.Pontos, bonusVida, bonusVelocidade);
         }
 
         private void AoInimigoFinalizado(Inimigo inimigo, int recompensa)

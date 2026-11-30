@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -9,22 +10,31 @@ using TowerDefense.Mapa;
 namespace TowerDefense.Sistemas
 {
     /// <summary>
-    /// Interpreta entradas do jogador (New Input System) para construir torres em slots livres,
-    /// iniciar ondas (Espaço) e reiniciar o jogo (R).
-    /// Mantém o ouro em cache reagindo ao evento OnOuroAlterado da CentralDeAvisos.
+    /// Interpreta entradas do jogador (New Input System) para:
+    /// - Selecionar personagens/torres da barra inferior (cliques ou teclas 1-5)
+    /// - Construir o personagem selecionado em slots livres usando seu Prefab
+    /// - Clicar em torres existentes para exibir/ocultar o alcance (Range) via CentralDeAvisos
     /// </summary>
     public class ConstrutorDeTorres : MonoBehaviour
     {
-        [SerializeField] private int custoTorre = 50;
+        public const string CaminhoPrefabTorrePadrao = "Prefabs/TorreBasica";
+
+        [Header("Personagens (Prefabs de Torres)")]
+        [SerializeField] private List<Torre> personagensDisponiveis = new List<Torre>();
         [SerializeField] private GerenciadorDeOndas gerenciadorDeOndas;
 
         private Camera _cameraPrincipal;
         private SlotConstrucao _slotDestacado;
+        private Torre _personagemSelecionado;
+        private Torre _torreInspecionada;
         private int _ouroDisponivel;
         private int _contadorTorres;
         private bool _jogoEncerrado;
+        private bool _usandoFallbackRuntime;
+        private Torre _torreFallbackTemplate;
 
-        public int CustoTorre => custoTorre;
+        public IReadOnlyList<Torre> PersonagensDisponiveis => personagensDisponiveis;
+        public Torre PersonagemSelecionado => _personagemSelecionado;
 
         public void Configurar(GerenciadorDeOndas ondas)
         {
@@ -34,31 +44,101 @@ namespace TowerDefense.Sistemas
         private void Awake()
         {
             _cameraPrincipal = Camera.main;
+            GarantirPersonagensCarregados();
         }
 
         private void OnEnable()
         {
             CentralDeAvisos.OnOuroAlterado += AoOuroAlterado;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
+            CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
         }
 
         private void OnDisable()
         {
             CentralDeAvisos.OnOuroAlterado -= AoOuroAlterado;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
+            CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
+        }
+
+        private void OnDestroy()
+        {
+            if (_usandoFallbackRuntime && _torreFallbackTemplate != null)
+                Destroy(_torreFallbackTemplate.gameObject);
+        }
+
+        private void GarantirPersonagensCarregados()
+        {
+            personagensDisponiveis.RemoveAll(p => p == null);
+
+            if (personagensDisponiveis.Count == 0)
+            {
+                var prefabPadrao = Resources.Load<Torre>(CaminhoPrefabTorrePadrao);
+                if (prefabPadrao != null)
+                {
+                    personagensDisponiveis.Add(prefabPadrao);
+                }
+                else
+                {
+                    // Fallback seguro caso os prefabs ainda não tenham sido gerados no Editor
+                    var templateObj = new GameObject("TorreBasica_Fallback");
+                    templateObj.SetActive(false);
+                    _torreFallbackTemplate = templateObj.AddComponent<Torre>();
+                    _usandoFallbackRuntime = true;
+                    personagensDisponiveis.Add(_torreFallbackTemplate);
+                }
+            }
+        }
+
+        public void AlternarSelecaoPersonagem(int indice)
+        {
+            if (_jogoEncerrado || indice < 0 || indice >= personagensDisponiveis.Count)
+                return;
+
+            Torre escolhido = personagensDisponiveis[indice];
+            if (_personagemSelecionado == escolhido)
+            {
+                CancelarSelecaoPersonagem();
+                return;
+            }
+
+            _personagemSelecionado = escolhido;
+            // Oculta alcance de torre inspecionada ao entrar no modo de colocação
+            if (_torreInspecionada != null)
+                CentralDeAvisos.AvisarTorreSelecionada(null);
+
+            CentralDeAvisos.AvisarPersonagemSelecionado(_personagemSelecionado);
+            CentralDeAvisos.PublicarLog($"[Personagem] {_personagemSelecionado.NomePersonagem} selecionado ({_personagemSelecionado.CustoOuro} ouro)");
+        }
+
+        public void CancelarSelecaoPersonagem()
+        {
+            if (_personagemSelecionado == null)
+                return;
+
+            _personagemSelecionado = null;
+            LimparDestaqueSlot();
+            CentralDeAvisos.AvisarPersonagemSelecionado(null);
         }
 
         private void AoOuroAlterado(int ouroAtual)
         {
             _ouroDisponivel = ouroAtual;
-            if (_slotDestacado != null)
-                _slotDestacado.DefinirDestaque(true, _ouroDisponivel >= custoTorre);
+            AtualizarDestaqueSlotAtual();
+        }
+
+        private void AoTorreSelecionada(Torre torre)
+        {
+            _torreInspecionada = torre;
         }
 
         private void AoJogoEncerrado(bool vitoria)
         {
             _jogoEncerrado = true;
-            LimparDestaque();
+            _personagemSelecionado = null;
+            LimparDestaqueSlot();
+            CentralDeAvisos.AvisarPersonagemSelecionado(null);
+            CentralDeAvisos.AvisarTorreSelecionada(null);
         }
 
         private void Update()
@@ -86,7 +166,24 @@ namespace TowerDefense.Sistemas
             if (teclado.rKey.wasPressedThisFrame)
             {
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                return;
             }
+
+            if (_jogoEncerrado)
+                return;
+
+            if (teclado.escapeKey.wasPressedThisFrame)
+            {
+                CancelarSelecaoPersonagem();
+                CentralDeAvisos.AvisarTorreSelecionada(null);
+            }
+
+            // Atalhos numéricos [1..5] para a barra de personagens
+            if (teclado.digit1Key.wasPressedThisFrame) AlternarSelecaoPersonagem(0);
+            else if (teclado.digit2Key.wasPressedThisFrame) AlternarSelecaoPersonagem(1);
+            else if (teclado.digit3Key.wasPressedThisFrame) AlternarSelecaoPersonagem(2);
+            else if (teclado.digit4Key.wasPressedThisFrame) AlternarSelecaoPersonagem(3);
+            else if (teclado.digit5Key.wasPressedThisFrame) AlternarSelecaoPersonagem(4);
         }
 
         private void ProcessarMouse()
@@ -98,34 +195,66 @@ namespace TowerDefense.Sistemas
                 _cameraPrincipal = Camera.main;
             if (_cameraPrincipal == null) return;
 
+            if (mouse.rightButton.wasPressedThisFrame)
+            {
+                CancelarSelecaoPersonagem();
+                CentralDeAvisos.AvisarTorreSelecionada(null);
+                return;
+            }
+
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             {
-                LimparDestaque();
+                LimparDestaqueSlot();
                 return;
             }
 
             Vector2 posTela = mouse.position.ReadValue();
             Vector3 posMundo = _cameraPrincipal.ScreenToWorldPoint(new Vector3(posTela.x, posTela.y, -_cameraPrincipal.transform.position.z));
 
-            SlotConstrucao slotSobCursor = EncontrarSlotEm(posMundo);
-
+            // Destaque de slots apenas quando há um personagem selecionado para colocação
+            SlotConstrucao slotSobCursor = _personagemSelecionado != null ? EncontrarSlotLivreEm(posMundo) : null;
             if (slotSobCursor != _slotDestacado)
             {
-                LimparDestaque();
+                LimparDestaqueSlot();
                 _slotDestacado = slotSobCursor;
-                if (_slotDestacado != null)
-                    _slotDestacado.DefinirDestaque(true, _ouroDisponivel >= custoTorre);
+                AtualizarDestaqueSlotAtual();
             }
 
-            if (mouse.leftButton.wasPressedThisFrame && slotSobCursor != null && !slotSobCursor.EstaOcupado)
+            if (!mouse.leftButton.wasPressedThisFrame)
+                return;
+
+            // 1. Clique em torre já construída -> alterna exibição do alcance (Range)
+            Torre torreClicada = EncontrarTorreEm(posMundo);
+            if (torreClicada != null)
             {
-                TentarConstruirTorre(slotSobCursor);
+                Torre proximoAlvo = (_torreInspecionada == torreClicada) ? null : torreClicada;
+                CentralDeAvisos.AvisarTorreSelecionada(proximoAlvo);
+                return;
             }
+
+            // 2. Clique em slot livre -> constrói o personagem selecionado
+            SlotConstrucao slotClicado = EncontrarSlotLivreEm(posMundo);
+            if (slotClicado != null)
+            {
+                if (_personagemSelecionado != null)
+                {
+                    TentarConstruirTorre(slotClicado, _personagemSelecionado);
+                }
+                else
+                {
+                    CentralDeAvisos.AvisarTorreSelecionada(null);
+                    CentralDeAvisos.PublicarLog("[Dica] Escolha um personagem na barra inferior (ou tecla 1) para posicionar.");
+                }
+                return;
+            }
+
+            // 3. Clique no vazio -> oculta alcance de qualquer torre selecionada
+            if (_torreInspecionada != null)
+                CentralDeAvisos.AvisarTorreSelecionada(null);
         }
 
-        private SlotConstrucao EncontrarSlotEm(Vector2 posMundo)
+        private SlotConstrucao EncontrarSlotLivreEm(Vector2 posMundo)
         {
-            // Usa OverlapPointAll para que sensores de alcance de torres vizinhas nunca bloqueiem o clique no slot.
             Collider2D[] colisores = Physics2D.OverlapPointAll(posMundo);
             for (int i = 0; i < colisores.Length; i++)
             {
@@ -135,27 +264,48 @@ namespace TowerDefense.Sistemas
             return null;
         }
 
-        private void TentarConstruirTorre(SlotConstrucao slot)
+        private Torre EncontrarTorreEm(Vector2 posMundo)
         {
-            if (_ouroDisponivel < custoTorre)
+            Collider2D[] colisores = Physics2D.OverlapPointAll(posMundo);
+            for (int i = 0; i < colisores.Length; i++)
             {
-                CentralDeAvisos.PublicarLog($"[Economia] Ouro insuficiente! Precisa de {custoTorre} ouro.");
+                if (colisores[i].TryGetComponent<Torre>(out var torre))
+                    return torre;
+            }
+            return null;
+        }
+
+        private void TentarConstruirTorre(SlotConstrucao slot, Torre prefabPersonagem)
+        {
+            int custo = prefabPersonagem.CustoOuro;
+            if (_ouroDisponivel < custo)
+            {
+                CentralDeAvisos.PublicarLog($"[Economia] Ouro insuficiente! {prefabPersonagem.NomePersonagem} custa {custo} ouro.");
                 return;
             }
 
             _contadorTorres++;
-            var torreObj = new GameObject($"Torre_{_contadorTorres}");
-            torreObj.transform.position = slot.transform.position;
-            torreObj.transform.localScale = Vector3.one;
+            Torre novaTorre = Instantiate(prefabPersonagem, slot.transform.position, Quaternion.identity);
+            novaTorre.gameObject.SetActive(true);
+            novaTorre.name = $"{prefabPersonagem.NomePersonagem}_{_contadorTorres}";
+            novaTorre.transform.localScale = Vector3.one;
 
-            var torre = torreObj.AddComponent<Torre>();
             slot.MarcarOcupado();
             _slotDestacado = null;
 
-            CentralDeAvisos.AvisarTorreConstruida(torre, custoTorre);
+            CentralDeAvisos.AvisarTorreConstruida(novaTorre, custo);
         }
 
-        private void LimparDestaque()
+        private void AtualizarDestaqueSlotAtual()
+        {
+            if (_slotDestacado == null)
+                return;
+
+            bool podeComprar = _personagemSelecionado != null && _ouroDisponivel >= _personagemSelecionado.CustoOuro;
+            _slotDestacado.DefinirDestaque(_personagemSelecionado != null, podeComprar);
+        }
+
+        private void LimparDestaqueSlot()
         {
             if (_slotDestacado != null)
             {

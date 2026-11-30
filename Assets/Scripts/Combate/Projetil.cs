@@ -11,6 +11,8 @@ namespace TowerDefense.Combate
     [RequireComponent(typeof(SpriteRenderer))]
     public class Projetil : MonoBehaviour
     {
+        [SerializeField] private Color corVisual = new Color(1.0f, 0.88f, 0.25f, 1f);
+
         private Inimigo _alvo;
         private int _dano;
         private float _velocidade;
@@ -19,8 +21,9 @@ namespace TowerDefense.Combate
         private void Awake()
         {
             var sr = GetComponent<SpriteRenderer>();
-            sr.sprite = FabricaSprites.Circulo;
-            sr.color = new Color(1.0f, 0.88f, 0.25f, 1f);
+            if (sr.sprite == null)
+                sr.sprite = FabricaSprites.Circulo;
+            sr.color = corVisual;
             sr.sortingOrder = 12;
         }
 

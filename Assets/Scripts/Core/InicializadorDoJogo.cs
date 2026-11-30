@@ -7,22 +7,29 @@ namespace TowerDefense.Core
 {
     /// <summary>
     /// Monta automaticamente a arena completa do Tower Defense caso a cena ainda não esteja configurada,
-    /// permitindo clicar em Play imediatamente em qualquer cena vazia/padrão.
+    /// com câmera afastada (menor zoom) para exibir todo o trajeto com voltas/loops e 17 espaços de construção.
     /// </summary>
     public static class InicializadorDoJogo
     {
         private static readonly Vector3[] PosicoesSlotsPadrao =
         {
-            new Vector3(-5.0f,  1.1f, 0f),
-            new Vector3(-4.0f,  3.8f, 0f),
-            new Vector3(-1.1f,  1.2f, 0f),
-            new Vector3(-4.0f, -1.2f, 0f),
-            new Vector3(-1.1f, -1.2f, 0f),
-            new Vector3( 0.0f, -3.8f, 0f),
-            new Vector3( 1.1f, -0.8f, 0f),
-            new Vector3( 4.0f, -1.4f, 0f),
-            new Vector3( 4.0f,  0.6f, 0f),
-            new Vector3( 5.0f,  3.3f, 0f)
+            new Vector3( -8.25f,  1.25f, 0f),
+            new Vector3( -8.25f,  6.00f, 0f),
+            new Vector3(-12.20f,  1.25f, 0f),
+            new Vector3( -8.25f, -1.50f, 0f),
+            new Vector3( -4.50f,  4.00f, 0f),
+            new Vector3( -4.50f,  1.00f, 0f),
+            new Vector3( -4.50f, -2.20f, 0f),
+            new Vector3( -1.75f, -1.00f, 0f),
+            new Vector3(  1.50f, -0.85f, 0f),
+            new Vector3(  1.50f, -3.35f, 0f),
+            new Vector3(  1.50f,  2.20f, 0f),
+            new Vector3(  5.75f, -0.85f, 0f),
+            new Vector3(  5.75f, -3.70f, 0f),
+            new Vector3(  6.00f,  3.65f, 0f),
+            new Vector3(  9.75f,  0.50f, 0f),
+            new Vector3(  9.75f, -3.70f, 0f),
+            new Vector3(  9.75f,  4.20f, 0f)
         };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -40,7 +47,7 @@ namespace TowerDefense.Core
 
             var raiz = new GameObject("TowerDefense_Jogo");
 
-            // 1. Mapa (Caminho + Slots de Construção)
+            // 1. Mapa (Caminho longo com loops + Slots de Construção)
             var mapaObj = new GameObject("Mapa");
             mapaObj.transform.SetParent(raiz.transform, false);
 
@@ -71,7 +78,7 @@ namespace TowerDefense.Core
             var construtor = sistemasObj.AddComponent<ConstrutorDeTorres>();
             construtor.Configurar(ondas);
 
-            // 3. HUD reativo da Central de Avisos
+            // 3. HUD reativo da Central de Avisos + Barra de Personagens
             var hudObj = new GameObject("HudCentralDeAvisos");
             hudObj.transform.SetParent(raiz.transform, false);
             var hud = hudObj.AddComponent<HudCentralDeAvisos>();
@@ -92,7 +99,7 @@ namespace TowerDefense.Core
             }
 
             cam.orthographic = true;
-            cam.orthographicSize = 5.6f;
+            cam.orthographicSize = 8.8f;
             cam.transform.position = new Vector3(0f, 0f, -10f);
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.09f, 0.11f, 0.15f, 1f);

@@ -5,18 +5,31 @@ using TowerDefense.Visual;
 namespace TowerDefense.Mapa
 {
     /// <summary>
-    /// Define os pontos do trajeto percorrido pelos inimigos e desenha a trilha visualmente.
+    /// Define um trajeto longo com voltas e cruzamentos (estilo Bloons TD 6)
+    /// e desenha a trilha visualmente com marcadores de Spawn e Base.
     /// </summary>
     public class Caminho : MonoBehaviour
     {
         [SerializeField] private List<Vector3> pontos = new List<Vector3>
         {
-            new Vector3(-7.5f,  2.5f, 0f),
-            new Vector3(-2.5f,  2.5f, 0f),
-            new Vector3(-2.5f, -2.5f, 0f),
-            new Vector3( 2.5f, -2.5f, 0f),
-            new Vector3( 2.5f,  2.0f, 0f),
-            new Vector3( 7.5f,  2.0f, 0f)
+            new Vector3(-13.5f,  4.5f, 0f),
+            new Vector3( -6.0f,  4.5f, 0f),
+            new Vector3( -6.0f,  0.0f, 0f),
+            new Vector3(-10.5f,  0.0f, 0f),
+            new Vector3(-10.5f,  2.5f, 0f),
+            new Vector3( -3.0f,  2.5f, 0f),
+            new Vector3( -3.0f, -4.5f, 0f),
+            new Vector3(  3.5f, -4.5f, 0f),
+            new Vector3(  3.5f,  0.5f, 0f),
+            new Vector3( -0.5f,  0.5f, 0f),
+            new Vector3( -0.5f, -2.2f, 0f),
+            new Vector3(  8.0f, -2.2f, 0f),
+            new Vector3(  8.0f,  4.8f, 0f),
+            new Vector3(  4.0f,  4.8f, 0f),
+            new Vector3(  4.0f,  2.5f, 0f),
+            new Vector3( 11.5f,  2.5f, 0f),
+            new Vector3( 11.5f, -4.5f, 0f),
+            new Vector3( 13.8f, -4.5f, 0f)
         };
 
         public IReadOnlyList<Vector3> Pontos => pontos;
@@ -49,7 +62,7 @@ namespace TowerDefense.Mapa
             if (shader != null)
                 linha.material = new Material(shader);
 
-            var corTrilha = new Color(0.24f, 0.26f, 0.32f, 1f);
+            var corTrilha = new Color(0.24f, 0.27f, 0.34f, 1f);
             linha.startColor = corTrilha;
             linha.endColor = corTrilha;
         }
@@ -59,8 +72,8 @@ namespace TowerDefense.Mapa
             if (pontos == null || pontos.Count < 2)
                 return;
 
-            CriarMarcador("PortalSpawn", pontos[0], new Color(0.68f, 0.28f, 0.85f, 1f), 0.95f);
-            CriarMarcador("BaseDefesa", pontos[pontos.Count - 1], new Color(0.20f, 0.78f, 0.55f, 1f), 1.1f);
+            CriarMarcador("PortalSpawn", pontos[0], new Color(0.68f, 0.28f, 0.85f, 1f), 1.05f);
+            CriarMarcador("BaseDefesa", pontos[pontos.Count - 1], new Color(0.20f, 0.78f, 0.55f, 1f), 1.2f);
         }
 
         private void CriarMarcador(string nome, Vector3 posicao, Color cor, float escala)

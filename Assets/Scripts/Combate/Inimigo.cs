@@ -6,7 +6,7 @@ using TowerDefense.Visual;
 namespace TowerDefense.Combate
 {
     /// <summary>
-    /// Inimigo único do jogo (representado por um círculo).
+    /// Inimigo (representado por um círculo), configurável via Prefab ([SerializeField]).
     /// Percorre o caminho e publica acontecimentos na CentralDeAvisos ao receber dano, morrer ou alcançar a base.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
@@ -14,13 +14,20 @@ namespace TowerDefense.Combate
     [RequireComponent(typeof(Rigidbody2D))]
     public class Inimigo : MonoBehaviour
     {
+        [Header("Identidade e Visual")]
+        [SerializeField] private string nomeInimigo = "Inimigo Básico";
+        [SerializeField] private Color corVisual = new Color(0.90f, 0.25f, 0.28f, 1f);
+        [SerializeField] private float tamanhoVisual = 0.68f;
+
         [Header("Atributos")]
         [SerializeField] private int vidaMaxima = 40;
-        [SerializeField] private float velocidade = 2.0f;
+        [SerializeField] private float velocidade = 2.4f;
         [SerializeField] private int recompensaOuro = 15;
         [SerializeField] private int danoNaBase = 1;
 
+        private int _vidaMaximaEfetiva;
         private int _vidaAtual;
+        private float _velocidadeEfetiva;
         private bool _encerrado;
         private bool _jogoAtivo = true;
         private IReadOnlyList<Vector3> _pontosCaminho;
@@ -30,14 +37,22 @@ namespace TowerDefense.Combate
         private SpriteRenderer _renderer;
         private Transform _barraVidaPreenchimento;
 
+        public string NomeInimigo => nomeInimigo;
+        public int VidaMaxima => vidaMaxima;
+        public float Velocidade => velocidade;
+        public int RecompensaOuro => recompensaOuro;
+        public int DanoNaBase => danoNaBase;
         public bool EstaVivo => !_encerrado && _vidaAtual > 0;
         public float ProgressoNoCaminho => _distanciaPercorrida;
 
         private void Awake()
         {
+            transform.localScale = new Vector3(tamanhoVisual, tamanhoVisual, 1f);
+
             _renderer = GetComponent<SpriteRenderer>();
-            _renderer.sprite = FabricaSprites.Circulo;
-            _renderer.color = new Color(0.90f, 0.25f, 0.28f, 1f);
+            if (_renderer.sprite == null)
+                _renderer.sprite = FabricaSprites.Circulo;
+            _renderer.color = corVisual;
             _renderer.sortingOrder = 10;
 
             var col = GetComponent<CircleCollider2D>();
@@ -49,7 +64,7 @@ namespace TowerDefense.Combate
             rb.gravityScale = 0f;
             rb.simulated = true;
 
-            CriarBarraDeVida();
+            CriarBarraDeVidaSeNecessario();
         }
 
         private void OnEnable()
@@ -62,14 +77,16 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
         }
 
-        public void Inicializar(IReadOnlyList<Vector3> pontosCaminho, int vida, float vel, int recompensa = 15, int danoBase = 1)
+        /// <summary>
+        /// Inicializa o inimigo no caminho usando os atributos definidos no Prefab,
+        /// com bônus opcionais para escalonamento de ondas.
+        /// </summary>
+        public void Inicializar(IReadOnlyList<Vector3> pontosCaminho, int bonusVida = 0, float bonusVelocidade = 0f)
         {
             _pontosCaminho = pontosCaminho;
-            vidaMaxima = Mathf.Max(1, vida);
-            _vidaAtual = vidaMaxima;
-            velocidade = vel;
-            recompensaOuro = recompensa;
-            danoNaBase = danoBase;
+            _vidaMaximaEfetiva = Mathf.Max(1, vidaMaxima + bonusVida);
+            _vidaAtual = _vidaMaximaEfetiva;
+            _velocidadeEfetiva = Mathf.Max(0.1f, velocidade + bonusVelocidade);
             _indicePontoAtual = 1;
             _distanciaPercorrida = 0f;
             _encerrado = false;
@@ -88,7 +105,7 @@ namespace TowerDefense.Combate
                 return;
 
             Vector3 destino = _pontosCaminho[_indicePontoAtual];
-            float passo = velocidade * Time.deltaTime;
+            float passo = _velocidadeEfetiva * Time.deltaTime;
             Vector3 novaPosicao = Vector3.MoveTowards(transform.position, destino, passo);
 
             _distanciaPercorrida += Vector3.Distance(transform.position, novaPosicao);
@@ -140,8 +157,15 @@ namespace TowerDefense.Combate
             _jogoAtivo = false;
         }
 
-        private void CriarBarraDeVida()
+        private void CriarBarraDeVidaSeNecessario()
         {
+            Transform existente = transform.Find("BarraVidaFundo/BarraVidaPreenchimento");
+            if (existente != null)
+            {
+                _barraVidaPreenchimento = existente;
+                return;
+            }
+
             var fundoObj = new GameObject("BarraVidaFundo");
             fundoObj.transform.SetParent(transform, false);
             fundoObj.transform.localPosition = new Vector3(0f, 0.65f, 0f);
@@ -165,10 +189,10 @@ namespace TowerDefense.Combate
 
         private void AtualizarBarraDeVida()
         {
-            if (_barraVidaPreenchimento == null || vidaMaxima <= 0)
+            if (_barraVidaPreenchimento == null || _vidaMaximaEfetiva <= 0)
                 return;
 
-            float fracao = Mathf.Clamp01((float)_vidaAtual / vidaMaxima);
+            float fracao = Mathf.Clamp01((float)_vidaAtual / _vidaMaximaEfetiva);
             _barraVidaPreenchimento.localScale = new Vector3(fracao, 1f, 1f);
             _barraVidaPreenchimento.localPosition = new Vector3((fracao - 1f) * 0.5f, 0f, 0f);
         }
