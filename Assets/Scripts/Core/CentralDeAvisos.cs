@@ -46,6 +46,7 @@ namespace TowerDefense.Core
         public delegate void PoderAtivadoHandler(Torre torre, string nomePoder);
         public delegate void OuroBonusHandler(Torre torre, int quantidade);
         public delegate void BaseCuradaHandler(int quantidade);
+        public delegate void PoderAtingiuHandler(Torre torre, Inimigo inimigo);
 
         // --- Eventos públicos ---
         public static event InimigoHandler OnInimigoSpawnado;
@@ -82,6 +83,7 @@ namespace TowerDefense.Core
         public static event PoderAtivadoHandler OnPoderAtivado;
         public static event OuroBonusHandler OnOuroBonus;
         public static event BaseCuradaHandler OnBaseCurada;
+        public static event PoderAtingiuHandler OnPoderAtingiu;
 
         // --- Métodos de publicação ---
 
@@ -280,6 +282,12 @@ namespace TowerDefense.Core
             PublicarLog($"[Poder] {torre.NomePersonagem} rendeu +{quantidade} ouro");
         }
 
+        /// <summary>Dano causado por um poder (sem log, para não poluir a HUD; usado pelos efeitos visuais).</summary>
+        public static void AvisarPoderAtingiu(Torre torre, Inimigo inimigo)
+        {
+            OnPoderAtingiu?.Invoke(torre, inimigo);
+        }
+
         public static void AvisarBaseCurada(int quantidade)
         {
             OnBaseCurada?.Invoke(quantidade);
@@ -331,6 +339,7 @@ namespace TowerDefense.Core
             OnPoderAtivado = null;
             OnOuroBonus = null;
             OnBaseCurada = null;
+            OnPoderAtingiu = null;
         }
     }
 }

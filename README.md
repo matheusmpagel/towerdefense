@@ -67,6 +67,8 @@ Cada personagem tem um poder único, numa classe própria em `Assets/Scripts/Com
 - `AoBaseAtingida`: a base levou dano (`OnInimigoChegouNaBase`)
 - `AoOndaIniciada`, `AoInimigoSpawnado`, `AoInimigoEntrouNoAlcance`, `AoQualquerDano`
 
+**Efeitos visuais:** `Assets/Scripts/Visual/EfeitosDePoder.cs` escuta `OnPoderAtivado` (o nome do poder sobe acima da torre e um anel na cor do elemento se expande) e `OnPoderAtingiu` (clarão no inimigo atingido pelo poder). Não depende de sprite: funciona com o quadrado colorido e com qualquer imagem que for colocada.
+
 Nenhum poder pergunta nada à torre. Quando um poder rende ouro ou cura a base, ele publica `OnOuroBonus` ou `OnBaseCurada`, e a economia e a base escutam. Quando ativa, publica `OnPoderAtivado` e o aviso aparece no log da HUD.
 
 | Personagem | Elemento | Poder |
@@ -149,6 +151,7 @@ Feito sem Unity e sem testar. Antes de juntar na `main`, alguém com Unity preci
 - **Três eventos novos na Central de Avisos:** `OnPoderAtivado` (vai para o log da HUD), `OnOuroBonus` (a economia escuta) e `OnBaseCurada` (a base escuta).
 - **`Torre`:** expõe `AlvosNoAlcance` e ganhou `AumentarDano`, usados pelos poderes.
 - **`Inimigo`:** ganhou `VidaAtual` e `AplicarLentidao` (fator 0 deixa parado), usados pelos poderes de lentidão e de parar o tempo.
+- **Efeitos visuais dos poderes** (`EfeitosDePoder`), criados pelo `InicializadorDoJogo` e ligados só por eventos.
 - **Gerador de prefabs:** cria um prefab e um projétil na cor do elemento para cada personagem, já com o poder. Se existir sprite, usa o sprite.
 - **Tela de personagens:** com mais de 9 personagens, os cards encolhem para 8 colunas.
 

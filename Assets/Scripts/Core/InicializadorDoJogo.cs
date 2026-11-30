@@ -3,6 +3,7 @@ using UnityEngine.SceneManagement;
 using TowerDefense.Mapa;
 using TowerDefense.Sistemas;
 using TowerDefense.UI;
+using TowerDefense.Visual;
 
 namespace TowerDefense.Core
 {
@@ -129,6 +130,9 @@ namespace TowerDefense.Core
 
             var construtor = sistemasObj.AddComponent<ConstrutorDeTorres>();
             construtor.Configurar(ondas);
+
+            // Efeitos dos poderes: só escutam OnPoderAtivado e OnPoderAtingiu
+            sistemasObj.AddComponent<EfeitosDePoder>();
 
             // 3. HUD reativo da Central de Avisos + Barra de Personagens
             var hudObj = new GameObject("HudCentralDeAvisos");

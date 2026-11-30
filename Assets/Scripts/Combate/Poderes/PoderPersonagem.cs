@@ -146,6 +146,7 @@ namespace TowerDefense.Combate.Poderes
             if (inimigo != null && inimigo.EstaVivo && dano > 0)
             {
                 _atingidos.Add(inimigo);
+                CentralDeAvisos.AvisarPoderAtingiu(torre, inimigo);
                 inimigo.ReceberDano(dano, torre.Elemento);
             }
         }
