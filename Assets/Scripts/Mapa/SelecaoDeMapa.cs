@@ -1,25 +1,40 @@
 using UnityEngine;
-using TowerDefense.Combate;
 
 namespace TowerDefense.Mapa
 {
     /// <summary>
-    /// Guarda o mapa escolhido na tela de seleção para a próxima partida.
+    /// Guarda a fase (1..5) e a dificuldade escolhidas na tela de seleção para a próxima partida.
     /// Continua valendo ao reiniciar com [R] ou "Jogar Novamente".
     /// </summary>
     public static class SelecaoDeMapa
     {
-        /// <summary>Elemento escolhido; null = sortear a cada partida.</summary>
-        public static Elemento? ElementoEscolhido { get; private set; }
+        public static int FaseEscolhida { get; private set; } = 1;
+        public static DificuldadeJogo DificuldadeEscolhida { get; private set; } = DificuldadeJogo.Normal;
+
+        public static DefinicaoFase DefinicaoAtual => ConfiguracaoDeFases.ObterFase(FaseEscolhida);
+        public static float MultiplicadorVidaDificuldade => DificuldadeEscolhida.ObterMultiplicadorVida();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetarSelecao()
         {
-            ElementoEscolhido = null;
+            FaseEscolhida = 1;
+            DificuldadeEscolhida = DificuldadeJogo.Normal;
         }
 
-        public static void Escolher(Elemento elemento) => ElementoEscolhido = elemento;
+        public static void EscolherFase(int numeroFase)
+        {
+            FaseEscolhida = Mathf.Clamp(numeroFase, 1, ConfiguracaoDeFases.TotalFases);
+        }
 
-        public static void EscolherAleatorio() => ElementoEscolhido = null;
+        public static void EscolherDificuldade(DificuldadeJogo dificuldade)
+        {
+            DificuldadeEscolhida = dificuldade;
+        }
+
+        public static DificuldadeJogo AlternarDificuldade()
+        {
+            DificuldadeEscolhida = DificuldadeEscolhida.Proxima();
+            return DificuldadeEscolhida;
+        }
     }
 }

@@ -47,6 +47,9 @@ namespace TowerDefense.Core
         public delegate void OuroBonusHandler(Torre torre, int quantidade);
         public delegate void BaseCuradaHandler(int quantidade);
         public delegate void PoderAtingiuHandler(Torre torre, Inimigo inimigo);
+        public delegate void BannerFaseHandler(string nomeFase, Color corTitulo);
+        public delegate void TransicaoFaseHandler(string nomeFase, Color corTitulo, Action aoNoPicoBranco, Action aoConcluir);
+        public delegate void TotalOndasAlteradoHandler(int ondaAtual, int novoTotalOndas);
 
         // --- Eventos públicos ---
         public static event InimigoHandler OnInimigoSpawnado;
@@ -85,6 +88,9 @@ namespace TowerDefense.Core
         public static event OuroBonusHandler OnOuroBonus;
         public static event BaseCuradaHandler OnBaseCurada;
         public static event PoderAtingiuHandler OnPoderAtingiu;
+        public static event BannerFaseHandler OnBannerFase;
+        public static event TransicaoFaseHandler OnTransicaoFaseSolicitada;
+        public static event TotalOndasAlteradoHandler OnTotalOndasAlterado;
 
         // --- Métodos de publicação ---
 
@@ -296,6 +302,30 @@ namespace TowerDefense.Core
             PublicarLog($"[Poder] Base curada em +{quantidade}");
         }
 
+        public static void AvisarBannerFase(string nomeFase, Color corTitulo)
+        {
+            OnBannerFase?.Invoke(nomeFase, corTitulo);
+        }
+
+        public static void AvisarTransicaoFase(string nomeFase, Color corTitulo, Action aoNoPicoBranco, Action aoConcluir)
+        {
+            PublicarLog($"[Transição] Entrando em {nomeFase}!");
+            if (OnTransicaoFaseSolicitada != null)
+            {
+                OnTransicaoFaseSolicitada.Invoke(nomeFase, corTitulo, aoNoPicoBranco, aoConcluir);
+            }
+            else
+            {
+                aoNoPicoBranco?.Invoke();
+                aoConcluir?.Invoke();
+            }
+        }
+
+        public static void AvisarTotalOndasAlterado(int ondaAtual, int novoTotalOndas)
+        {
+            OnTotalOndasAlterado?.Invoke(ondaAtual, novoTotalOndas);
+        }
+
         public static void PublicarLog(string mensagem)
         {
             OnAvisoLogado?.Invoke(mensagem);
@@ -343,6 +373,9 @@ namespace TowerDefense.Core
             OnOuroBonus = null;
             OnBaseCurada = null;
             OnPoderAtingiu = null;
+            OnBannerFase = null;
+            OnTransicaoFaseSolicitada = null;
+            OnTotalOndasAlterado = null;
         }
     }
 }

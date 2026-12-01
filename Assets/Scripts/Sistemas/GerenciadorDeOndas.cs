@@ -7,9 +7,9 @@ using TowerDefense.Mapa;
 namespace TowerDefense.Sistemas
 {
     /// <summary>
-    /// Controla a geração automática das ondas instanciando o Prefab de Inimigo configurado via [SerializeField].
-    /// O jogador inicia a partida uma única vez; entre ondas ocorre um countdown de 5 segundos.
-    /// Ao final da última onda, invoca um Boss aleatório (Invocador ou Mago).
+    /// Controla as 15 ondas sequenciais por fase (e a expansão secreta para 25 ondas na Fase 5),
+    /// incluindo transições dinâmicas de mapa na Onda 10 e após a Onda 15,
+    /// chances de modificador por etapa, Elites garantidos no final de cada onda (10+) e Bosses.
     /// Não possui Update(): conta inimigos restantes reagindo aos eventos da CentralDeAvisos.
     /// </summary>
     public class GerenciadorDeOndas : MonoBehaviour
@@ -21,13 +21,19 @@ namespace TowerDefense.Sistemas
         [SerializeField] private Inimigo prefabInimigo;
 
         [Header("Configuração das Ondas")]
-        [SerializeField] private int totalOndas = 5;
+        [SerializeField] private int totalOndas = 15;
         [SerializeField] private int inimigosBasePorOnda = 6;
-        [SerializeField] private int incrementoInimigosPorOnda = 4;
-        [SerializeField] private float intervaloSpawn = 0.75f;
-        [SerializeField] private int bonusVidaPorOnda = 15;
-        [SerializeField] private float bonusVelocidadePorOnda = 0.2f;
+        [SerializeField] private int incrementoInimigosPorOnda = 2;
+        [SerializeField] private float intervaloSpawn = 0.72f;
+        [SerializeField] private int bonusVidaPorOnda = 14;
+        [SerializeField] private float bonusVelocidadePorOnda = 0.09f;
         [SerializeField] private int tempoCountdownEntreOndas = 5;
+
+        private DefinicaoFase _faseAtual;
+        private ParteDaFase _parteAtiva;
+        private bool _emParte2;
+        private bool _emParteSecreta;
+        private bool _transicaoEmAndamento;
 
         private int _ondaAtual;
         private int _inimigosRestantesNaOnda;
@@ -42,18 +48,35 @@ namespace TowerDefense.Sistemas
         public int TotalOndas => totalOndas;
         public bool OndaEmAndamento => _ondaEmAndamento;
         public bool PartidaIniciada => _partidaIniciada;
+        public bool TransicaoEmAndamento => _transicaoEmAndamento;
+        public DefinicaoFase FaseAtual => _faseAtual;
+        public ParteDaFase ParteAtiva => _parteAtiva;
 
         public void Configurar(Caminho caminhoMapa, Inimigo inimigoPrefab = null)
         {
             caminho = caminhoMapa;
             if (inimigoPrefab != null)
                 prefabInimigo = inimigoPrefab;
+
+            InicializarDefinicaoDaFase();
         }
 
         private void Awake()
         {
             if (prefabInimigo == null)
                 prefabInimigo = Resources.Load<Inimigo>(CaminhoPrefabInimigoPadrao);
+
+            InicializarDefinicaoDaFase();
+        }
+
+        private void InicializarDefinicaoDaFase()
+        {
+            _faseAtual = SelecaoDeMapa.DefinicaoAtual;
+            _parteAtiva = _faseAtual != null ? _faseAtual.Parte1 : ConfiguracaoDeFases.ObterFase(1).Parte1;
+            totalOndas = _faseAtual != null ? _faseAtual.OndasBase : 15;
+            _emParte2 = false;
+            _emParteSecreta = false;
+            _transicaoEmAndamento = false;
         }
 
         private void OnEnable()
@@ -86,7 +109,7 @@ namespace TowerDefense.Sistemas
         /// </summary>
         public void IniciarProximaOnda()
         {
-            if (_jogoEncerrado || _partidaIniciada)
+            if (_jogoEncerrado || _partidaIniciada || _transicaoEmAndamento)
                 return;
 
             _partidaIniciada = true;
@@ -95,7 +118,7 @@ namespace TowerDefense.Sistemas
 
         private void IniciarProximaOndaInterna()
         {
-            if (_jogoEncerrado || _ondaEmAndamento || _ondaAtual >= totalOndas)
+            if (_jogoEncerrado || _ondaEmAndamento || _transicaoEmAndamento || _ondaAtual >= totalOndas)
                 return;
 
             if (caminho == null)
@@ -104,29 +127,70 @@ namespace TowerDefense.Sistemas
             if (caminho == null || caminho.Pontos == null || caminho.Pontos.Count < 2)
                 return;
 
+            int proximaOnda = _ondaAtual + 1;
+
+            // Transição de meio de fase (início da Onda 10 nas Fases 2, 3, 4 e 5)
+            if (!_emParte2 && _faseAtual != null && _faseAtual.Parte2 != null
+                && _faseAtual.OndaInicioParte2 > 0 && proximaOnda == _faseAtual.OndaInicioParte2)
+            {
+                _emParte2 = true;
+                _transicaoEmAndamento = true;
+                ParteDaFase parte2 = _faseAtual.Parte2;
+
+                CentralDeAvisos.AvisarTransicaoFase(
+                    parte2.NomeExibido,
+                    parte2.CorTitulo,
+                    aoNoPicoBranco: () =>
+                    {
+                        _parteAtiva = parte2;
+                        caminho?.AplicarParteDaFase(parte2);
+                    },
+                    aoConcluir: () =>
+                    {
+                        _transicaoEmAndamento = false;
+                        if (!_jogoEncerrado)
+                            ExecutarInicioDaOnda();
+                    });
+                return;
+            }
+
+            ExecutarInicioDaOnda();
+        }
+
+        private void ExecutarInicioDaOnda()
+        {
+            if (_jogoEncerrado || _ondaEmAndamento || _ondaAtual >= totalOndas)
+                return;
+
             _ondaAtual++;
-            bool ehUltimaOnda = _ondaAtual >= totalOndas;
+            bool ehOndaDeBoss = _ondaAtual >= totalOndas;
             int quantidadeNormais = inimigosBasePorOnda + (_ondaAtual - 1) * incrementoInimigosPorOnda;
-            _inimigosRestantesNaOnda = ehUltimaOnda ? quantidadeNormais + 1 : quantidadeNormais;
+            _inimigosRestantesNaOnda = ehOndaDeBoss ? quantidadeNormais + 1 : quantidadeNormais;
             _ondaEmAndamento = true;
 
             CentralDeAvisos.AvisarOndaIniciada(_ondaAtual, _inimigosRestantesNaOnda);
-            _rotinaSpawn = StartCoroutine(SpawnarOnda(quantidadeNormais, ehUltimaOnda));
+            _rotinaSpawn = StartCoroutine(SpawnarOnda(quantidadeNormais, ehOndaDeBoss));
         }
 
         private IEnumerator SpawnarOnda(int quantidadeNormais, bool spawnarBossNoFinal)
         {
             int bonusVida = (_ondaAtual - 1) * bonusVidaPorOnda;
-            float bonusVelocidade = (_ondaAtual - 1) * bonusVelocidadePorOnda;
-            float intervaloAtual = Mathf.Max(0.3f, intervaloSpawn - (_ondaAtual - 1) * 0.07f);
+            float bonusVelocidade = Mathf.Min(1.8f, (_ondaAtual - 1) * bonusVelocidadePorOnda);
+            float intervaloAtual = Mathf.Max(0.22f, intervaloSpawn - (_ondaAtual - 1) * 0.025f);
             var espera = new WaitForSeconds(intervaloAtual);
+
+            int elitesNoFinal = _parteAtiva != null
+                ? Mathf.Min(_parteAtiva.ElitesGarantidosNoFinal, quantidadeNormais)
+                : 0;
+            int indiceInicioElites = quantidadeNormais - elitesNoFinal;
 
             for (int i = 0; i < quantidadeNormais; i++)
             {
                 if (_jogoEncerrado)
                     yield break;
 
-                CriarInimigo(i + 1, bonusVida, bonusVelocidade);
+                bool forcarElite = elitesNoFinal > 0 && i >= indiceInicioElites;
+                CriarInimigo(i + 1, bonusVida, bonusVelocidade, forcarElite);
                 yield return espera;
             }
 
@@ -162,11 +226,25 @@ namespace TowerDefense.Sistemas
             IniciarProximaOndaInterna();
         }
 
-        private void CriarInimigo(int indice, int bonusVida, float bonusVelocidade)
+        private void CriarInimigo(int indice, int bonusVida, float bonusVelocidade, bool forcarElite)
         {
             Inimigo inimigo = InstanciarInimigoBase($"Inimigo_O{_ondaAtual}_{indice}", caminho.Pontos[0]);
             Elemento? elementoOnda = caminho != null ? caminho.ObterElementoInimigo(_ondaAtual) : null;
-            inimigo.Inicializar(caminho.Pontos, bonusVida, bonusVelocidade, sortearModificadores: true, elemento: elementoOnda);
+
+            float chanceMod1 = _parteAtiva != null ? _parteAtiva.ChanceModificador1 : 0f;
+            float chanceModElite = _parteAtiva != null ? _parteAtiva.ChanceModificadorElite : 0f;
+            float multVidaFase = _parteAtiva != null ? _parteAtiva.MultiplicadorVidaParte : 1f;
+
+            inimigo.Inicializar(
+                caminho.Pontos,
+                bonusVida,
+                bonusVelocidade,
+                sortearModificadores: chanceMod1 > 0f,
+                elemento: elementoOnda,
+                chanceModificador1: chanceMod1,
+                forcarElite: forcarElite,
+                chanceModificadorElite: chanceModElite,
+                multiplicadorVidaFase: multVidaFase);
         }
 
         private void CriarBoss(int bonusVida, float bonusVelocidade)
@@ -174,7 +252,9 @@ namespace TowerDefense.Sistemas
             TipoBoss tipoSorteado = Random.value < 0.5f ? TipoBoss.Invocador : TipoBoss.Mago;
             Inimigo boss = InstanciarInimigoBase($"Boss_{tipoSorteado.ObterNome()}", caminho.Pontos[0]);
             Elemento? elementoBoss = caminho != null ? caminho.ObterElementoBoss() : null;
-            boss.InicializarComoBoss(caminho.Pontos, tipoSorteado, bonusVida, bonusVelocidade, elementoBoss);
+            float multVidaFase = _parteAtiva != null ? _parteAtiva.MultiplicadorVidaParte : 1f;
+
+            boss.InicializarComoBoss(caminho.Pontos, tipoSorteado, bonusVida, bonusVelocidade, elementoBoss, multVidaFase);
         }
 
         private Inimigo InstanciarInimigoBase(string nomeFallback, Vector3 posicao)
@@ -229,7 +309,7 @@ namespace TowerDefense.Sistemas
                 return;
 
             _inimigosRestantesNaOnda += quantidade;
-            float bonusVelocidade = (_ondaAtual - 1) * bonusVelocidadePorOnda;
+            float bonusVelocidade = Mathf.Min(1.8f, (_ondaAtual - 1) * bonusVelocidadePorOnda);
             Vector3 origem = clonador != null ? clonador.transform.position : caminho.Pontos[0];
 
             Elemento? elementoClone = (clonador != null && clonador.TemElemento)
@@ -264,7 +344,9 @@ namespace TowerDefense.Sistemas
 
             _inimigosRestantesNaOnda += total;
             int bonusVida = (_ondaAtual - 1) * bonusVidaPorOnda;
-            float bonusVelocidade = (_ondaAtual - 1) * bonusVelocidadePorOnda;
+            float bonusVelocidade = Mathf.Min(1.8f, (_ondaAtual - 1) * bonusVelocidadePorOnda);
+            float chanceMod1 = _parteAtiva != null ? _parteAtiva.ChanceModificador1 : 0f;
+            float multVidaFase = _parteAtiva != null ? _parteAtiva.MultiplicadorVidaParte : 1f;
 
             // Variação 1: invocados à frente do Boss indo em direção à base
             int idxFrente = Mathf.Clamp(boss.IndicePontoAtual, 1, caminho.Pontos.Count - 1);
@@ -272,17 +354,17 @@ namespace TowerDefense.Sistemas
             dirFrente = dirFrente.sqrMagnitude > 0.0001f ? dirFrente.normalized : Vector3.right;
             Vector3 perpFrente = new Vector3(-dirFrente.y, dirFrente.x, 0f);
 
-            Elemento? elementoInvocados = caminho.ObterElementoInimigo(_ondaAtual);
-
             for (int i = 0; i < quantidadeFrente; i++)
             {
                 float avanco = 0.85f + i * 0.28f;
                 float lateral = (i - (quantidadeFrente - 1) * 0.5f) * 0.22f;
                 Vector3 posSpawn = boss.transform.position + dirFrente * avanco + perpFrente * lateral;
 
+                Elemento? elementoInvocado = caminho.ObterElementoInimigo(_ondaAtual);
                 Inimigo invocado = InstanciarInimigoBase($"InvocadoFrente_{i + 1}", posSpawn);
                 invocado.InicializarInvocadoPorBoss(caminho.Pontos, posSpawn, bonusVida, bonusVelocidade,
-                    idxFrente, boss.ProgressoNoCaminho + avanco, direcaoReversa: false, bossAlvo: null, elemento: elementoInvocados);
+                    idxFrente, boss.ProgressoNoCaminho + avanco, direcaoReversa: false, bossAlvo: null,
+                    elemento: elementoInvocado, chanceModificador1: chanceMod1, multiplicadorVidaFase: multVidaFase);
             }
 
             // Variação 2: invocados NA BASE fazendo o caminho contrário até o Boss (curam 5% se alcançá-lo)
@@ -298,9 +380,11 @@ namespace TowerDefense.Sistemas
                 float lateral = (i - (quantidadeBase - 1) * 0.5f) * 0.22f;
                 Vector3 posSpawn = posBase + dirReversa * avanco + perpReversa * lateral;
 
+                Elemento? elementoInvocado = caminho.ObterElementoInimigo(_ondaAtual);
                 Inimigo invocadoReverso = InstanciarInimigoBase($"InvocadoBase_{i + 1}", posSpawn);
                 invocadoReverso.InicializarInvocadoPorBoss(caminho.Pontos, posSpawn, bonusVida, bonusVelocidade,
-                    ultimoIdx - 1, 0f, direcaoReversa: true, bossAlvo: boss, elemento: elementoInvocados);
+                    ultimoIdx - 1, 0f, direcaoReversa: true, bossAlvo: boss,
+                    elemento: elementoInvocado, chanceModificador1: chanceMod1, multiplicadorVidaFase: multVidaFase);
             }
         }
 
@@ -316,7 +400,8 @@ namespace TowerDefense.Sistemas
 
             _inimigosRestantesNaOnda += 1;
             int bonusVida = (_ondaAtual - 1) * bonusVidaPorOnda;
-            float bonusVelocidade = (_ondaAtual - 1) * bonusVelocidadePorOnda;
+            float bonusVelocidade = Mathf.Min(1.8f, (_ondaAtual - 1) * bonusVelocidadePorOnda);
+            float multVidaFase = _parteAtiva != null ? _parteAtiva.MultiplicadorVidaParte : 1f;
 
             int idxFrente = Mathf.Clamp(boss.IndicePontoAtual, 1, caminho.Pontos.Count - 1);
             Vector3 dir = caminho.Pontos[idxFrente] - boss.transform.position;
@@ -326,7 +411,7 @@ namespace TowerDefense.Sistemas
             Elemento? elementoCriatura = boss.TemElemento ? boss.ElementoAtual : caminho.ObterElementoBoss();
             Inimigo criatura = InstanciarInimigoBase("CriaturaSupremaBoss", posSpawn);
             criatura.InicializarComoCriaturaForte(caminho.Pontos, posSpawn, bonusVida, bonusVelocidade,
-                idxFrente, boss.ProgressoNoCaminho + 0.75f, elementoCriatura);
+                idxFrente, boss.ProgressoNoCaminho + 0.75f, elementoCriatura, multVidaFase);
         }
 
         private void RegistrarSaidaDeInimigo()
@@ -343,6 +428,32 @@ namespace TowerDefense.Sistemas
 
                 if (_ondaAtual >= totalOndas && !_jogoEncerrado)
                 {
+                    // Fase 5: ao encerrar a Onda 15, ativa a fase secreta espacial e expande para 25 ondas (15/25)!
+                    if (_faseAtual != null && _faseAtual.TemParteSecretaPosOnda15 && !_emParteSecreta && _faseAtual.ParteSecreta != null)
+                    {
+                        _emParteSecreta = true;
+                        _transicaoEmAndamento = true;
+                        ParteDaFase secreta = _faseAtual.ParteSecreta;
+
+                        CentralDeAvisos.AvisarTransicaoFase(
+                            secreta.NomeExibido,
+                            secreta.CorTitulo,
+                            aoNoPicoBranco: () =>
+                            {
+                                _parteAtiva = secreta;
+                                caminho?.AplicarParteDaFase(secreta);
+                                totalOndas = _faseAtual.OndasComSecreto;
+                                CentralDeAvisos.AvisarTotalOndasAlterado(_ondaAtual, totalOndas);
+                            },
+                            aoConcluir: () =>
+                            {
+                                _transicaoEmAndamento = false;
+                                if (!_jogoEncerrado)
+                                    _rotinaCountdown = StartCoroutine(ContagemRegressivaProximaOnda());
+                            });
+                        return;
+                    }
+
                     CentralDeAvisos.AvisarJogoEncerrado(true);
                 }
                 else if (!_jogoEncerrado)
@@ -356,6 +467,7 @@ namespace TowerDefense.Sistemas
         {
             _jogoEncerrado = true;
             _ondaEmAndamento = false;
+            _transicaoEmAndamento = false;
             _chegadasNaBasePendentes = 0;
 
             if (_rotinaSpawn != null)

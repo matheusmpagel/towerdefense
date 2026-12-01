@@ -7,27 +7,16 @@ using TowerDefense.Visual;
 namespace TowerDefense.Mapa
 {
     /// <summary>
-    /// Define um trajeto longo com voltas e cruzamentos (estilo Bloons TD 6),
-    /// os elementos configurados para os inimigos e Boss deste mapa,
-    /// e desenha a trilha visualmente com marcadores de Spawn e Base.
+    /// Define o trajeto dos inimigos, gerencia o tema visual atual da fase (suportando trocas dinâmicas
+    /// nas transições de onda 10 e fase secreta) e fornece elementos dos inimigos e Boss conforme a parte ativa.
     /// </summary>
     public class Caminho : MonoBehaviour
     {
-        [Header("Elementos do Mapa (não aleatórios)")]
-        [SerializeField] private bool inimigosPossuemElemento = true;
-        [SerializeField] private Elemento elementoInimigosMapa = Elemento.Agua;
-        [SerializeField] private Elemento[] elementosPorOnda;
-        [SerializeField] private bool bossPossuiElemento = true;
-
-        [Tooltip("Sorteia um elemento por partida para os inimigos e o Boss; o cenário muda junto (vulcão, tundra...).")]
-        [SerializeField] private bool sortearElementoPorPartida = true;
-
         [Header("Visual")]
         [Tooltip("Desenha também a trilha antiga (linha cinza) por cima do chão pixel art.")]
         [SerializeField] private bool usarLinhaSimples = false;
-        [SerializeField] private Elemento elementoBossMapa = Elemento.Agua;
 
-        /// <summary>Trajeto padrão (usado também nas miniaturas da seleção de mapas).</summary>
+        /// <summary>Trajeto padrão (usado também nas miniaturas da seleção de fases).</summary>
         public static readonly Vector3[] PontosPadrao =
         {
             new Vector3(-13.5f,  4.5f, 0f),
@@ -52,53 +41,76 @@ namespace TowerDefense.Mapa
 
         [SerializeField] private List<Vector3> pontos = new List<Vector3>(PontosPadrao);
 
+        private DefinicaoFase _faseAtual;
+        private ParteDaFase _parteAtiva;
+        private SpriteRenderer _rendererChao;
+
         public IReadOnlyList<Vector3> Pontos => pontos;
+        public DefinicaoFase FaseAtual => _faseAtual;
+        public ParteDaFase ParteAtiva => _parteAtiva;
+        public TemaMapa TemaAtual => _parteAtiva != null ? _parteAtiva.TemaVisual : TemaMapa.CamposVerdes;
 
         /// <summary>
-        /// Retorna o elemento configurado para os inimigos da onda neste mapa (ou null se o mapa não usar elementos).
-        /// Se elementosPorOnda estiver preenchido no Inspector, usa o elemento da onda correspondente.
+        /// Sorteia o elemento de um inimigo de acordo com a distribuição ponderada da parte ativa da fase
+        /// (ou retorna null na Fase 1, onde inimigos não possuem elemento).
         /// </summary>
         public Elemento? ObterElementoInimigo(int numeroOnda)
         {
-            if (!inimigosPossuemElemento)
+            if (_parteAtiva == null)
                 return null;
 
-            if (elementosPorOnda != null && elementosPorOnda.Length > 0)
-            {
-                int idx = Mathf.Clamp(numeroOnda - 1, 0, elementosPorOnda.Length - 1);
-                return elementosPorOnda[idx];
-            }
-
-            return elementoInimigosMapa;
+            return _parteAtiva.SortearElementoInimigo();
         }
 
         /// <summary>
-        /// Retorna o elemento configurado para o Boss neste mapa (ou null se o Boss não tiver elemento).
+        /// Retorna o elemento do Boss conforme a parte ativa da fase (ou null na Fase 1).
         /// </summary>
         public Elemento? ObterElementoBoss()
         {
-            return bossPossuiElemento ? elementoBossMapa : (Elemento?)null;
+            if (_parteAtiva == null)
+                return null;
+
+            return _parteAtiva.ObterElementoBoss();
         }
-
-        private static readonly Elemento[] ElementosSorteaveis =
-        {
-            Elemento.Fogo, Elemento.Agua, Elemento.Gelo, Elemento.Raio,
-            Elemento.Luz, Elemento.Escuridao, Elemento.Terra, Elemento.Vento
-        };
-
-        public Elemento ElementoDoMapa => inimigosPossuemElemento ? elementoInimigosMapa : Elemento.Neutro;
 
         private void Awake()
         {
-            // Mapa escolhido na tela de seleção; se for "Aleatório", sorteia.
-            Elemento? escolhido = SelecaoDeMapa.ElementoEscolhido;
-            if (escolhido.HasValue)
-                AplicarElementoDoMapa(escolhido.Value);
-            else if (sortearElementoPorPartida)
-                AplicarElementoDoMapa(ElementosSorteaveis[Random.Range(0, ElementosSorteaveis.Length)]);
+            _faseAtual = SelecaoDeMapa.DefinicaoAtual;
+            _parteAtiva = _faseAtual != null ? _faseAtual.Parte1 : ConfiguracaoDeFases.ObterFase(1).Parte1;
 
             DesenharTrilha();
             CriarMarcadores();
+        }
+
+        private void Start()
+        {
+            string nomeParte = _parteAtiva != null ? _parteAtiva.NomeExibido : "Colinas Uivantes";
+            string dif = SelecaoDeMapa.DificuldadeEscolhida.ObterNome();
+            CentralDeAvisos.PublicarLog($"[Fase {_faseAtual.Numero}] {nomeParte} | Dificuldade: {dif}");
+
+            if (_parteAtiva != null)
+                CentralDeAvisos.AvisarBannerFase(_parteAtiva.NomeExibido, _parteAtiva.CorTitulo);
+        }
+
+        /// <summary>
+        /// Troca dinamicamente a parte ativa da fase e atualiza imediatamente o chão pixel art do mapa.
+        /// Chamado no pico da transição branca (Onda 10 ou Fase Secreta após Onda 15).
+        /// </summary>
+        public void AplicarParteDaFase(ParteDaFase novaParte)
+        {
+            if (novaParte == null)
+                return;
+
+            _parteAtiva = novaParte;
+            AtualizarChaoVisual();
+
+            var cam = Camera.main;
+            if (cam != null)
+            {
+                cam.backgroundColor = novaParte.TemaVisual == TemaMapa.Espaco
+                    ? Color.black
+                    : new Color(0.09f, 0.11f, 0.15f, 1f);
+            }
         }
 
         private void DesenharTrilha()
@@ -106,16 +118,21 @@ namespace TowerDefense.Mapa
             if (pontos == null || pontos.Count < 2)
                 return;
 
-            // Chão pixel art (grama + trilha de terra) gerado a partir dos pontos do caminho.
-            if (transform.Find("ChaoPixelArt") == null)
+            Transform existente = transform.Find("ChaoPixelArt");
+            if (existente == null)
             {
                 var chao = new GameObject("ChaoPixelArt");
                 chao.transform.SetParent(transform, false);
                 chao.transform.position = FabricaMapa.CentroDoChao;
-                var srChao = chao.AddComponent<SpriteRenderer>();
-                srChao.sprite = FabricaMapa.CriarChao(pontos, ElementoDoMapa);
-                srChao.sortingOrder = -10;
+                _rendererChao = chao.AddComponent<SpriteRenderer>();
+                _rendererChao.sortingOrder = -10;
             }
+            else
+            {
+                _rendererChao = existente.GetComponent<SpriteRenderer>();
+            }
+
+            AtualizarChaoVisual();
 
             if (!usarLinhaSimples)
                 return;
@@ -142,22 +159,10 @@ namespace TowerDefense.Mapa
             linha.endColor = corTrilha;
         }
 
-        private void AplicarElementoDoMapa(Elemento elemento)
+        private void AtualizarChaoVisual()
         {
-            bool temElemento = elemento != Elemento.Neutro;
-            elementoInimigosMapa = elemento;
-            elementoBossMapa = elemento;
-            elementosPorOnda = null;
-            inimigosPossuemElemento = temElemento;
-            bossPossuiElemento = temElemento;
-        }
-
-        private void Start()
-        {
-            // Start roda depois que a HUD já escuta a central, então o aviso aparece no log.
-            var tema = FabricaMapa.ObterTema(ElementoDoMapa);
-            string inimigos = inimigosPossuemElemento ? $"inimigos de {ElementoDoMapa.ObterNome()}" : "inimigos sem elemento";
-            CentralDeAvisos.PublicarLog($"[Mapa] {tema.Nome}: {inimigos}");
+            if (_rendererChao != null && pontos != null && pontos.Count >= 2)
+                _rendererChao.sprite = FabricaMapa.CriarChao(pontos, TemaAtual);
         }
 
         private void CriarMarcadores()

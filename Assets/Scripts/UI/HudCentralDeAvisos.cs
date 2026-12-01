@@ -6,6 +6,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TowerDefense.Combate;
 using TowerDefense.Core;
+using TowerDefense.Mapa;
 using TowerDefense.Sistemas;
 
 namespace TowerDefense.UI
@@ -42,6 +43,7 @@ namespace TowerDefense.UI
         private Text _textoCountdown;
         private GameObject _painelFimDeJogo;
         private Text _textoFimDeJogo;
+        private Button _botaoProximaFase;
         private PainelGuiaDoJogo _painelGuia;
         private bool _guiaAberto;
         private int _ouroAtual;
@@ -75,6 +77,7 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnVidaBaseAlterada += AoVidaBaseAlterada;
             CentralDeAvisos.OnOndaIniciada += AoOndaIniciada;
             CentralDeAvisos.OnOndaConcluida += AoOndaConcluida;
+            CentralDeAvisos.OnTotalOndasAlterado += AoTotalOndasAlterado;
             CentralDeAvisos.OnCountdownOnda += AoCountdownOnda;
             CentralDeAvisos.OnPersonagemSelecionado += AoPersonagemSelecionado;
             CentralDeAvisos.OnTorreConstruida += AoQuantidadeTorresAlterada;
@@ -92,6 +95,7 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnVidaBaseAlterada -= AoVidaBaseAlterada;
             CentralDeAvisos.OnOndaIniciada -= AoOndaIniciada;
             CentralDeAvisos.OnOndaConcluida -= AoOndaConcluida;
+            CentralDeAvisos.OnTotalOndasAlterado -= AoTotalOndasAlterado;
             CentralDeAvisos.OnCountdownOnda -= AoCountdownOnda;
             CentralDeAvisos.OnPersonagemSelecionado -= AoPersonagemSelecionado;
             CentralDeAvisos.OnTorreConstruida -= AoQuantidadeTorresAlterada;
@@ -146,6 +150,17 @@ namespace TowerDefense.UI
         private void AoOndaConcluida(int numeroOnda)
         {
             AtualizarRotuloOnda(numeroOnda, false);
+        }
+
+        private void AoTotalOndasAlterado(int ondaAtual, int novoTotalOndas)
+        {
+            if (_textoOnda != null)
+            {
+                _textoOnda.text = $"ONDA: {ondaAtual}/{novoTotalOndas}";
+                _textoOnda.color = new Color(1.0f, 0.42f, 0.42f, 1f);
+            }
+            if (_textoBotaoOnda != null)
+                _textoBotaoOnda.text = $"Onda {ondaAtual}/{novoTotalOndas} — Fase Secreta!";
         }
 
         private void AoCountdownOnda(int proximaOnda, int segundosRestantes)
@@ -213,11 +228,15 @@ namespace TowerDefense.UI
             if (_painelFimDeJogo != null)
                 _painelFimDeJogo.SetActive(true);
 
+            bool temProximaFase = vitoria && SelecaoDeMapa.FaseEscolhida < ConfiguracaoDeFases.TotalFases;
+            if (_botaoProximaFase != null)
+                _botaoProximaFase.gameObject.SetActive(temProximaFase);
+
             if (_textoFimDeJogo != null)
             {
                 _textoFimDeJogo.text = vitoria
-                    ? "VITÓRIA!\nVocê defendeu todas as ondas."
-                    : "DERROTA!\nA base foi destruída.";
+                    ? $"VITÓRIA — FASE {SelecaoDeMapa.FaseEscolhida}!\nVocê defendeu todas as ondas."
+                    : $"DERROTA — FASE {SelecaoDeMapa.FaseEscolhida}!\nA base foi destruída.";
                 _textoFimDeJogo.color = vitoria
                     ? new Color(0.30f, 0.90f, 0.55f, 1f)
                     : new Color(0.95f, 0.35f, 0.35f, 1f);
@@ -237,7 +256,7 @@ namespace TowerDefense.UI
 
         private void AtualizarRotuloOnda(int numeroOnda, bool emAndamento)
         {
-            int total = gerenciadorDeOndas != null ? gerenciadorDeOndas.TotalOndas : 5;
+            int total = gerenciadorDeOndas != null ? gerenciadorDeOndas.TotalOndas : 15;
             bool partidaIniciada = gerenciadorDeOndas != null && gerenciadorDeOndas.PartidaIniciada;
 
             if (_textoOnda != null)
@@ -372,10 +391,10 @@ namespace TowerDefense.UI
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
                 new Vector2(250f, 0f), new Vector2(240f, 0f));
 
-            _textoOnda = CriarTexto(barraTopo.transform, "TextoOnda", "ONDA: 0/5", 28, TextAnchor.MiddleLeft,
+            _textoOnda = CriarTexto(barraTopo.transform, "TextoOnda", "ONDA: 0/15", 28, TextAnchor.MiddleLeft,
                 new Color(0.75f, 0.86f, 1.0f, 1f),
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(495f, 0f), new Vector2(185f, 0f));
+                new Vector2(495f, 0f), new Vector2(220f, 0f));
 
             CriarTexto(barraTopo.transform, "TextoDica",
                 "Clique na torre para Range/Upgrade | [1-5] Personagem | [R] Reiniciar",
@@ -476,23 +495,50 @@ namespace TowerDefense.UI
             // Painel de Fim de Jogo (oculto inicialmente)
             _painelFimDeJogo = CriarPainel(canvasObj.transform, "PainelFimDeJogo",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(680f, 300f), new Color(0.06f, 0.08f, 0.12f, 0.94f));
+                Vector2.zero, new Vector2(820f, 330f), new Color(0.06f, 0.08f, 0.12f, 0.94f));
 
             _textoFimDeJogo = CriarTexto(_painelFimDeJogo.transform, "TextoFimDeJogo", "",
                 42, TextAnchor.MiddleCenter, Color.white,
-                new Vector2(0f, 0.38f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 0.40f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(-40f, -20f));
 
-            CriarBotao(_painelFimDeJogo.transform, "BotaoReiniciar", "Jogar Novamente [R]",
+            var botoesFimObj = new GameObject("BotoesFimDeJogo");
+            botoesFimObj.transform.SetParent(_painelFimDeJogo.transform, false);
+            var botoesFimRect = botoesFimObj.AddComponent<RectTransform>();
+            botoesFimRect.anchorMin = new Vector2(0f, 0f);
+            botoesFimRect.anchorMax = new Vector2(1f, 0f);
+            botoesFimRect.pivot = new Vector2(0.5f, 0f);
+            botoesFimRect.anchoredPosition = new Vector2(0f, 32f);
+            botoesFimRect.sizeDelta = new Vector2(-56f, 68f);
+
+            var botoesFimLayout = botoesFimObj.AddComponent<HorizontalLayoutGroup>();
+            botoesFimLayout.spacing = 16f;
+            botoesFimLayout.childAlignment = TextAnchor.MiddleCenter;
+            botoesFimLayout.childControlWidth = true;
+            botoesFimLayout.childControlHeight = true;
+            botoesFimLayout.childForceExpandWidth = true;
+            botoesFimLayout.childForceExpandHeight = true;
+
+            (_botaoProximaFase, _) = CriarBotao(botoesFimObj.transform, "BotaoProximaFase", "Próxima Fase >>",
+                new Color(0.16f, 0.58f, 0.88f, 1f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero,
+                () =>
+                {
+                    SelecaoDeMapa.EscolherFase(SelecaoDeMapa.FaseEscolhida + 1);
+                    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                });
+
+            CriarBotao(botoesFimObj.transform, "BotaoReiniciar", "Jogar Novamente [R]",
                 new Color(0.22f, 0.65f, 0.45f, 1f),
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(-110f, 36f), new Vector2(280f, 64f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero,
                 () => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex));
 
-            CriarBotao(_painelFimDeJogo.transform, "BotaoMenuFim", "Menu Inicial",
+            CriarBotao(botoesFimObj.transform, "BotaoMenuFim", "Menu Inicial",
                 new Color(0.24f, 0.34f, 0.48f, 1f),
-                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(150f, 36f), new Vector2(210f, 64f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero,
                 () => InicializadorDoJogo.VoltarParaTelaInicial());
 
             _painelFimDeJogo.SetActive(false);
@@ -500,6 +546,10 @@ namespace TowerDefense.UI
             // Painel Guia do Jogo ("?") exibido por cima do HUD
             _painelGuia = gameObject.AddComponent<PainelGuiaDoJogo>();
             _painelGuia.Construir(canvasObj.transform, _fonte, AoAlternarGuiaAberto);
+
+            // Overlay de transição de fase em tela cheia (acima da HUD e do Guia)
+            var transicao = gameObject.AddComponent<TransicaoDeFaseUI>();
+            transicao.Construir(_fonte);
         }
 
         private void PopularBarraPersonagens()

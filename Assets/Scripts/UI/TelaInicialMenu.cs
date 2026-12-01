@@ -32,6 +32,9 @@ namespace TowerDefense.UI
 
         private Text _textoAvisoMenu;
         private Text _textoContadorEquipados;
+        private Image _bordaBotaoDificuldade;
+        private Image _fundoBotaoDificuldade;
+        private Text _textoBotaoDificuldade;
         private Text _textoContadorTime;
         private Text _textoContadorFiltrados;
         private Transform _listaCardsContainer;
@@ -159,19 +162,35 @@ namespace TowerDefense.UI
 
             if (_textoAvisoMenu != null)
                 _textoAvisoMenu.text = "";
+            AtualizarBotaoDificuldade();
             _telaMenuPrincipal.SetActive(false);
             _telaMapas.SetActive(true);
         }
 
-        private void IniciarNoMapa(Elemento? elemento)
+        private void IniciarNaFase(int numeroFase)
         {
-            if (elemento.HasValue)
-                SelecaoDeMapa.Escolher(elemento.Value);
-            else
-                SelecaoDeMapa.EscolherAleatorio();
-
+            SelecaoDeMapa.EscolherFase(numeroFase);
             Destroy(gameObject);
             InicializadorDoJogo.IniciarPartida();
+        }
+
+        private void AoClicarAlternarDificuldade()
+        {
+            SelecaoDeMapa.AlternarDificuldade();
+            AtualizarBotaoDificuldade();
+        }
+
+        private void AtualizarBotaoDificuldade()
+        {
+            DificuldadeJogo dif = SelecaoDeMapa.DificuldadeEscolhida;
+            Color cor = dif.ObterCor();
+
+            if (_textoBotaoDificuldade != null)
+                _textoBotaoDificuldade.text = $"DIFICULDADE: {dif.ObterNome().ToUpperInvariant()} ({dif.ObterResumoVida()})";
+            if (_bordaBotaoDificuldade != null)
+                _bordaBotaoDificuldade.color = cor;
+            if (_fundoBotaoDificuldade != null)
+                _fundoBotaoDificuldade.color = new Color(cor.r * 0.32f, cor.g * 0.32f, cor.b * 0.32f, 1f);
         }
 
         private void VoltarDosMapas()
@@ -275,13 +294,7 @@ namespace TowerDefense.UI
             _telaMapas.SetActive(false);
         }
 
-        // --- Tela de seleção de mapas ---
-
-        private static readonly Elemento[] OrdemMapas =
-        {
-            Elemento.Fogo, Elemento.Agua, Elemento.Gelo, Elemento.Raio, Elemento.Luz,
-            Elemento.Escuridao, Elemento.Terra, Elemento.Vento, Elemento.Neutro
-        };
+        // --- Tela de seleção de fases (5 fases sequenciais + seletor de dificuldade) ---
 
         private void ConstruirTelaMapas(Transform pai)
         {
@@ -295,8 +308,8 @@ namespace TowerDefense.UI
 
             var moldura = CriarPainelComBorda(_telaMapas.transform, "MolduraMapas",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1380f, 820f),
-                new Color(0.28f, 0.72f, 1.0f, 0.9f), new Color(0.09f, 0.12f, 0.18f, 0.97f), 6f);
+                Vector2.zero, new Vector2(1780f, 820f),
+                new Color(0.28f, 0.72f, 1.0f, 0.9f), new Color(0.08f, 0.11f, 0.17f, 0.98f), 6f);
 
             var tituloObj = new GameObject("TituloMapasPixel");
             tituloObj.transform.SetParent(moldura.transform, false);
@@ -304,95 +317,138 @@ namespace TowerDefense.UI
             tituloRect.anchorMin = new Vector2(0f, 1f);
             tituloRect.anchorMax = new Vector2(0f, 1f);
             tituloRect.pivot = new Vector2(0f, 1f);
-            tituloRect.anchoredPosition = new Vector2(36f, -28f);
-            tituloRect.sizeDelta = new Vector2(620f, 76f);
+            tituloRect.anchoredPosition = new Vector2(34f, -24f);
+            tituloRect.sizeDelta = new Vector2(580f, 70f);
             var tituloImg = tituloObj.AddComponent<Image>();
             tituloImg.sprite = FabricaFontePixel.CriarSpriteTextoPixel(
-                "ESCOLHA O MAPA",
+                "ESCOLHA A FASE",
                 new Color(1.0f, 0.86f, 0.28f, 1f),
                 new Color(0.18f, 0.10f, 0.04f, 1f));
             tituloImg.preserveAspect = true;
 
             CriarTextoRetro(moldura.transform, "DicaMapas",
-                "O ELEMENTO DO MAPA E O ELEMENTO DOS INIMIGOS. LEVE PERSONAGENS COM VANTAGEM!", 18,
-                TextAnchor.MiddleLeft, new Color(0.72f, 0.80f, 0.92f, 1f),
+                "5 FASES SEQUENCIAIS • 15 ONDAS POR FASE • A DIFICULDADE ESCALA A VIDA DE TODOS OS INIMIGOS E CHEFES", 18,
+                TextAnchor.MiddleLeft, new Color(0.74f, 0.82f, 0.94f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(38f, -110f), new Vector2(-260f, 30f));
+                new Vector2(36f, -106f), new Vector2(-72f, 30f));
+
+            // Botão de Dificuldade (alterna entre Fácil 0,5x, Normal 1x e Difícil 2x)
+            var (btnDif, fundoDif, txtDif) = CriarBotaoRetroDetalhado(moldura.transform, "BotaoDificuldade",
+                "DIFICULDADE: NORMAL (1x VIDA)",
+                new Color(0.10f, 0.24f, 0.36f, 1f), new Color(0.28f, 0.70f, 1.00f, 1f),
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-224f, -28f), new Vector2(460f, 62f), 20,
+                AoClicarAlternarDificuldade);
+            _bordaBotaoDificuldade = btnDif.GetComponent<Image>();
+            _fundoBotaoDificuldade = fundoDif;
+            _textoBotaoDificuldade = txtDif;
+            AtualizarBotaoDificuldade();
 
             CriarBotaoRetro(moldura.transform, "BotaoVoltarMapas", "VOLTAR",
                 new Color(0.24f, 0.28f, 0.38f, 1f), new Color(0.52f, 0.60f, 0.74f, 1f),
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-34f, -34f), new Vector2(170f, 60f), 22,
+                new Vector2(-34f, -28f), new Vector2(170f, 62f), 22,
                 VoltarDosMapas);
 
-            var gridObj = new GameObject("GridMapas");
+            CriarPainel(moldura.transform, "DivisorMapas",
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -146f), new Vector2(-68f, 3f), new Color(0.26f, 0.36f, 0.52f, 0.9f));
+
+            // Grade com as 5 fases lado a lado
+            var gridObj = new GameObject("GridFases");
             gridObj.transform.SetParent(moldura.transform, false);
             var gridRect = gridObj.AddComponent<RectTransform>();
             gridRect.anchorMin = Vector2.zero;
             gridRect.anchorMax = Vector2.one;
-            gridRect.offsetMin = new Vector2(30f, 30f);
-            gridRect.offsetMax = new Vector2(-30f, -160f);
+            gridRect.offsetMin = new Vector2(34f, 32f);
+            gridRect.offsetMax = new Vector2(-34f, -168f);
 
-            var grid = gridObj.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(250f, 290f);
-            grid.spacing = new Vector2(16f, 24f);
-            grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 5;
-            grid.childAlignment = TextAnchor.UpperCenter;
+            var layout = gridObj.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 18f;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = true;
 
-            foreach (var elemento in OrdemMapas)
-                CriarCardMapa(gridObj.transform, elemento);
-            CriarCardMapa(gridObj.transform, null);
+            var fases = ConfiguracaoDeFases.ObterTodas();
+            for (int i = 0; i < fases.Length; i++)
+                CriarCardFase(gridObj.transform, fases[i]);
         }
 
-        private void CriarCardMapa(Transform pai, Elemento? elemento)
+        private void CriarCardFase(Transform pai, DefinicaoFase fase)
         {
-            bool aleatorio = !elemento.HasValue;
-            Color corBorda = aleatorio ? new Color(1.0f, 0.86f, 0.28f, 1f) : elemento.Value.ObterCor();
-            string nome = aleatorio ? "ALEATÓRIO" : FabricaMapa.ObterTema(elemento.Value).Nome.ToUpperInvariant();
-            string subtitulo = aleatorio ? "SORTEIA A CADA PARTIDA"
-                : elemento.Value == Elemento.Neutro ? "INIMIGOS SEM ELEMENTO"
-                : $"INIMIGOS DE {elemento.Value.ObterNome().ToUpperInvariant()}";
+            Color corBorda = fase.CorDestaqueCard;
+            int numeroFase = fase.Numero;
 
-            var (botao, _, textoBotao) = CriarBotaoRetroDetalhado(pai, $"CardMapa_{nome}", "",
-                new Color(0.12f, 0.15f, 0.22f, 1f), corBorda,
+            var (botao, _, textoBotao) = CriarBotaoRetroDetalhado(pai, $"CardFase_{numeroFase}", "",
+                new Color(0.11f, 0.14f, 0.21f, 1f), corBorda,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(250f, 290f), 18,
-                () => IniciarNoMapa(elemento));
+                Vector2.zero, new Vector2(322f, 590f), 18,
+                () => IniciarNaFase(numeroFase));
             if (textoBotao != null) textoBotao.text = "";
 
-            // Miniatura do cenário (gerada em baixa resolução para abrir rápido)
+            // Etiqueta superior "FASE 1..5"
+            var faixaTopo = CriarPainel(botao.transform, "FaixaNumeroFase",
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -6f), new Vector2(-12f, 44f),
+                new Color(corBorda.r * 0.25f, corBorda.g * 0.25f, corBorda.b * 0.25f, 0.95f));
+            faixaTopo.GetComponent<Image>().raycastTarget = false;
+
+            var numTxt = CriarTextoRetro(faixaTopo.transform, "NumeroFase", $"FASE {numeroFase}", 24,
+                TextAnchor.MiddleCenter, corBorda,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            numTxt.raycastTarget = false;
+
+            // Miniatura do cenário inicial da fase
             var miniObj = new GameObject("Miniatura");
             miniObj.transform.SetParent(botao.transform, false);
             var miniRect = miniObj.AddComponent<RectTransform>();
             miniRect.anchorMin = new Vector2(0.5f, 1f);
             miniRect.anchorMax = new Vector2(0.5f, 1f);
             miniRect.pivot = new Vector2(0.5f, 1f);
-            miniRect.anchoredPosition = new Vector2(0f, -12f);
-            miniRect.sizeDelta = new Vector2(226f, 134f);
+            miniRect.anchoredPosition = new Vector2(0f, -62f);
+            miniRect.sizeDelta = new Vector2(292f, 174f);
             var miniImg = miniObj.AddComponent<Image>();
             miniImg.raycastTarget = false;
-            if (aleatorio)
-            {
-                miniImg.color = new Color(0.07f, 0.09f, 0.14f, 1f);
-                CriarTextoRetro(miniObj.transform, "Interrogacao", "?", 96, TextAnchor.MiddleCenter,
-                    corBorda, Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
-            }
-            else
-            {
-                miniImg.sprite = FabricaMapa.CriarChao(Caminho.PontosPadrao, elemento.Value, 5);
-                miniImg.preserveAspect = true;
-            }
+            miniImg.sprite = FabricaMapa.CriarChao(Caminho.PontosPadrao, fase.Parte1.TemaVisual, 5);
+            miniImg.preserveAspect = true;
 
-            var nomeTxt = CriarTextoRetro(botao.transform, "NomeMapa", nome, 20, TextAnchor.MiddleCenter,
-                Color.white, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 70f), new Vector2(-16f, 60f));
+            // Nome da fase (Parte 1)
+            var nomeTxt = CriarTextoRetro(botao.transform, "NomeFase",
+                fase.Parte1.NomeExibido.ToUpperInvariant(), 23, TextAnchor.MiddleCenter,
+                Color.white,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -252f), new Vector2(-24f, 64f));
             nomeTxt.raycastTarget = false;
 
-            var subTxt = CriarTextoRetro(botao.transform, "ElementoMapa", subtitulo, 15, TextAnchor.MiddleCenter,
-                corBorda, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 20f), new Vector2(-16f, 44f));
-            subTxt.raycastTarget = false;
+            // Elementos da fase
+            var elemTxt = CriarTextoRetro(botao.transform, "ElementosFase",
+                fase.ResumoElementosCard, 17, TextAnchor.MiddleCenter,
+                corBorda,
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -330f), new Vector2(-24f, 52f));
+            elemTxt.raycastTarget = false;
+
+            // Detalhes de ondas / modificadores / elites
+            var detTxt = CriarTextoRetro(botao.transform, "DetalhesFase",
+                fase.ResumoDetalhesCard, 15, TextAnchor.MiddleCenter,
+                new Color(0.76f, 0.84f, 0.94f, 0.95f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -396f), new Vector2(-26f, 64f));
+            detTxt.raycastTarget = false;
+
+            // Faixa inferior "JOGAR"
+            var barraJogar = CriarPainel(botao.transform, "BarraJogarFase",
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 18f), new Vector2(-36f, 54f),
+                new Color(0.16f, 0.60f, 0.34f, 0.96f));
+            barraJogar.GetComponent<Image>().raycastTarget = false;
+
+            var jogarTxt = CriarTextoRetro(barraJogar.transform, "RotuloJogar",
+                $"JOGAR FASE {numeroFase}", 21, TextAnchor.MiddleCenter, Color.white,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            jogarTxt.raycastTarget = false;
         }
 
         private void ConstruirMenuPrincipal(Transform pai)

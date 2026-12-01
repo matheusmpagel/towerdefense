@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using TowerDefense.Core;
+using TowerDefense.Mapa;
 using TowerDefense.Visual;
 
 namespace TowerDefense.Combate
@@ -141,26 +142,25 @@ namespace TowerDefense.Combate
         }
 
         /// <summary>
-        /// Realiza duas rolagens independentes: cada rolagem tem 10% fixo de ativar e,
-        /// se ativada, escolhe uniformemente de 1 a 5 entre os modificadores.
+        /// Realiza a rolagem de modificadores:
+        /// - 1ª rolagem usa a chance da fase/parte atual (0% na Fase 1, até 100% na fase secreta).
+        /// - 2ª rolagem SEMPRE mantém 10% fixo (e só ocorre se a 1ª rolagem ativou um modificador).
         /// </summary>
-        public static void SortearModificadores(out ModificadorInimigo mod1, out ModificadorInimigo mod2)
+        public static void SortearModificadores(out ModificadorInimigo mod1, out ModificadorInimigo mod2,
+            float chancePrimeiraRolagem = ChanceModificadorPorRolagem)
         {
-            mod1 = RolarUnicoModificador();
-            mod2 = RolarUnicoModificador();
+            mod1 = ModificadorInimigo.Nenhum;
+            mod2 = ModificadorInimigo.Nenhum;
 
-            if (mod1 == ModificadorInimigo.Nenhum && mod2 != ModificadorInimigo.Nenhum)
+            if (chancePrimeiraRolagem <= 0f)
+                return;
+
+            if (Random.value < chancePrimeiraRolagem)
             {
-                mod1 = mod2;
-                mod2 = ModificadorInimigo.Nenhum;
+                mod1 = (ModificadorInimigo)Random.Range(1, 6);
+                if (Random.value < ConfiguracaoDeFases.ChanceSegundaRolagemModificador)
+                    mod2 = (ModificadorInimigo)Random.Range(1, 6);
             }
-        }
-
-        private static ModificadorInimigo RolarUnicoModificador()
-        {
-            if (Random.value < ChanceModificadorPorRolagem)
-                return (ModificadorInimigo)Random.Range(1, 6);
-            return ModificadorInimigo.Nenhum;
         }
 
         public int ContarModificador(ModificadorInimigo tipo)
@@ -176,10 +176,13 @@ namespace TowerDefense.Combate
 
         /// <summary>
         /// Inicializa o inimigo no caminho usando os atributos definidos no Prefab,
-        /// sorteando modificadores (2 rolagens de 10% -> 1..5) e aplicando bônus de onda.
+        /// aplicando chance de modificador da fase, opção de Elite garantido e multiplicador de vida (fase + dificuldade).
         /// </summary>
         public void Inicializar(IReadOnlyList<Vector3> pontosCaminho, int bonusVida = 0, float bonusVelocidade = 0f,
-            bool sortearModificadores = true, Elemento? elemento = null)
+            bool sortearModificadores = true, Elemento? elemento = null,
+            float chanceModificador1 = ChanceModificadorPorRolagem,
+            bool forcarElite = false, float chanceModificadorElite = 0f,
+            float multiplicadorVidaFase = 1f)
         {
             _tipoBoss = TipoBoss.Nenhum;
             _ehCriaturaForte = false;
@@ -188,7 +191,8 @@ namespace TowerDefense.Combate
             _recompensaOuroEfetiva = recompensaOuro;
             _danoNaBaseEfetivo = danoNaBase;
 
-            ConfigurarBaseComModificadores(pontosCaminho, bonusVida, bonusVelocidade, sortearModificadores);
+            ConfigurarBaseComModificadores(pontosCaminho, bonusVida, bonusVelocidade, sortearModificadores,
+                chanceModificador1, forcarElite, chanceModificadorElite, multiplicadorVidaFase);
             _indicePontoAtual = 1;
             _distanciaPercorrida = 0f;
 
@@ -206,6 +210,7 @@ namespace TowerDefense.Combate
         /// <summary>
         /// Inicializa um inimigo normal (sem modificadores) gerado por um Clonador,
         /// continuando do ponto exato em que o Clonador morreu.
+        /// (vidaFixa já deriva da vida efetiva do Clonador, herdando a dificuldade.)
         /// </summary>
         public void InicializarComoClone(IReadOnlyList<Vector3> pontosCaminho, Vector3 posicaoSpawn,
             int vidaFixa, float bonusVelocidade, int indicePontoInicial, float distanciaInicial,
@@ -242,13 +247,14 @@ namespace TowerDefense.Combate
         }
 
         /// <summary>
-        /// Inicializa um inimigo invocado pelo Boss Invocador (com rolagem normal de modificadores):
+        /// Inicializa um inimigo invocado pelo Boss Invocador:
         /// - direcaoReversa = false: sai à frente do Boss indo para a base;
         /// - direcaoReversa = true: nasce na base fazendo o caminho contrário até o Boss (cura 5% se alcançá-lo).
         /// </summary>
         public void InicializarInvocadoPorBoss(IReadOnlyList<Vector3> pontosCaminho, Vector3 posicaoSpawn,
             int bonusVida, float bonusVelocidade, int indicePontoInicial, float distanciaInicial,
-            bool direcaoReversa, Inimigo bossAlvo, Elemento? elemento = null)
+            bool direcaoReversa, Inimigo bossAlvo, Elemento? elemento = null,
+            float chanceModificador1 = ChanceModificadorPorRolagem, float multiplicadorVidaFase = 1f)
         {
             _tipoBoss = TipoBoss.Nenhum;
             _ehCriaturaForte = false;
@@ -257,7 +263,11 @@ namespace TowerDefense.Combate
             _recompensaOuroEfetiva = recompensaOuro;
             _danoNaBaseEfetivo = danoNaBase;
 
-            ConfigurarBaseComModificadores(pontosCaminho, bonusVida, bonusVelocidade, sortearModificadores: true);
+            ConfigurarBaseComModificadores(pontosCaminho, bonusVida, bonusVelocidade,
+                sortearModificadores: chanceModificador1 > 0f,
+                chanceModificador1: chanceModificador1,
+                forcarElite: false, chanceModificadorElite: 0f,
+                multiplicadorVidaFase: multiplicadorVidaFase);
 
             if (_pontosCaminho != null && _pontosCaminho.Count > 1)
             {
@@ -284,11 +294,11 @@ namespace TowerDefense.Combate
 
         /// <summary>
         /// Inicializa a criatura muito forte invocada pelo Boss Invocador caso o jogador falhe o QTE:
-        /// 10x a vida normal da onda, 40% menos velocidade (0.60x) e derrota imediata ao alcançar a base.
+        /// 10x a vida normal da onda (escalada pela fase e dificuldade), 40% menos velocidade (0.60x) e derrota imediata ao alcançar a base.
         /// </summary>
         public void InicializarComoCriaturaForte(IReadOnlyList<Vector3> pontosCaminho, Vector3 posicaoSpawn,
             int bonusVida, float bonusVelocidade, int indicePontoInicial, float distanciaInicial,
-            Elemento? elemento = null)
+            Elemento? elemento = null, float multiplicadorVidaFase = 1f)
         {
             _tipoBoss = TipoBoss.Nenhum;
             _ehCriaturaForte = true;
@@ -300,8 +310,9 @@ namespace TowerDefense.Combate
             _pontosCaminho = pontosCaminho;
             _comprimentoTotalCaminho = CalcularComprimentoCaminho(pontosCaminho);
 
-            int vidaBaseNormal = Mathf.Max(1, vidaMaxima + bonusVida);
-            _vidaMaximaEfetiva = vidaBaseNormal * 10;
+            float multTotal = Mathf.Max(0.1f, multiplicadorVidaFase) * SelecaoDeMapa.MultiplicadorVidaDificuldade;
+            int vidaBaseNormal = Mathf.Max(1, Mathf.RoundToInt((vidaMaxima + bonusVida) * multTotal));
+            _vidaMaximaEfetiva = Mathf.Max(1, vidaBaseNormal * 10);
             _vidaAtual = _vidaMaximaEfetiva;
             _velocidadeBaseEfetiva = Mathf.Max(0.1f, velocidade + bonusVelocidade) * 0.60f;
             _recompensaOuroEfetiva = 60;
@@ -339,11 +350,11 @@ namespace TowerDefense.Combate
         }
 
         /// <summary>
-        /// Inicializa este inimigo como o BOSS da última onda (bola preta grande, 20x vida, 30% velocidade
-        /// e derrota imediata ao alcançar a base).
+        /// Inicializa este inimigo como o BOSS da onda final (bola preta grande, 20x vida escalada
+        /// pela fase e dificuldade, 30% velocidade e derrota imediata ao alcançar a base).
         /// </summary>
         public void InicializarComoBoss(IReadOnlyList<Vector3> pontosCaminho, TipoBoss tipoBoss,
-            int bonusVida, float bonusVelocidade, Elemento? elemento = null)
+            int bonusVida, float bonusVelocidade, Elemento? elemento = null, float multiplicadorVidaFase = 1f)
         {
             _tipoBoss = tipoBoss;
             _ehCriaturaForte = false;
@@ -355,8 +366,9 @@ namespace TowerDefense.Combate
             _pontosCaminho = pontosCaminho;
             _comprimentoTotalCaminho = CalcularComprimentoCaminho(pontosCaminho);
 
-            int vidaBaseNormal = Mathf.Max(1, vidaMaxima + bonusVida);
-            _vidaMaximaEfetiva = vidaBaseNormal * 20;
+            float multTotal = Mathf.Max(0.1f, multiplicadorVidaFase) * SelecaoDeMapa.MultiplicadorVidaDificuldade;
+            int vidaBaseNormal = Mathf.Max(1, Mathf.RoundToInt((vidaMaxima + bonusVida) * multTotal));
+            _vidaMaximaEfetiva = Mathf.Max(1, vidaBaseNormal * 20);
             _vidaAtual = _vidaMaximaEfetiva;
             _velocidadeBaseEfetiva = Mathf.Max(0.1f, velocidade + bonusVelocidade) * 0.30f;
             _recompensaOuroEfetiva = 150;
@@ -397,14 +409,23 @@ namespace TowerDefense.Combate
             CriarEfeitoOndaVisual(transform.position, 1.35f, new Color(0.24f, 0.94f, 0.50f, 0.85f), 0.32f);
         }
 
-        private void ConfigurarBaseComModificadores(IReadOnlyList<Vector3> pontosCaminho, int bonusVida, float bonusVelocidade, bool sortearModificadores)
+        private void ConfigurarBaseComModificadores(IReadOnlyList<Vector3> pontosCaminho, int bonusVida, float bonusVelocidade,
+            bool sortearModificadores, float chanceModificador1 = ChanceModificadorPorRolagem,
+            bool forcarElite = false, float chanceModificadorElite = 0f, float multiplicadorVidaFase = 1f)
         {
             _pontosCaminho = pontosCaminho;
             _comprimentoTotalCaminho = CalcularComprimentoCaminho(pontosCaminho);
 
-            if (sortearModificadores)
+            if (forcarElite)
             {
-                SortearModificadores(out _modificador1, out _modificador2);
+                _modificador1 = ModificadorInimigo.Elite;
+                _modificador2 = (chanceModificadorElite > 0f && Random.value < chanceModificadorElite)
+                    ? (ModificadorInimigo)Random.Range(1, 6)
+                    : ModificadorInimigo.Nenhum;
+            }
+            else if (sortearModificadores && chanceModificador1 > 0f)
+            {
+                SortearModificadores(out _modificador1, out _modificador2, chanceModificador1);
             }
             else
             {
@@ -412,18 +433,19 @@ namespace TowerDefense.Combate
                 _modificador2 = ModificadorInimigo.Nenhum;
             }
 
-            int vidaBase = Mathf.Max(1, vidaMaxima + bonusVida);
+            float multTotal = Mathf.Max(0.1f, multiplicadorVidaFase) * SelecaoDeMapa.MultiplicadorVidaDificuldade;
+            int vidaBase = Mathf.Max(1, Mathf.RoundToInt((vidaMaxima + bonusVida) * multTotal));
             int stacksElite = ContarModificador(ModificadorInimigo.Elite);
             float multVelocidadeElite = 1f;
 
             if (stacksElite == 1)
             {
-                _vidaMaximaEfetiva = vidaBase * 2;
+                _vidaMaximaEfetiva = Mathf.Max(1, vidaBase * 2);
                 multVelocidadeElite = 0.70f; // ~30% mais lento
             }
             else if (stacksElite >= 2)
             {
-                _vidaMaximaEfetiva = vidaBase * 4;
+                _vidaMaximaEfetiva = Mathf.Max(1, vidaBase * 4);
                 multVelocidadeElite = 0.50f; // ~50% mais lento
             }
             else
