@@ -165,8 +165,8 @@ namespace TowerDefense.Sistemas
                 return;
 
             _ondaAtual++;
-            bool faseSecretaPendente = _faseAtual != null && _faseAtual.TemParteSecretaPosOnda15 && !_emParteSecreta;
-            bool ehOndaDeBoss = _ondaAtual >= totalOndas && !faseSecretaPendente;
+            // TEMPORÁRIO PARA TESTE: Boss surge na Onda 1 de cada fase (reverter depois)
+            bool ehOndaDeBoss = _ondaAtual == 1;
             int quantidadeNormais = inimigosBasePorOnda + (_ondaAtual - 1) * incrementoInimigosPorOnda;
             _inimigosRestantesNaOnda = ehOndaDeBoss ? quantidadeNormais + 1 : quantidadeNormais;
             _ondaEmAndamento = true;

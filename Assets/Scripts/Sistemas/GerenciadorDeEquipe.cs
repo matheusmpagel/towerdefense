@@ -20,11 +20,15 @@ namespace TowerDefense.Sistemas
         private const string ChaveEquipados = "TD_Meta_Equipados";
         private const string ChaveEscolhasIniciaisUsadas = "TD_Meta_EscolhasIniciaisUsadas";
         private const string ChaveBossesLiberados = "TD_Meta_BossesLiberados";
+        private const string ChaveSecretosLiberados = "TD_Meta_SecretosLiberados";
+        public const string SeriePersonagemSecreta = "PERSONAGEM SECRETA";
 
+        private static readonly List<Torre> _todosPrefabsCarregados = new List<Torre>();
         private static readonly List<Torre> _disponiveis = new List<Torre>();
         private static readonly HashSet<Torre> _desbloqueados = new HashSet<Torre>();
         private static readonly List<Torre> _equipados = new List<Torre>();
         private static readonly HashSet<TipoBoss> _bossesLiberados = new HashSet<TipoBoss>();
+        private static readonly HashSet<string> _secretosLiberados = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
         private static int _escolhasIniciaisUsadas;
         private static bool _inicializado;
 
@@ -69,10 +73,12 @@ namespace TowerDefense.Sistemas
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetarEstado()
         {
+            _todosPrefabsCarregados.Clear();
             _disponiveis.Clear();
             _desbloqueados.Clear();
             _equipados.Clear();
             _bossesLiberados.Clear();
+            _secretosLiberados.Clear();
             _escolhasIniciaisUsadas = 0;
             _inicializado = false;
         }
@@ -81,6 +87,7 @@ namespace TowerDefense.Sistemas
         {
             if (_inicializado)
             {
+                _todosPrefabsCarregados.RemoveAll(t => t == null);
                 _disponiveis.RemoveAll(t => t == null);
                 _desbloqueados.RemoveWhere(t => t == null);
                 _equipados.RemoveAll(t => t == null);
@@ -89,12 +96,15 @@ namespace TowerDefense.Sistemas
             }
 
             _inicializado = true;
+            _todosPrefabsCarregados.Clear();
             _disponiveis.Clear();
             _desbloqueados.Clear();
             _equipados.Clear();
             _bossesLiberados.Clear();
+            _secretosLiberados.Clear();
 
             GerenciadorDeEstrelas.GarantirInicializado();
+            CarregarSecretosLiberados();
 
             var porNome = new Dictionary<string, Torre>(System.StringComparer.Ordinal);
             Torre[] carregados = Resources.LoadAll<Torre>("Prefabs");
@@ -103,11 +113,15 @@ namespace TowerDefense.Sistemas
                 System.Array.Sort(carregados, (a, b) => string.CompareOrdinal(a.name, b.name));
                 for (int i = 0; i < carregados.Length; i++)
                 {
-                    if (carregados[i] != null && !_disponiveis.Contains(carregados[i]))
-                    {
-                        _disponiveis.Add(carregados[i]);
-                        porNome[carregados[i].name] = carregados[i];
-                    }
+                    Torre t = carregados[i];
+                    if (t == null || _todosPrefabsCarregados.Contains(t))
+                        continue;
+
+                    _todosPrefabsCarregados.Add(t);
+                    porNome[t.name] = t;
+
+                    if (!EhPersonagemSecreto(t) || _secretosLiberados.Contains(t.name))
+                        _disponiveis.Add(t);
                 }
             }
 
