@@ -15,12 +15,13 @@ namespace TowerDefense.Combate.Poderes
         protected override void AoDisparar(Inimigo alvo)
         {
             if (_ato > 1) Ferir(alvo, Dano(0.25f * (_ato - 1)));
-            if (_ato >= 4) Lentidao(alvo, 0.7f, 1f);
+            if (SegundoPoderDesbloqueado && _ato >= 4) Lentidao(alvo, 0.7f, 1f);
         }
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
-            int novo = Mathf.Min(4, 1 + abates / 10);
+            int atoMaximo = SegundoPoderDesbloqueado ? 4 : 3;
+            int novo = Mathf.Min(atoMaximo, 1 + abates / 10);
             if (novo == _ato) return;
             _ato = novo;
             CentralDeAvisos.AvisarPoderAtivado(torre, $"Tusk Act {_ato}");

@@ -20,10 +20,11 @@ namespace TowerDefense.Combate.Poderes
                 Ferir(alvo, Dano(1f));
             }
 
-            if (!alvo.EstaVivo || alvo.EhBoss || FracaoVida(alvo) > 0.3f) return;
+            if (!alvo.EstaVivo || alvo.EhBoss || alvo.EhCriaturaForte || FracaoVida(alvo) > 0.3f) return;
             Anunciar();
             Executar(alvo);
-            _turbinados = 3;
+            if (SegundoPoderDesbloqueado)
+                _turbinados = 3;
         }
     }
 }

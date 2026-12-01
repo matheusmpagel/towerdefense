@@ -12,7 +12,7 @@ namespace TowerDefense.Combate.Poderes
     {
         protected override void AoDisparar(Inimigo alvo)
         {
-            if (!CadaN(disparos, 5)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(disparos, 5)) return;
             Anunciar();
             foreach (var x in InimigosNoAlcance())
             {

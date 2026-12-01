@@ -22,7 +22,7 @@ namespace TowerDefense.Combate.Poderes
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
             _jaAtacados.Remove(inimigo);
-            if (!CadaN(abates, 3)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(abates, 3)) return;
             Anunciar();
             GanharOuro(recompensaOuro * 3);
             _marcarProximo = true;

@@ -5,6 +5,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 using TowerDefense.Combate;
+using TowerDefense.Combate.Poderes;
 using TowerDefense.Core;
 using TowerDefense.Mapa;
 using TowerDefense.Sistemas;
@@ -40,6 +41,9 @@ namespace TowerDefense.UI
         private Text _detalheDano;
         private Text _detalheAlcance;
         private Text _detalheCadencia;
+        private Text _detalheLimite;
+        private Text _detalheNomePoder;
+        private Text _detalheDescricaoPoder;
         private Button _botaoEquiparDesequipar;
         private Image _fundoBotaoEquipar;
         private Text _textoBotaoEquipar;
@@ -446,43 +450,80 @@ namespace TowerDefense.UI
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -120f), new Vector2(-60f, 4f), new Color(0.26f, 0.36f, 0.52f, 0.9f));
 
-            // Coluna Esquerda: Lista de Personagens
+            // Coluna Esquerda: Lista rolável (ScrollRect) de Personagens
             var painelLista = CriarPainel(moldura.transform, "PainelListaPersonagens",
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
                 new Vector2(36f, -52f), new Vector2(620f, -180f), new Color(0.07f, 0.09f, 0.14f, 0.95f));
 
-            CriarTextoRetro(painelLista.transform, "SubtituloLista", "ESCOLHA UM PERSONAGEM:", 20,
+            CriarTextoRetro(painelLista.transform, "SubtituloLista", "ESCOLHA UM PERSONAGEM (ROLE A LISTA):", 19,
                 TextAnchor.UpperLeft, new Color(0.72f, 0.80f, 0.92f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -16f), new Vector2(-32f, 32f));
+                new Vector2(0f, -14f), new Vector2(-32f, 30f));
+
+            // Viewport com RectMask2D
+            var viewportObj = new GameObject("ViewportPersonagens");
+            viewportObj.transform.SetParent(painelLista.transform, false);
+            var viewportRect = viewportObj.AddComponent<RectTransform>();
+            viewportRect.anchorMin = Vector2.zero;
+            viewportRect.anchorMax = Vector2.one;
+            viewportRect.offsetMin = new Vector2(14f, 14f);
+            viewportRect.offsetMax = new Vector2(-30f, -50f);
+            var viewportImg = viewportObj.AddComponent<Image>();
+            viewportImg.color = new Color(0f, 0f, 0f, 0f);
+            viewportObj.AddComponent<RectMask2D>();
 
             var gridObj = new GameObject("GridPersonagens");
-            gridObj.transform.SetParent(painelLista.transform, false);
+            gridObj.transform.SetParent(viewportObj.transform, false);
             var gridRect = gridObj.AddComponent<RectTransform>();
-            gridRect.anchorMin = Vector2.zero;
-            gridRect.anchorMax = Vector2.one;
-            gridRect.offsetMin = new Vector2(18f, 18f);
-            gridRect.offsetMax = new Vector2(-18f, -56f);
+            gridRect.anchorMin = new Vector2(0f, 1f);
+            gridRect.anchorMax = new Vector2(1f, 1f);
+            gridRect.pivot = new Vector2(0.5f, 1f);
+            gridRect.anchoredPosition = Vector2.zero;
+            gridRect.sizeDelta = Vector2.zero;
 
             var grid = gridObj.AddComponent<GridLayoutGroup>();
+            grid.cellSize = new Vector2(176f, 192f);
+            grid.spacing = new Vector2(12f, 12f);
+            grid.padding = new RectOffset(4, 4, 4, 10);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            // Com muitos personagens os cards encolhem para caber todos no painel (sem scroll).
-            int totalPersonagens = GerenciadorDeEquipe.Disponiveis.Count;
-            if (totalPersonagens <= 9)
-            {
-                grid.cellSize = new Vector2(182f, 200f);
-                grid.spacing = new Vector2(14f, 14f);
-                grid.constraintCount = 3;
-            }
-            else
-            {
-                grid.cellSize = new Vector2(66f, 66f);
-                grid.spacing = new Vector2(5f, 5f);
-                grid.constraintCount = 8;
-            }
+            grid.constraintCount = 3;
+
+            var fitter = gridObj.AddComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            // Barra de rolagem vertical
+            var sbTrack = CriarPainel(painelLista.transform, "ScrollbarLista",
+                new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
+                new Vector2(-8f, -18f), new Vector2(14f, -64f), new Color(0.14f, 0.18f, 0.26f, 0.9f));
+            var sbArea = new GameObject("SlidingArea");
+            sbArea.transform.SetParent(sbTrack.transform, false);
+            var sbAreaRect = sbArea.AddComponent<RectTransform>();
+            sbAreaRect.anchorMin = Vector2.zero;
+            sbAreaRect.anchorMax = Vector2.one;
+            sbAreaRect.offsetMin = new Vector2(2f, 2f);
+            sbAreaRect.offsetMax = new Vector2(-2f, -2f);
+            var sbHandleObj = CriarPainel(sbArea.transform, "Handle",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.36f, 0.72f, 1.0f, 0.92f));
+            var scrollbar = sbTrack.AddComponent<Scrollbar>();
+            scrollbar.direction = Scrollbar.Direction.BottomToTop;
+            scrollbar.handleRect = sbHandleObj.GetComponent<RectTransform>();
+            scrollbar.targetGraphic = sbHandleObj.GetComponent<Image>();
+
+            var scrollRect = painelLista.AddComponent<ScrollRect>();
+            scrollRect.content = gridRect;
+            scrollRect.viewport = viewportRect;
+            scrollRect.horizontal = false;
+            scrollRect.vertical = true;
+            scrollRect.movementType = ScrollRect.MovementType.Clamped;
+            scrollRect.scrollSensitivity = 45f;
+            scrollRect.verticalScrollbar = scrollbar;
+            scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+
             _listaCardsContainer = gridObj.transform;
 
-            // Coluna Direita: Informações detalhadas + Botão Equipar / Desequipar
+            // Coluna Direita: Ficha detalhada (Atributos, Limite, Poder) + Botão Equipar / Desequipar
             var painelDetalhes = CriarPainel(moldura.transform, "PainelDetalhesPersonagem",
                 new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
                 new Vector2(-36f, -52f), new Vector2(660f, -180f), new Color(0.07f, 0.09f, 0.14f, 0.95f));
@@ -490,7 +531,7 @@ namespace TowerDefense.UI
             // Quadro do sprite
             var molduraSprite = CriarPainelComBorda(painelDetalhes.transform, "MolduraSpriteDetalhe",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(28f, -28f), new Vector2(128f, 128f),
+                new Vector2(24f, -18f), new Vector2(114f, 114f),
                 new Color(0.32f, 0.64f, 0.92f, 0.9f), new Color(0.12f, 0.16f, 0.24f, 1f), 4f);
 
             var spriteObj = new GameObject("SpritePersonagem");
@@ -498,40 +539,60 @@ namespace TowerDefense.UI
             var spRect = spriteObj.AddComponent<RectTransform>();
             spRect.anchorMin = new Vector2(0.5f, 0.5f);
             spRect.anchorMax = new Vector2(0.5f, 0.5f);
-            spRect.sizeDelta = new Vector2(88f, 88f);
+            spRect.sizeDelta = new Vector2(82f, 82f);
             _detalheSprite = spriteObj.AddComponent<Image>();
             _detalheSprite.preserveAspect = true;
 
-            _detalheNome = CriarTextoRetro(painelDetalhes.transform, "NomeDetalhe", "PERSONAGEM", 32,
+            _detalheNome = CriarTextoRetro(painelDetalhes.transform, "NomeDetalhe", "PERSONAGEM", 28,
                 TextAnchor.MiddleLeft, Color.white,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(176f, -38f), new Vector2(-276f, 44f));
+                new Vector2(154f, -22f), new Vector2(-254f, 38f));
 
-            _detalheStatus = CriarTextoRetro(painelDetalhes.transform, "StatusDetalhe", "EQUIPADO", 22,
+            _detalheStatus = CriarTextoRetro(painelDetalhes.transform, "StatusDetalhe", "EQUIPADO", 20,
                 TextAnchor.MiddleLeft, new Color(0.32f, 0.92f, 0.52f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(176f, -88f), new Vector2(-276f, 34f));
+                new Vector2(154f, -66f), new Vector2(-254f, 30f));
 
             // Círculo colorido com o símbolo do respectivo elemento do personagem
             _badgeElementoDetalhe = PainelGuiaDoJogo.CriarBadgeElemento(
                 painelDetalhes.transform, "BadgeElementoDetalhe",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -44f), 64f, Elemento.Raio);
+                new Vector2(-24f, -26f), 62f, Elemento.Raio);
 
-            // Categorias de atributos do personagem
-            float y = -186f;
-            float passo = 54f;
+            // Categorias de atributos do personagem (inclui Limite por mapa)
+            float y = -146f;
+            float passo = 40f;
             _detalheCusto = CriarLinhaInfo(painelDetalhes.transform, "CUSTO", new Color(1.0f, 0.85f, 0.30f, 1f), y);
             _detalheDano = CriarLinhaInfo(painelDetalhes.transform, "DANO", new Color(1.0f, 0.48f, 0.38f, 1f), y - passo * 1);
             _detalheAlcance = CriarLinhaInfo(painelDetalhes.transform, "ALCANCE", new Color(0.45f, 0.84f, 1.0f, 1f), y - passo * 2);
             _detalheCadencia = CriarLinhaInfo(painelDetalhes.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.42f, 1f), y - passo * 3);
+            _detalheLimite = CriarLinhaInfo(painelDetalhes.transform, "LIMITE NO MAPA", new Color(0.84f, 0.66f, 1.0f, 1f), y - passo * 4);
+
+            // Caixa do Poder Passivo na ficha
+            var painelPoder = CriarPainel(painelDetalhes.transform, "PainelPoderDetalhe",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -352f), new Vector2(604f, 168f), new Color(0.10f, 0.14f, 0.22f, 0.96f));
+
+            CriarPainel(painelPoder.transform, "FaixaPoder",
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                Vector2.zero, new Vector2(0f, 4f), new Color(0.32f, 0.78f, 1.0f, 0.9f));
+
+            _detalheNomePoder = CriarTextoRetro(painelPoder.transform, "NomePoderDetalhe", "PODER", 19,
+                TextAnchor.MiddleLeft, new Color(1.0f, 0.86f, 0.34f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(16f, -10f), new Vector2(-32f, 28f));
+
+            _detalheDescricaoPoder = CriarTextoRetro(painelPoder.transform, "DescricaoPoderDetalhe", "-", 16,
+                TextAnchor.UpperLeft, new Color(0.86f, 0.91f, 0.98f, 0.96f),
+                new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(16f, -42f), new Vector2(-32f, -50f));
 
             // Botão EQUIPAR (verde) / DESEQUIPAR (vermelho)
             (_botaoEquiparDesequipar, _fundoBotaoEquipar, _textoBotaoEquipar) = CriarBotaoRetroDetalhado(
                 painelDetalhes.transform, "BotaoEquiparDesequipar", "EQUIPAR",
                 CorBotaoEquipar, new Color(0.85f, 0.95f, 0.88f, 0.85f),
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 34f), new Vector2(560f, 80f), 30,
+                new Vector2(0f, 22f), new Vector2(560f, 74f), 28,
                 AoClicarEquiparOuDesequipar);
         }
 
@@ -648,6 +709,9 @@ namespace TowerDefense.UI
                 _detalheNome.text = "NENHUM PERSONAGEM";
                 _detalheStatus.text = "Crie Prefabs em Resources/Prefabs";
                 _badgeElementoDetalhe.DefinirVisivel(false);
+                _detalheLimite.text = "-";
+                _detalheNomePoder.text = "PODER";
+                _detalheDescricaoPoder.text = "-";
                 _botaoEquiparDesequipar.interactable = false;
                 _fundoBotaoEquipar.color = CorBotaoDesabilitado;
                 return;
@@ -671,6 +735,23 @@ namespace TowerDefense.UI
             _detalheAlcance.text = $"{_personagemEmFoco.Alcance:0.0}";
             float tps = _personagemEmFoco.IntervaloDisparo > 0f ? 1f / _personagemEmFoco.IntervaloDisparo : 0f;
             _detalheCadencia.text = $"{_personagemEmFoco.IntervaloDisparo:0.00}s ({tps:0.0}/s)";
+            int limite = _personagemEmFoco.LimitePorMapa;
+            _detalheLimite.text = limite == 1 ? "MÁX. 1 NO MAPA" : $"MÁX. {limite} NO MAPA";
+
+            var poder = _personagemEmFoco.GetComponent<PoderPersonagem>();
+            if (poder != null)
+            {
+                string req = poder.TemSegundoPoder
+                    ? $"UPG {poder.NivelDesbloqueio} / UPG {poder.NivelSegundoPoder}"
+                    : $"UPG {poder.NivelDesbloqueio}";
+                _detalheNomePoder.text = $"PODER: {poder.NomePoder.ToUpperInvariant()} ({req})";
+                _detalheDescricaoPoder.text = string.IsNullOrEmpty(poder.Descricao) ? "Habilidade passiva ativa em combate." : poder.Descricao;
+            }
+            else
+            {
+                _detalheNomePoder.text = "PODER: NENHUM";
+                _detalheDescricaoPoder.text = "Personagem sem habilidade passiva adicional.";
+            }
 
             if (equipado)
             {
@@ -715,17 +796,17 @@ namespace TowerDefense.UI
         {
             var linha = CriarPainel(pai, $"Linha_{rotulo}",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, posY), new Vector2(604f, 44f), new Color(0.11f, 0.15f, 0.22f, 0.95f));
+                new Vector2(0f, posY), new Vector2(604f, 36f), new Color(0.11f, 0.15f, 0.22f, 0.95f));
 
-            CriarTextoRetro(linha.transform, "Rotulo", rotulo, 20, TextAnchor.MiddleLeft,
+            CriarTextoRetro(linha.transform, "Rotulo", rotulo, 18, TextAnchor.MiddleLeft,
                 new Color(0.76f, 0.84f, 0.92f, 1f),
                 new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(18f, 0f), Vector2.zero);
+                new Vector2(16f, 0f), Vector2.zero);
 
-            return CriarTextoRetro(linha.transform, "Valor", "-", 22, TextAnchor.MiddleRight,
+            return CriarTextoRetro(linha.transform, "Valor", "-", 20, TextAnchor.MiddleRight,
                 corValor,
                 new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
-                new Vector2(-18f, 0f), Vector2.zero);
+                new Vector2(-16f, 0f), Vector2.zero);
         }
 
         private GameObject CriarPainel(Transform pai, string nome, Vector2 anchorMin, Vector2 anchorMax,

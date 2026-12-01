@@ -29,7 +29,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoBaseAtingida(int dano)
         {
-            if (_avalonUsada) return;
+            if (!SegundoPoderDesbloqueado || _avalonUsada) return;
             _avalonUsada = true;
             CentralDeAvisos.AvisarPoderAtivado(torre, "Avalon");
             CurarBase(2);

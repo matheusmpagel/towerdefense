@@ -397,10 +397,10 @@ namespace TowerDefense.UI
                 "Intervalo em segundos entre ataques (e taxa de golpes por segundo). Quanto menor o intervalo, mais rápido ataca. " +
                 "Cada upgrade reduz o intervalo em -20%.");
 
-            CriarLinhaExplicacao(listaObj.transform, "UPGRADES (ATÉ 3x) E VENDA (50%)",
+            CriarLinhaExplicacao(listaObj.transform, "UPGRADES (ATÉ 3x), PODERES, LIMITE (1-3) E VENDA (50%)",
                 new Color(0.32f, 0.92f, 0.56f, 1f),
-                "Cada torre pode ser evoluída até 3 vezes custando 1x, 2x e 3x o preço base (aplicando todos os bônus de uma vez). " +
-                "Vender libera o slot e devolve 50% de todo o ouro investido.");
+                "Poderes são liberados nos upgrades (1 e 3 para personagens com 2 poderes; 2 ou 3 para poder único). " +
+                "Cada personagem tem limite de 1 a 3 cópias no mapa. Upgrades custam 1x, 2x e 3x; vender devolve 50% do investido.");
 
             return aba;
         }

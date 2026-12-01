@@ -15,6 +15,8 @@ namespace TowerDefense.Combate.Poderes
     {
         [SerializeField] protected string nomePoder = "Poder";
         [SerializeField, TextArea] protected string descricao = "";
+        [SerializeField, Range(1, 3)] protected int nivelDesbloqueio = 2;
+        [SerializeField, Range(0, 3)] protected int nivelSegundoPoder = 0;
 
         protected Torre torre;
         protected bool jogoAtivo = true;
@@ -26,6 +28,11 @@ namespace TowerDefense.Combate.Poderes
 
         public string NomePoder => nomePoder;
         public string Descricao => descricao;
+        public int NivelDesbloqueio => Mathf.Clamp(nivelDesbloqueio, 1, 3);
+        public int NivelSegundoPoder => Mathf.Clamp(nivelSegundoPoder, 0, 3);
+        public bool TemSegundoPoder => nivelSegundoPoder > 0;
+        public bool PoderPrincipalDesbloqueado => torre != null && torre.UpgradesFeitos >= NivelDesbloqueio;
+        public bool SegundoPoderDesbloqueado => TemSegundoPoder && torre != null && torre.UpgradesFeitos >= NivelSegundoPoder;
 
         protected virtual void Awake()
         {
@@ -35,6 +42,7 @@ namespace TowerDefense.Combate.Poderes
         protected virtual void OnEnable()
         {
             CentralDeAvisos.OnTorreDisparou += AoTorreDisparou;
+            CentralDeAvisos.OnTorreAtualizada += AoTorreAtualizada;
             CentralDeAvisos.OnInimigoMorreu += AoInimigoMorreu;
             CentralDeAvisos.OnInimigoChegouNaBase += AoInimigoChegouNaBase;
             CentralDeAvisos.OnInimigoRemovidoSemDano += AoInimigoRemovidoSemDano;
@@ -48,6 +56,7 @@ namespace TowerDefense.Combate.Poderes
         protected virtual void OnDisable()
         {
             CentralDeAvisos.OnTorreDisparou -= AoTorreDisparou;
+            CentralDeAvisos.OnTorreAtualizada -= AoTorreAtualizada;
             CentralDeAvisos.OnInimigoMorreu -= AoInimigoMorreu;
             CentralDeAvisos.OnInimigoChegouNaBase -= AoInimigoChegouNaBase;
             CentralDeAvisos.OnInimigoRemovidoSemDano -= AoInimigoRemovidoSemDano;
@@ -61,9 +70,26 @@ namespace TowerDefense.Combate.Poderes
 
         // --- Reações aos eventos da central ---
 
+        private void AoTorreAtualizada(Torre torreAtualizada, int custoUpgrade)
+        {
+            if (torreAtualizada != torre || !jogoAtivo)
+                return;
+
+            if (torre.UpgradesFeitos == NivelDesbloqueio)
+            {
+                CentralDeAvisos.PublicarLog(
+                    $"[Poder Liberado] {torre.NomePersonagem} desbloqueou {nomePoder} (Upgrade {torre.UpgradesFeitos}/{Torre.MaxUpgrades})!");
+            }
+            else if (TemSegundoPoder && torre.UpgradesFeitos == NivelSegundoPoder)
+            {
+                CentralDeAvisos.PublicarLog(
+                    $"[Poder Liberado] {torre.NomePersonagem} desbloqueou o 2º poder de {nomePoder} (Upgrade {torre.UpgradesFeitos}/{Torre.MaxUpgrades})!");
+            }
+        }
+
         private void AoTorreDisparou(Torre quemDisparou, Inimigo alvo)
         {
-            if (quemDisparou != torre || !jogoAtivo || alvo == null)
+            if (quemDisparou != torre || !jogoAtivo || alvo == null || !PoderPrincipalDesbloqueado)
                 return;
 
             _atingidos.Add(alvo);
@@ -73,7 +99,7 @@ namespace TowerDefense.Combate.Poderes
 
         private void AoInimigoMorreu(Inimigo inimigo, int recompensaOuro)
         {
-            if (!_atingidos.Remove(inimigo) || !jogoAtivo)
+            if (!_atingidos.Remove(inimigo) || !jogoAtivo || !PoderPrincipalDesbloqueado)
                 return;
 
             abates++;
@@ -83,7 +109,7 @@ namespace TowerDefense.Combate.Poderes
         private void AoInimigoChegouNaBase(Inimigo inimigo, int danoNaBase)
         {
             _atingidos.Remove(inimigo);
-            if (jogoAtivo)
+            if (jogoAtivo && PoderPrincipalDesbloqueado)
                 AoBaseAtingida(danoNaBase);
         }
 
@@ -94,25 +120,25 @@ namespace TowerDefense.Combate.Poderes
 
         private void AoEntrouNoAlcance(Torre dona, Inimigo inimigo)
         {
-            if (dona == torre && jogoAtivo && inimigo != null)
+            if (dona == torre && jogoAtivo && inimigo != null && PoderPrincipalDesbloqueado)
                 AoInimigoEntrouNoAlcance(inimigo);
         }
 
         private void AoSpawn(Inimigo inimigo)
         {
-            if (jogoAtivo && inimigo != null)
+            if (jogoAtivo && inimigo != null && PoderPrincipalDesbloqueado)
                 AoInimigoSpawnado(inimigo);
         }
 
         private void AoDano(Inimigo inimigo, int dano, int vidaRestante)
         {
-            if (jogoAtivo && inimigo != null)
+            if (jogoAtivo && inimigo != null && PoderPrincipalDesbloqueado)
                 AoQualquerDano(inimigo, dano, vidaRestante);
         }
 
         private void AoOnda(int numero, int total)
         {
-            if (jogoAtivo)
+            if (jogoAtivo && PoderPrincipalDesbloqueado)
                 AoOndaIniciada(numero, total);
         }
 
@@ -143,7 +169,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected void Ferir(Inimigo inimigo, int dano)
         {
-            if (inimigo != null && inimigo.EstaVivo && dano > 0)
+            if (inimigo != null && inimigo.EstaVivo && !inimigo.InvulneravelPorQte && dano > 0)
             {
                 _atingidos.Add(inimigo);
                 CentralDeAvisos.AvisarPoderAtingiu(torre, inimigo);
@@ -153,13 +179,13 @@ namespace TowerDefense.Combate.Poderes
 
         protected void Executar(Inimigo inimigo)
         {
-            if (inimigo != null && inimigo.EstaVivo)
+            if (inimigo != null && inimigo.EstaVivo && !inimigo.InvulneravelPorQte)
                 Ferir(inimigo, inimigo.VidaAtual * 10 + 1);
         }
 
         protected void Lentidao(Inimigo inimigo, float fator, float duracao)
         {
-            if (inimigo != null && inimigo.EstaVivo)
+            if (inimigo != null && inimigo.EstaVivo && !inimigo.InvulneravelPorQte)
                 inimigo.AplicarLentidao(fator, duracao);
         }
 
@@ -188,7 +214,7 @@ namespace TowerDefense.Combate.Poderes
             var alvos = torre.AlvosNoAlcance;
             for (int i = 0; i < alvos.Count; i++)
             {
-                if (alvos[i] != null && alvos[i].EstaVivo)
+                if (alvos[i] != null && alvos[i].EstaVivo && !alvos[i].InvulneravelPorQte)
                     lista.Add(alvos[i]);
             }
             return lista;

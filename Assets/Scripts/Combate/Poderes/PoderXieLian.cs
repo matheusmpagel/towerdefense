@@ -17,7 +17,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
-            if (!CadaN(abates, 12)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(abates, 12)) return;
             Anunciar();
             CurarBase(1);
         }

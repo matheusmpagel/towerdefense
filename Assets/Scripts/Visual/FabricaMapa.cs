@@ -70,6 +70,7 @@ namespace TowerDefense.Visual
         private static Sprite _portal;
         private static Sprite _base;
         private static Sprite _slot;
+        private static readonly Dictionary<string, Sprite> _cacheChao = new Dictionary<string, Sprite>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetarCache()
@@ -77,6 +78,7 @@ namespace TowerDefense.Visual
             _portal = null;
             _base = null;
             _slot = null;
+            _cacheChao.Clear();
         }
 
         /// <summary>Centro do sprite do chão, para posicionar o GameObject.</summary>
@@ -88,9 +90,13 @@ namespace TowerDefense.Visual
             return CriarChao(pontos, elemento, PixelsPorUnidade);
         }
 
-        /// <summary>Versão com resolução escolhida: valores baixos geram miniaturas rápidas para o menu.</summary>
+        /// <summary>Versão com resolução escolhida: valores baixos geram miniaturas rápidas para o menu (com cache).</summary>
         public static Sprite CriarChao(IReadOnlyList<Vector3> pontos, Elemento elemento, int pixelsPorUnidade)
         {
+            string chave = $"{(int)elemento}_{pixelsPorUnidade}_{CalcularHashPontos(pontos)}";
+            if (_cacheChao.TryGetValue(chave, out Sprite existente) && existente != null)
+                return existente;
+
             Tema tema = ObterTema(elemento);
             int largura = Mathf.RoundToInt((MaxX - MinX) * pixelsPorUnidade);
             int altura = Mathf.RoundToInt((MaxY - MinY) * pixelsPorUnidade);
@@ -133,7 +139,24 @@ namespace TowerDefense.Visual
             };
             tex.SetPixels(pixels);
             tex.Apply();
-            return Sprite.Create(tex, new Rect(0, 0, largura, altura), new Vector2(0.5f, 0.5f), pixelsPorUnidade);
+            Sprite criado = Sprite.Create(tex, new Rect(0, 0, largura, altura), new Vector2(0.5f, 0.5f), pixelsPorUnidade);
+            _cacheChao[chave] = criado;
+            return criado;
+        }
+
+        private static int CalcularHashPontos(IReadOnlyList<Vector3> pontos)
+        {
+            if (pontos == null) return 0;
+            unchecked
+            {
+                int h = 17;
+                for (int i = 0; i < pontos.Count; i++)
+                {
+                    h = h * 31 + Mathf.RoundToInt(pontos[i].x * 100f);
+                    h = h * 31 + Mathf.RoundToInt(pontos[i].y * 100f);
+                }
+                return h;
+            }
         }
 
         /// <summary>Portal roxo em espiral (spawn dos inimigos).</summary>

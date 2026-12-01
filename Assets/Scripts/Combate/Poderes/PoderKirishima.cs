@@ -19,7 +19,8 @@ namespace TowerDefense.Combate.Poderes
             _prontoEm = Time.time + 30f;
             _durezaAte = Time.time + 5f;
             Anunciar();
-            CurarBase(dano);
+            if (SegundoPoderDesbloqueado)
+                CurarBase(dano);
         }
 
         protected override void AoDisparar(Inimigo alvo)

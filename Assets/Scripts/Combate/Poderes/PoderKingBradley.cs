@@ -15,7 +15,7 @@ namespace TowerDefense.Combate.Poderes
             var fraco = MaisFraco(InimigosNoAlcance());
             if (fraco != null && fraco != alvo) Ferir(fraco, Dano(1f));
 
-            if (!CadaN(disparos, 6)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(disparos, 6)) return;
             Anunciar();
             for (int k = 0; k < 6; k++)
                 Ferir(alvo, Dano(0.3f));

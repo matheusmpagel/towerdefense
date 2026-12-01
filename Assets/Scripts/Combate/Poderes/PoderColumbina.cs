@@ -20,7 +20,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
-            if (CadaN(abates, 15)) CurarBase(1);
+            if (SegundoPoderDesbloqueado && CadaN(abates, 15)) CurarBase(1);
         }
     }
 }

@@ -11,7 +11,19 @@ namespace TowerDefense.Combate.Poderes
     public class PoderRanpo : PoderPersonagem
     {
         private readonly HashSet<Inimigo> _deduzidos = new HashSet<Inimigo>();
-        private bool _aplicandoBonus;
+        private static bool _aplicandoBonus;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetarEstadoEstatico()
+        {
+            _aplicandoBonus = false;
+        }
+
+        protected override void OnDisable()
+        {
+            base.OnDisable();
+            _deduzidos.Clear();
+        }
 
         protected override void AoOndaIniciada(int numero, int total)
         {
@@ -20,10 +32,11 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoDisparar(Inimigo alvo)
         {
+            if (!SegundoPoderDesbloqueado) return;
             if (_deduzidos.Add(alvo) && CadaN(_deduzidos.Count, 5)) Anunciar();
         }
 
-        // Escuta o dano de qualquer torre: se o inimigo foi deduzido, soma +50%.
+        // Escuta o dano de qualquer torre: se o inimigo foi deduzido, soma +50% (neutro e sem cascata entre múltiplos Ranpos).
         protected override void AoQualquerDano(Inimigo inimigo, int dano, int vidaRestante)
         {
             if (vidaRestante <= 0)
@@ -31,11 +44,18 @@ namespace TowerDefense.Combate.Poderes
                 _deduzidos.Remove(inimigo);
                 return;
             }
-            if (_aplicandoBonus || !_deduzidos.Contains(inimigo)) return;
+            if (!SegundoPoderDesbloqueado || _aplicandoBonus || dano <= 0 || !_deduzidos.Contains(inimigo)) return;
 
+            int bonus = Mathf.Max(1, Mathf.RoundToInt(dano * 0.5f));
             _aplicandoBonus = true;
-            Ferir(inimigo, Mathf.Max(1, dano / 2));
-            _aplicandoBonus = false;
+            try
+            {
+                inimigo.ReceberDano(bonus);
+            }
+            finally
+            {
+                _aplicandoBonus = false;
+            }
         }
     }
 }

@@ -60,7 +60,7 @@ namespace TowerDefense.Sistemas
             Torre[] carregados = Resources.LoadAll<Torre>("Prefabs");
             if (carregados != null && carregados.Length > 0)
             {
-                // Ordena para manter ordem consistente (TorreBasica primeiro)
+                // Ordena para manter ordem consistente (alfabética)
                 System.Array.Sort(carregados, (a, b) => string.CompareOrdinal(a.name, b.name));
                 for (int i = 0; i < carregados.Length; i++)
                 {

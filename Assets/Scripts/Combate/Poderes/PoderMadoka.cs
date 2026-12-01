@@ -25,13 +25,14 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoBaseAtingida(int dano)
         {
+            if (!SegundoPoderDesbloqueado) return;
             _golpesNaBase++;
             if (_usada || _golpesNaBase < 3) return;
             _usada = true;
             Anunciar();
             CurarBase(3);
             foreach (var x in InimigosNoAlcance())
-                if (!x.EhBoss) Executar(x);
+                if (!x.EhBoss && !x.EhCriaturaForte) Executar(x);
         }
     }
 }

@@ -19,7 +19,7 @@ namespace TowerDefense.Combate.Poderes
                 _bonus++;
                 torre.AumentarDano(1);
             }
-            if (!CadaN(abates, 5)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(abates, 5)) return;
             Anunciar();
             GanharOuro(5);
         }

@@ -12,7 +12,7 @@ namespace TowerDefense.Combate.Poderes
     {
         protected override void AoDisparar(Inimigo alvo)
         {
-            if (!CadaN(disparos, 10) || alvo.EhBoss) return;
+            if (!CadaN(disparos, 10) || alvo.EhBoss || alvo.EhCriaturaForte) return;
             Anunciar();
             StartCoroutine(AtaqueCardiaco(alvo));
         }

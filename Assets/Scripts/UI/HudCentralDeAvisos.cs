@@ -51,6 +51,7 @@ namespace TowerDefense.UI
             public Image Fundo;
             public Image Borda;
             public Text TextoCusto;
+            public Text TextoLimite;
             public Torre Prefab;
         }
 
@@ -76,6 +77,9 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnOndaConcluida += AoOndaConcluida;
             CentralDeAvisos.OnCountdownOnda += AoCountdownOnda;
             CentralDeAvisos.OnPersonagemSelecionado += AoPersonagemSelecionado;
+            CentralDeAvisos.OnTorreConstruida += AoQuantidadeTorresAlterada;
+            CentralDeAvisos.OnTorreVendida += AoQuantidadeTorresAlterada;
+            CentralDeAvisos.OnTorreDestruidaPorBoss += AoTorreDestruidaPorBoss;
             CentralDeAvisos.OnQteIniciado += AoQteIniciado;
             CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesIniciado;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
@@ -90,6 +94,9 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnOndaConcluida -= AoOndaConcluida;
             CentralDeAvisos.OnCountdownOnda -= AoCountdownOnda;
             CentralDeAvisos.OnPersonagemSelecionado -= AoPersonagemSelecionado;
+            CentralDeAvisos.OnTorreConstruida -= AoQuantidadeTorresAlterada;
+            CentralDeAvisos.OnTorreVendida -= AoQuantidadeTorresAlterada;
+            CentralDeAvisos.OnTorreDestruidaPorBoss -= AoTorreDestruidaPorBoss;
             CentralDeAvisos.OnQteIniciado -= AoQteIniciado;
             CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesIniciado;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
@@ -119,6 +126,7 @@ namespace TowerDefense.UI
                 _textoOuro.text = $"OURO: {ouroAtual}";
 
             AtualizarCoresCustoHotbar();
+            AtualizarContadoresLimiteHotbar();
         }
 
         private void AoVidaBaseAlterada(int vidaAtual, int vidaMaxima)
@@ -273,6 +281,16 @@ namespace TowerDefense.UI
                 CentralDeAvisos.AvisarVelocidadeJogoAlterada(Time.timeScale);
         }
 
+        private void AoQuantidadeTorresAlterada(Torre torre, int valor)
+        {
+            AtualizarContadoresLimiteHotbar();
+        }
+
+        private void AoTorreDestruidaPorBoss(Inimigo boss, Torre torre)
+        {
+            AtualizarContadoresLimiteHotbar(ignorar: torre);
+        }
+
         private void AtualizarCoresCustoHotbar()
         {
             for (int i = 0; i < _slotsHotbar.Count; i++)
@@ -283,6 +301,22 @@ namespace TowerDefense.UI
                 slot.TextoCusto.color = _ouroAtual >= slot.Prefab.CustoOuro
                     ? new Color(1.0f, 0.85f, 0.30f, 1f)
                     : new Color(0.95f, 0.36f, 0.36f, 1f);
+            }
+        }
+
+        private void AtualizarContadoresLimiteHotbar(Torre ignorar = null)
+        {
+            for (int i = 0; i < _slotsHotbar.Count; i++)
+            {
+                var slot = _slotsHotbar[i];
+                if (slot.Prefab == null || slot.TextoLimite == null) continue;
+
+                int colocadas = Torre.ContarAtivasDoPersonagem(slot.Prefab.NomePersonagem, ignorar);
+                int limite = slot.Prefab.LimitePorMapa;
+                slot.TextoLimite.text = $"{colocadas}/{limite}";
+                slot.TextoLimite.color = colocadas >= limite
+                    ? new Color(0.96f, 0.38f, 0.38f, 1f)
+                    : new Color(0.70f, 0.86f, 1.0f, 0.94f);
             }
         }
 
@@ -486,6 +520,7 @@ namespace TowerDefense.UI
             }
 
             AtualizarCoresCustoHotbar();
+            AtualizarContadoresLimiteHotbar();
         }
 
         private void CriarSlotHotbar(int indice, Torre prefab)
@@ -515,9 +550,17 @@ namespace TowerDefense.UI
             txtAtalho.fontStyle = FontStyle.Bold;
 
             Text textoCusto = null;
+            Text textoLimite = null;
 
             if (prefab != null)
             {
+                // Contador de limite (colocadas/máximo) abaixo do atalho
+                textoLimite = CriarTexto(fundoObj.transform, "LimiteSlot", $"0/{prefab.LimitePorMapa}", 15, TextAnchor.UpperLeft,
+                    new Color(0.70f, 0.86f, 1.0f, 0.94f),
+                    new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(6f, -30f), new Vector2(54f, 22f));
+                textoLimite.fontStyle = FontStyle.Bold;
+
                 // Ícone representando o personagem/torre (usa sprite real do Prefab)
                 var iconeObj = new GameObject("Icone");
                 iconeObj.transform.SetParent(fundoObj.transform, false);
@@ -569,6 +612,7 @@ namespace TowerDefense.UI
                 Borda = bordaImg,
                 Fundo = fundoImg,
                 TextoCusto = textoCusto,
+                TextoLimite = textoLimite,
                 Prefab = prefab
             });
         }

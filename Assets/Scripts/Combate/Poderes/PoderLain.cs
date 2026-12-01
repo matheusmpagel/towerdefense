@@ -20,7 +20,7 @@ namespace TowerDefense.Combate.Poderes
             _usado = true;
             Anunciar();
             foreach (var x in inimigos)
-                if (!x.EhBoss) Executar(x);
+                if (!x.EhBoss && !x.EhCriaturaForte) Executar(x);
         }
     }
 }

@@ -55,6 +55,7 @@ namespace TowerDefense.Core
         public static event DanoInimigoHandler OnInimigoRecebeuDano;
         public static event InimigoMorreuHandler OnInimigoMorreu;
         public static event InimigoNaBaseHandler OnInimigoChegouNaBase;
+        public static event Action OnPosInimigoChegouNaBase;
         public static event InimigoRemovidoSemDanoHandler OnInimigoRemovidoSemDano;
         public static event ExplosaoInimigoHandler OnExplosaoInimigo;
         public static event ClonesSolicitadosHandler OnClonesSolicitados;
@@ -129,6 +130,7 @@ namespace TowerDefense.Core
             }
 
             OnInimigoChegouNaBase?.Invoke(inimigo, danoNaBase);
+            OnPosInimigoChegouNaBase?.Invoke();
         }
 
         public static void AvisarExplosaoInimigo(Vector3 centro, float raio, float duracaoStun)
@@ -311,6 +313,7 @@ namespace TowerDefense.Core
             OnInimigoRecebeuDano = null;
             OnInimigoMorreu = null;
             OnInimigoChegouNaBase = null;
+            OnPosInimigoChegouNaBase = null;
             OnInimigoRemovidoSemDano = null;
             OnExplosaoInimigo = null;
             OnClonesSolicitados = null;

@@ -95,6 +95,7 @@ namespace TowerDefense.Combate
         public int DanoNaBase => _danoNaBaseEfetivo > 0 ? _danoNaBaseEfetivo : danoNaBase;
         public bool EstaVivo => !_encerrado && _vidaAtual > 0;
         public bool EhBoss => _tipoBoss != TipoBoss.Nenhum;
+        public bool InvulneravelPorQte => EhBoss && _carregandoAtaqueMortal;
         public bool EhCriaturaForte => _ehCriaturaForte;
         public bool DerrotaImediataNaBase => EhBoss || _ehCriaturaForte;
         public bool TemElemento => _temElemento;
@@ -787,7 +788,7 @@ namespace TowerDefense.Combate
 
         private void ReceberDanoInterno(int dano, bool temElementoAtaque, Elemento elementoAtaque)
         {
-            if (_encerrado || dano <= 0)
+            if (_encerrado || dano <= 0 || InvulneravelPorQte)
                 return;
 
             int danoFinal = dano;

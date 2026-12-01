@@ -17,7 +17,7 @@ namespace TowerDefense.Sistemas
     /// </summary>
     public class ConstrutorDeTorres : MonoBehaviour
     {
-        public const string CaminhoPrefabTorrePadrao = "Prefabs/TorreBasica";
+        public const string CaminhoPrefabTorrePadrao = "Prefabs/CloudStrife";
 
         [Header("Personagens (Prefabs de Torres)")]
         [SerializeField] private List<Torre> personagensDisponiveis = new List<Torre>();
@@ -102,7 +102,7 @@ namespace TowerDefense.Sistemas
                 else
                 {
                     // Fallback seguro caso os prefabs ainda não tenham sido gerados no Editor
-                    var templateObj = new GameObject("TorreBasica_Fallback");
+                    var templateObj = new GameObject("PersonagemPadrao_Fallback");
                     templateObj.SetActive(false);
                     _torreFallbackTemplate = templateObj.AddComponent<Torre>();
                     _usandoFallbackRuntime = true;
@@ -321,6 +321,14 @@ namespace TowerDefense.Sistemas
 
         private void TentarConstruirTorre(SlotConstrucao slot, Torre prefabPersonagem)
         {
+            int colocadas = Torre.ContarAtivasDoPersonagem(prefabPersonagem.NomePersonagem);
+            int limite = prefabPersonagem.LimitePorMapa;
+            if (colocadas >= limite)
+            {
+                CentralDeAvisos.PublicarLog($"[Limite] {prefabPersonagem.NomePersonagem} atingiu o limite no mapa ({colocadas}/{limite})!");
+                return;
+            }
+
             int custo = prefabPersonagem.CustoOuro;
             if (_ouroDisponivel < custo)
             {
@@ -346,8 +354,14 @@ namespace TowerDefense.Sistemas
             if (_slotDestacado == null)
                 return;
 
-            bool podeComprar = _personagemSelecionado != null && _ouroDisponivel >= _personagemSelecionado.CustoOuro;
-            _slotDestacado.DefinirDestaque(_personagemSelecionado != null, podeComprar);
+            bool podeConstruir = false;
+            if (_personagemSelecionado != null)
+            {
+                bool temOuro = _ouroDisponivel >= _personagemSelecionado.CustoOuro;
+                bool dentroDoLimite = Torre.ContarAtivasDoPersonagem(_personagemSelecionado.NomePersonagem) < _personagemSelecionado.LimitePorMapa;
+                podeConstruir = temOuro && dentroDoLimite;
+            }
+            _slotDestacado.DefinirDestaque(_personagemSelecionado != null, podeConstruir);
         }
 
         private void LimparDestaqueSlot()

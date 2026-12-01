@@ -19,15 +19,15 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoDisparar(Inimigo alvo)
         {
-            if (_manaEscondida)
+            if (CadaN(disparos, 3))
+                Ferir(alvo, Dano(alvo.EhBoss ? 3f : 1.5f));
+
+            if (SegundoPoderDesbloqueado && _manaEscondida)
             {
                 _manaEscondida = false;
                 Anunciar();
                 Ferir(alvo, Dano(4f));
             }
-
-            if (CadaN(disparos, 3))
-                Ferir(alvo, Dano(alvo.EhBoss ? 3f : 1.5f));
         }
     }
 }

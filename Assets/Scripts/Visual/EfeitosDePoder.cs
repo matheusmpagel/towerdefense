@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using TowerDefense.Combate;
 using TowerDefense.Core;
@@ -20,6 +21,9 @@ namespace TowerDefense.Visual
         [SerializeField] private float raioAnel = 2.4f;
         [SerializeField] private float duracaoClarao = 0.18f;
 
+        private readonly List<GameObject> _efeitosAtivos = new List<GameObject>();
+        private readonly List<Sprite> _spritesGerados = new List<Sprite>();
+
         private void OnEnable()
         {
             CentralDeAvisos.OnPoderAtivado += AoPoderAtivado;
@@ -30,6 +34,30 @@ namespace TowerDefense.Visual
         {
             CentralDeAvisos.OnPoderAtivado -= AoPoderAtivado;
             CentralDeAvisos.OnPoderAtingiu -= AoPoderAtingiu;
+            StopAllCoroutines();
+            LimparEfeitosAtivos();
+        }
+
+        private void LimparEfeitosAtivos()
+        {
+            for (int i = 0; i < _efeitosAtivos.Count; i++)
+            {
+                if (_efeitosAtivos[i] != null)
+                    Destroy(_efeitosAtivos[i]);
+            }
+            _efeitosAtivos.Clear();
+
+            for (int i = 0; i < _spritesGerados.Count; i++)
+            {
+                Sprite sp = _spritesGerados[i];
+                if (sp != null)
+                {
+                    if (sp.texture != null)
+                        Destroy(sp.texture);
+                    Destroy(sp);
+                }
+            }
+            _spritesGerados.Clear();
         }
 
         private void AoPoderAtivado(Torre torre, string nomePoder)
@@ -54,8 +82,12 @@ namespace TowerDefense.Visual
             obj.transform.position = posicao;
             obj.transform.localScale = Vector3.one * escalaTexto;
             var sr = obj.AddComponent<SpriteRenderer>();
-            sr.sprite = FabricaFontePixel.CriarSpriteTextoPixel(texto, cor, new Color(0f, 0f, 0f, 0.85f));
+            Sprite sp = FabricaFontePixel.CriarSpriteTextoPixel(texto, cor, new Color(0f, 0f, 0f, 0.85f));
+            sr.sprite = sp;
             sr.sortingOrder = 40;
+
+            _efeitosAtivos.Add(obj);
+            _spritesGerados.Add(sp);
 
             float t = 0f;
             while (t < duracaoTexto && obj != null)
@@ -70,11 +102,16 @@ namespace TowerDefense.Visual
                 yield return null;
             }
 
-            if (obj != null)
+            _efeitosAtivos.Remove(obj);
+            _spritesGerados.Remove(sp);
+            if (sp != null)
             {
-                Destroy(sr.sprite.texture);
-                Destroy(obj);
+                if (sp.texture != null)
+                    Destroy(sp.texture);
+                Destroy(sp);
             }
+            if (obj != null)
+                Destroy(obj);
         }
 
         private IEnumerator Anel(Vector3 centro, Color cor)
@@ -84,6 +121,7 @@ namespace TowerDefense.Visual
             var sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = FabricaSprites.AnelAlcance;
             sr.sortingOrder = 18;
+            _efeitosAtivos.Add(obj);
 
             const float duracao = 0.45f;
             float t = 0f;
@@ -97,6 +135,7 @@ namespace TowerDefense.Visual
                 yield return null;
             }
 
+            _efeitosAtivos.Remove(obj);
             if (obj != null) Destroy(obj);
         }
 
@@ -107,6 +146,7 @@ namespace TowerDefense.Visual
             var sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = FabricaSprites.Circulo;
             sr.sortingOrder = 20;
+            _efeitosAtivos.Add(obj);
 
             float t = 0f;
             while (t < duracaoClarao && obj != null)
@@ -119,6 +159,7 @@ namespace TowerDefense.Visual
                 yield return null;
             }
 
+            _efeitosAtivos.Remove(obj);
             if (obj != null) Destroy(obj);
         }
     }

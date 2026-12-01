@@ -1,3 +1,4 @@
+using UnityEngine;
 using TowerDefense.Combate;
 
 namespace TowerDefense.Mapa
@@ -10,6 +11,12 @@ namespace TowerDefense.Mapa
     {
         /// <summary>Elemento escolhido; null = sortear a cada partida.</summary>
         public static Elemento? ElementoEscolhido { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetarSelecao()
+        {
+            ElementoEscolhido = null;
+        }
 
         public static void Escolher(Elemento elemento) => ElementoEscolhido = elemento;
 

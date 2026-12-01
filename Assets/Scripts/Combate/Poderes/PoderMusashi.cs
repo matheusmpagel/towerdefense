@@ -17,7 +17,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoOndaIniciada(int numero, int total)
         {
-            if (numero <= 1) return;
+            if (!SegundoPoderDesbloqueado || numero <= 1) return;
             torre.AumentarDano(2);
             Anunciar();
         }

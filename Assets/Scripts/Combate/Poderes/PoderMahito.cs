@@ -12,10 +12,10 @@ namespace TowerDefense.Combate.Poderes
     {
         protected override void AoDisparar(Inimigo alvo)
         {
-            if (!CadaN(disparos, 20)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(disparos, 20)) return;
             Anunciar();
             foreach (var x in InimigosNoAlcance())
-                if (!x.EhBoss) Ferir(x, Mathf.Max(1, x.VidaMaximaEfetiva * 15 / 100));
+                if (!x.EhBoss && !x.EhCriaturaForte) Ferir(x, Mathf.Max(1, x.VidaMaximaEfetiva * 15 / 100));
         }
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)

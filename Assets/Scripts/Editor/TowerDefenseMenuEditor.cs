@@ -41,7 +41,7 @@ namespace TowerDefense.EditorTools
             }
 
             var construtor = raiz.GetComponentInChildren<ConstrutorDeTorres>();
-            var prefabTorre = AssetDatabase.LoadAssetAtPath<Torre>("Assets/Resources/Prefabs/TorreBasica.prefab");
+            var prefabTorre = AssetDatabase.LoadAssetAtPath<Torre>("Assets/Resources/Prefabs/CloudStrife.prefab");
             if (construtor != null && prefabTorre != null)
             {
                 var so = new SerializedObject(construtor);

@@ -31,6 +31,7 @@ namespace TowerDefense.Sistemas
 
         private int _ondaAtual;
         private int _inimigosRestantesNaOnda;
+        private int _chegadasNaBasePendentes;
         private bool _partidaIniciada;
         private bool _ondaEmAndamento;
         private bool _jogoEncerrado;
@@ -59,6 +60,7 @@ namespace TowerDefense.Sistemas
         {
             CentralDeAvisos.OnInimigoMorreu += AoInimigoFinalizado;
             CentralDeAvisos.OnInimigoChegouNaBase += AoInimigoChegouNaBase;
+            CentralDeAvisos.OnPosInimigoChegouNaBase += AoPosInimigoChegouNaBase;
             CentralDeAvisos.OnInimigoRemovidoSemDano += AoInimigoRemovidoSemDano;
             CentralDeAvisos.OnClonesSolicitados += AoClonesSolicitados;
             CentralDeAvisos.OnInvocacaoBoss += AoInvocacaoBoss;
@@ -70,6 +72,7 @@ namespace TowerDefense.Sistemas
         {
             CentralDeAvisos.OnInimigoMorreu -= AoInimigoFinalizado;
             CentralDeAvisos.OnInimigoChegouNaBase -= AoInimigoChegouNaBase;
+            CentralDeAvisos.OnPosInimigoChegouNaBase -= AoPosInimigoChegouNaBase;
             CentralDeAvisos.OnInimigoRemovidoSemDano -= AoInimigoRemovidoSemDano;
             CentralDeAvisos.OnClonesSolicitados -= AoClonesSolicitados;
             CentralDeAvisos.OnInvocacaoBoss -= AoInvocacaoBoss;
@@ -198,7 +201,16 @@ namespace TowerDefense.Sistemas
             if (inimigo != null && inimigo.DerrotaImediataNaBase)
                 return;
 
-            RegistrarSaidaDeInimigo();
+            _chegadasNaBasePendentes++;
+        }
+
+        private void AoPosInimigoChegouNaBase()
+        {
+            while (_chegadasNaBasePendentes > 0)
+            {
+                _chegadasNaBasePendentes--;
+                RegistrarSaidaDeInimigo();
+            }
         }
 
         private void AoInimigoRemovidoSemDano(Inimigo inimigo)
@@ -344,6 +356,7 @@ namespace TowerDefense.Sistemas
         {
             _jogoEncerrado = true;
             _ondaEmAndamento = false;
+            _chegadasNaBasePendentes = 0;
 
             if (_rotinaSpawn != null)
             {

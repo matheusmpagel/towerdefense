@@ -14,10 +14,10 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoDisparar(Inimigo alvo)
         {
-            if (alvo.EhBoss || FracaoVida(alvo) > 0.3f) return;
+            if (alvo.EhBoss || alvo.EhCriaturaForte || FracaoVida(alvo) > 0.3f) return;
             Executar(alvo);
             _purificados++;
-            if (!CadaN(_purificados, 5)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(_purificados, 5)) return;
             Anunciar();
             GanharOuro(10);
         }

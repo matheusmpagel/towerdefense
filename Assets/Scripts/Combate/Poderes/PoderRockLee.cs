@@ -15,7 +15,8 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
-            if (_portoes >= 8 || !CadaN(abates, 8)) return;
+            int maxPortoes = SegundoPoderDesbloqueado ? 8 : 7;
+            if (_portoes >= maxPortoes || !CadaN(abates, 8)) return;
             _portoes++;
             CentralDeAvisos.AvisarPoderAtivado(torre, $"Portão {_portoes} aberto");
             if (_portoes == 8)

@@ -15,7 +15,7 @@ namespace TowerDefense.Combate.Poderes
             var forte = MaisForte(InimigosNoAlcance());
             if (forte == null) return;
             if (forte != alvo) Ferir(forte, Dano(0.8f));
-            if (!CadaN(disparos, 8)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(disparos, 8)) return;
             Anunciar();
             Ferir(forte, Dano(2f));
         }

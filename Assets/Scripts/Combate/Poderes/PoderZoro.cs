@@ -21,7 +21,7 @@ namespace TowerDefense.Combate.Poderes
                 extras--;
             }
 
-            if (!CadaN(disparos, 15)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(disparos, 15)) return;
             CentralDeAvisos.AvisarPoderAtivado(torre, "Asura");
             foreach (var x in InimigosNoAlcance())
                 for (int k = 0; k < 3; k++)

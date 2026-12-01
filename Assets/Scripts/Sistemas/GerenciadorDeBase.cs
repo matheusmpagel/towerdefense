@@ -23,6 +23,7 @@ namespace TowerDefense.Sistemas
         private void OnEnable()
         {
             CentralDeAvisos.OnInimigoChegouNaBase += AoInimigoChegouNaBase;
+            CentralDeAvisos.OnPosInimigoChegouNaBase += AoPosInimigoChegouNaBase;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
             CentralDeAvisos.OnBaseCurada += AoBaseCurada;
         }
@@ -30,6 +31,7 @@ namespace TowerDefense.Sistemas
         private void OnDisable()
         {
             CentralDeAvisos.OnInimigoChegouNaBase -= AoInimigoChegouNaBase;
+            CentralDeAvisos.OnPosInimigoChegouNaBase -= AoPosInimigoChegouNaBase;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             CentralDeAvisos.OnBaseCurada -= AoBaseCurada;
         }
@@ -44,11 +46,25 @@ namespace TowerDefense.Sistemas
             if (_encerrado) return;
 
             if (inimigo != null && inimigo.DerrotaImediataNaBase)
+            {
                 _vidaAtual = 0;
-            else
-                _vidaAtual = Mathf.Max(0, _vidaAtual - danoNaBase);
+                CentralDeAvisos.AvisarVidaBaseAlterada(_vidaAtual, vidaMaxima);
+                _encerrado = true;
+                CentralDeAvisos.AvisarJogoEncerrado(false);
+                return;
+            }
 
+            _vidaAtual = Mathf.Max(0, _vidaAtual - danoNaBase);
             CentralDeAvisos.AvisarVidaBaseAlterada(_vidaAtual, vidaMaxima);
+        }
+
+        /// <summary>
+        /// Roda imediatamente após todos os ouvintes de OnInimigoChegouNaBase (permitindo que poderes reativos
+        /// como Kirishima/Artoria/Madoka devolvam vida antes de declarar derrota em golpes não-Boss).
+        /// </summary>
+        private void AoPosInimigoChegouNaBase()
+        {
+            if (_encerrado) return;
 
             if (_vidaAtual <= 0)
             {

@@ -19,6 +19,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
+            if (!SegundoPoderDesbloqueado) return;
             _anos += Mathf.Max(1, recompensaOuro);
             if (_anos < 60) return;
             _anos -= 60;

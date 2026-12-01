@@ -18,6 +18,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
+            if (!SegundoPoderDesbloqueado) return;
             if (abates <= 30) torre.AumentarDano(1);
             if (CadaN(abates, 10)) Anunciar();
         }

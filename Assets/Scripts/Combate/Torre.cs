@@ -35,6 +35,7 @@ namespace TowerDefense.Combate
         [SerializeField] private string nomePersonagem = "Guardião";
         [SerializeField] private Elemento elemento = Elemento.Terra;
         [SerializeField] private int custoOuro = 50;
+        [SerializeField, Range(1, 3)] private int limitePorMapa = 3;
         [SerializeField] private Color corBase = new Color(0.22f, 0.56f, 0.94f, 1f);
         [SerializeField] private Color corAtirando = new Color(0.35f, 0.78f, 1.0f, 1f);
 
@@ -61,11 +62,27 @@ namespace TowerDefense.Combate
         private bool _estaAtordoada;
         private float _atordoadaAte;
         private Coroutine _rotinaAtordoamento;
+        private Inimigo _bossEmQte;
 
         public string NomePersonagem => nomePersonagem;
         public Elemento Elemento => elemento;
         public int CustoOuro => custoOuro;
+        public int LimitePorMapa => Mathf.Clamp(limitePorMapa, 1, 3);
         public Color CorBase => corBase;
+
+        public static int ContarAtivasDoPersonagem(string nome, Torre ignorar = null)
+        {
+            if (string.IsNullOrEmpty(nome))
+                return 0;
+
+            int total = 0;
+            for (int i = 0; i < _torresAtivas.Count; i++)
+            {
+                if (_torresAtivas[i] != null && _torresAtivas[i] != ignorar && _torresAtivas[i].NomePersonagem == nome)
+                    total++;
+            }
+            return total;
+        }
         public bool EstaAtordoada => _estaAtordoada;
         public Sprite SpriteVisual
         {
@@ -126,6 +143,9 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnRaioAtordoarTorre += AoRaioAtordoarTorre;
             CentralDeAvisos.OnTorreDestruidaPorBoss += AoTorreDestruidaPorBoss;
             CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
+            CentralDeAvisos.OnQteIniciado += AoQteIniciado;
+            CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteConcluido += AoQteConcluido;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
 
@@ -142,7 +162,11 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnRaioAtordoarTorre -= AoRaioAtordoarTorre;
             CentralDeAvisos.OnTorreDestruidaPorBoss -= AoTorreDestruidaPorBoss;
             CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
+            CentralDeAvisos.OnQteIniciado -= AoQteIniciado;
+            CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteConcluido -= AoQteConcluido;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
+            _bossEmQte = null;
             PararAtordoamentoSeNecessario();
             PararCicloSeNecessario();
         }
@@ -190,6 +214,7 @@ namespace TowerDefense.Combate
                 _slotOcupado = null;
             }
 
+            _torresAtivas.Remove(this);
             PararCicloSeNecessario();
             CentralDeAvisos.AvisarTorreVendida(this, reembolso);
             CentralDeAvisos.AvisarTorreSelecionada(null);
@@ -309,6 +334,7 @@ namespace TowerDefense.Combate
                 _slotOcupado = null;
             }
 
+            _torresAtivas.Remove(this);
             PararAtordoamentoSeNecessario();
             PararCicloSeNecessario();
 
@@ -318,9 +344,36 @@ namespace TowerDefense.Combate
             Destroy(gameObject);
         }
 
+        private void AoQteIniciado(Inimigo boss, char[] letras, float duracao)
+        {
+            _bossEmQte = boss;
+        }
+
+        private void AoQteOrbesIniciado(Inimigo boss, int quantidadeOrbes, float duracao)
+        {
+            _bossEmQte = boss;
+        }
+
+        private void AoQteConcluido(Inimigo boss, bool sucesso)
+        {
+            if (_bossEmQte == boss)
+                _bossEmQte = null;
+
+            if (_jogoAtivo && !_estaAtordoada && _alvosNoAlcance.Count > 0 && gameObject.activeInHierarchy)
+                StartCoroutine(RetomarDisparoAposQte());
+        }
+
+        private IEnumerator RetomarDisparoAposQte()
+        {
+            // Aguarda 1 frame para garantir que o Boss já encerrou seu estado de QTE
+            yield return null;
+            IniciarCicloSeNecessario();
+        }
+
         private void AoJogoEncerrado(bool vitoria)
         {
             _jogoAtivo = false;
+            _bossEmQte = null;
             _alvosNoAlcance.Clear();
             PararAtordoamentoSeNecessario();
             PararCicloSeNecessario();
@@ -434,10 +487,7 @@ namespace TowerDefense.Combate
 
                 Inimigo alvo = SelecionarAlvoMaisAvancado();
                 if (alvo == null)
-                {
-                    _alvosNoAlcance.Clear();
                     break;
-                }
 
                 DispararEm(alvo);
                 _proximoDisparoPermitido = Time.time + intervaloDisparo;
@@ -462,6 +512,10 @@ namespace TowerDefense.Combate
                     _alvosNoAlcance.RemoveAt(i);
                     continue;
                 }
+
+                // Durante o QTE do Boss, as torres não podem atacá-lo (mas o mantêm na lista para retomar após o QTE)
+                if (candidato == _bossEmQte || candidato.InvulneravelPorQte)
+                    continue;
 
                 if (candidato.ProgressoNoCaminho > maiorProgresso)
                 {

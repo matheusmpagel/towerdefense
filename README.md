@@ -73,6 +73,7 @@ Nenhum poder pergunta nada à torre. Quando um poder rende ouro ou cura a base, 
 
 | Personagem | Elemento | Poder |
 |------------|----------|-------|
+| Cloud Strife | Raio | **Omnislash**: Limit Break: enche 10% por ataque e 25% quando a base é atingida. Em 100%, desfere 7 cortes rápidos (0,8x cada), saltando para o próximo inimigo se o alvo cair. |
 | Scaramouche | Vento | **Kyougen: Cinco Cerimônias**: A cada 4 ataques, 5 rajadas de vento caem em inimigos aleatórios do alcance e os deixam lentos. |
 | Raiden | Raio | **Zandatsu**: Quando o alvo fica abaixo de 30% de vida, corta e elimina na hora; os 3 ataques seguintes causam dano dobrado. |
 | Artoria Pendragon | Luz | **Excalibur**: O primeiro ataque de cada onda é a Excalibur: dano 3x em todos no alcance. Avalon: uma vez por partida, quando a base é atingida, cura 2. |
@@ -126,7 +127,6 @@ Nenhum poder pergunta nada à torre. Quando um poder rende ouro ou cura a base, 
 | Naraku | Escuridão | **Miasma**: Cada ataque espalha miasma em todos no alcance (dano pequeno). Absorve os primeiros 30 abates: +1 de dano cada. |
 | Kuga | Neutro | **Ataque em Sequência**: Cada golpe seguido no mesmo alvo soma +20% de dano (até +100%). Trocar de alvo zera a sequência. |
 | Jotaro Kujo | Neutro | **Star Platinum: The World**: A cada 10 ataques para o tempo: todos no alcance ficam parados por 2,5s enquanto o Star Platinum dá 10 socos seguidos. |
-| SCP-173 | Terra | **Piscar**: A cada 5 ataques, quando ninguém está olhando, quebra o pescoço do inimigo comum mais avançado. |
 | Mahoraga | Neutro | **Adaptação**: Se adapta a cada tipo de inimigo: +5% de dano contra aquele tipo a cada golpe, até +100%. |
 | Helldiver | Fogo | **Estratagemas**: A cada 8 ataques chama um estratagema, em rodízio: Orbital 380mm (dano 3x em todos), Napalm (queima todos) e Reabastecimento (+15 de ouro). |
 | Qifrey | Luz | **Magia de Desenho**: A cada 4 ataques desenha um glifo aleatório: gelo (para todos por 1s), fogo (dano em todos) ou vento (deixa todos lentos). |
@@ -235,7 +235,6 @@ Para trocar só um personagem, basta substituir o PNG e rodar o menu outra vez.
 | Naraku | `Naraku.png` |
 | Kuga | `Kuga.png` |
 | Jotaro Kujo | `Jotaro.png` |
-| SCP-173 | `Scp173.png` |
 | Mahoraga | `Mahoraga.png` |
 | Helldiver | `Helldiver.png` |
 | Qifrey | `Qifrey.png` |

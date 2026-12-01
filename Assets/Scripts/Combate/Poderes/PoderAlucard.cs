@@ -27,7 +27,7 @@ namespace TowerDefense.Combate.Poderes
 
         protected override void AoAbaterInimigo(Inimigo inimigo, int recompensaOuro)
         {
-            if (Liberado) torre.AumentarDano(1);
+            if (SegundoPoderDesbloqueado && Liberado) torre.AumentarDano(1);
         }
     }
 }

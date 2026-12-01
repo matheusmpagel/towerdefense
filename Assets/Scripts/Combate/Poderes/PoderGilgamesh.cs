@@ -16,7 +16,7 @@ namespace TowerDefense.Combate.Poderes
             for (int k = 0; k < 3 && inimigos.Count > 0; k++)
                 Ferir(Aleatorio(inimigos), Dano(0.4f));
 
-            if (!CadaN(disparos, 25)) return;
+            if (!SegundoPoderDesbloqueado || !CadaN(disparos, 25)) return;
             Anunciar();
             foreach (var x in InimigosNoAlcance())
                 Ferir(x, Dano(5f));

@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using TowerDefense.Combate;
+using TowerDefense.Combate.Poderes;
 using TowerDefense.Core;
 
 namespace TowerDefense.UI
@@ -27,7 +28,10 @@ namespace TowerDefense.UI
         private Text _valorDano;
         private Text _valorAlcance;
         private Text _valorCadencia;
+        private Text _valorLimite;
         private Text _valorInvestido;
+        private Text _valorNomePoder;
+        private Text _valorDescricaoPoder;
 
         private Button _botaoUpgrade;
         private Image _fundoBotaoUpgrade;
@@ -44,7 +48,7 @@ namespace TowerDefense.UI
             // Painel principal ancorado no lado direito da tela
             _raizPainel = CriarPainel(canvasPai, "PainelDetalhesTorre",
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-20f, 10f), new Vector2(390f, 434f), new Color(0.07f, 0.10f, 0.15f, 0.95f));
+                new Vector2(-20f, 18f), new Vector2(404f, 548f), new Color(0.07f, 0.10f, 0.15f, 0.96f));
 
             // Borda superior decorativa
             CriarPainel(_raizPainel.transform, "FaixaTopo",
@@ -97,24 +101,41 @@ namespace TowerDefense.UI
                 new Vector2(0f, -104f), new Vector2(-36f, 22f));
 
             // Categorias bem definidas de atributos
-            float y = -132f;
-            float passo = 38f;
+            float y = -128f;
+            float passo = 34f;
             _valorDano = CriarLinhaAtributo(_raizPainel.transform, "DANO", new Color(1.0f, 0.48f, 0.36f, 1f), y);
             _valorAlcance = CriarLinhaAtributo(_raizPainel.transform, "ALCANCE", new Color(0.42f, 0.82f, 1.0f, 1f), y - passo * 1);
             _valorCadencia = CriarLinhaAtributo(_raizPainel.transform, "CADÊNCIA", new Color(1.0f, 0.86f, 0.38f, 1f), y - passo * 2);
-            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 3);
+            _valorLimite = CriarLinhaAtributo(_raizPainel.transform, "LIMITE NO MAPA", new Color(0.84f, 0.66f, 1.0f, 1f), y - passo * 3);
+            _valorInvestido = CriarLinhaAtributo(_raizPainel.transform, "TOTAL INVESTIDO", new Color(1.0f, 0.80f, 0.26f, 1f), y - passo * 4);
+
+            // Caixa com o Poder Passivo da torre
+            var caixaPoder = CriarPainel(_raizPainel.transform, "PainelPoderTorre",
+                new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -304f), new Vector2(368f, 104f), new Color(0.10f, 0.14f, 0.22f, 0.96f));
+
+            _valorNomePoder = CriarTexto(caixaPoder.transform, "NomePoderTorre", "PODER", 15, TextAnchor.MiddleLeft,
+                new Color(1.0f, 0.86f, 0.34f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(10f, -6f), new Vector2(-20f, 22f));
+            _valorNomePoder.fontStyle = FontStyle.Bold;
+
+            _valorDescricaoPoder = CriarTexto(caixaPoder.transform, "DescricaoPoderTorre", "-", 13, TextAnchor.UpperLeft,
+                new Color(0.84f, 0.90f, 0.96f, 0.96f),
+                new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(10f, -30f), new Vector2(-20f, -36f));
 
             // Descrição resumida do efeito do upgrade
             CriarTexto(_raizPainel.transform, "InfoUpgrade", "Upgrade: Dano/Alcance +20% | Cadência -20%", 13,
                 TextAnchor.MiddleCenter, new Color(0.70f, 0.84f, 0.96f, 0.95f),
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -288f), new Vector2(354f, 20f));
+                new Vector2(0f, -414f), new Vector2(368f, 18f));
 
             // Botão Upgrade principal (aplica direto em todos os atributos)
             (_botaoUpgrade, _textoBotaoUpgrade) = CriarBotao(_raizPainel.transform, "BotaoUpgrade",
                 "Upgrade 1/3 ($50)", new Color(0.18f, 0.54f, 0.86f, 1f), 20,
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -314f), new Vector2(354f, 46f),
+                new Vector2(0f, -436f), new Vector2(368f, 44f),
                 AoClicarUpgrade);
             _fundoBotaoUpgrade = _botaoUpgrade.GetComponent<Image>();
 
@@ -122,7 +143,7 @@ namespace TowerDefense.UI
             (_botaoVender, _textoBotaoVender) = CriarBotao(_raizPainel.transform, "BotaoVender",
                 "Vender (+$25)", new Color(0.74f, 0.24f, 0.24f, 1f), 20,
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 14f), new Vector2(354f, 44f),
+                new Vector2(0f, 14f), new Vector2(368f, 42f),
                 AoClicarVender);
 
             _raizPainel.SetActive(false);
@@ -132,6 +153,9 @@ namespace TowerDefense.UI
         {
             CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
             CentralDeAvisos.OnTorreAtualizada += AoTorreAtualizada;
+            CentralDeAvisos.OnTorreConstruida += AoQuantidadeTorresAlterada;
+            CentralDeAvisos.OnTorreVendida += AoQuantidadeTorresAlterada;
+            CentralDeAvisos.OnTorreDestruidaPorBoss += AoTorreDestruida;
             CentralDeAvisos.OnOuroAlterado += AoOuroAlterado;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
@@ -140,8 +164,26 @@ namespace TowerDefense.UI
         {
             CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
             CentralDeAvisos.OnTorreAtualizada -= AoTorreAtualizada;
+            CentralDeAvisos.OnTorreConstruida -= AoQuantidadeTorresAlterada;
+            CentralDeAvisos.OnTorreVendida -= AoQuantidadeTorresAlterada;
+            CentralDeAvisos.OnTorreDestruidaPorBoss -= AoTorreDestruida;
             CentralDeAvisos.OnOuroAlterado -= AoOuroAlterado;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
+        }
+
+        private void AoQuantidadeTorresAlterada(Torre torre, int valor)
+        {
+            if (_torreAtual != null && _raizPainel != null && _raizPainel.activeSelf)
+                AtualizarVisual();
+        }
+
+        private void AoTorreDestruida(Inimigo boss, Torre torre)
+        {
+            if (_torreAtual != null && _torreAtual != torre && _raizPainel != null && _raizPainel.activeSelf)
+            {
+                int ativas = Torre.ContarAtivasDoPersonagem(_torreAtual.NomePersonagem, ignorar: torre);
+                _valorLimite.text = $"{ativas} / {_torreAtual.LimitePorMapa}";
+            }
         }
 
         // --- Reações aos eventos ---
@@ -225,7 +267,55 @@ namespace TowerDefense.UI
             _valorAlcance.text = $"{_torreAtual.Alcance:0.00}";
             float tirosPorSegundo = _torreAtual.IntervaloDisparo > 0f ? 1f / _torreAtual.IntervaloDisparo : 0f;
             _valorCadencia.text = $"{_torreAtual.IntervaloDisparo:0.00}s ({tirosPorSegundo:0.0}/s)";
+            int ativas = Torre.ContarAtivasDoPersonagem(_torreAtual.NomePersonagem);
+            _valorLimite.text = $"{ativas} / {_torreAtual.LimitePorMapa}";
             _valorInvestido.text = $"${_torreAtual.TotalInvestido}";
+
+            var poder = _torreAtual.GetComponent<PoderPersonagem>();
+            if (poder != null)
+            {
+                string statusPoder;
+                if (poder.TemSegundoPoder)
+                {
+                    if (poder.SegundoPoderDesbloqueado)
+                    {
+                        statusPoder = "[ATIVO 2/2]";
+                        _valorNomePoder.color = new Color(0.32f, 0.94f, 0.56f, 1f);
+                    }
+                    else if (poder.PoderPrincipalDesbloqueado)
+                    {
+                        statusPoder = $"[1º ATIVO | 2º NO UPG {poder.NivelSegundoPoder}]";
+                        _valorNomePoder.color = new Color(1.0f, 0.86f, 0.34f, 1f);
+                    }
+                    else
+                    {
+                        statusPoder = $"[UPG {poder.NivelDesbloqueio} e {poder.NivelSegundoPoder}]";
+                        _valorNomePoder.color = new Color(0.66f, 0.72f, 0.82f, 1f);
+                    }
+                }
+                else
+                {
+                    if (poder.PoderPrincipalDesbloqueado)
+                    {
+                        statusPoder = "[ATIVO]";
+                        _valorNomePoder.color = new Color(0.32f, 0.94f, 0.56f, 1f);
+                    }
+                    else
+                    {
+                        statusPoder = $"[BLOQUEADO - UPG {poder.NivelDesbloqueio}]";
+                        _valorNomePoder.color = new Color(0.66f, 0.72f, 0.82f, 1f);
+                    }
+                }
+
+                _valorNomePoder.text = $"{poder.NomePoder} {statusPoder}";
+                _valorDescricaoPoder.text = string.IsNullOrEmpty(poder.Descricao) ? "Habilidade passiva ativa." : poder.Descricao;
+            }
+            else
+            {
+                _valorNomePoder.color = new Color(0.66f, 0.72f, 0.82f, 1f);
+                _valorNomePoder.text = "PODER: Nenhum";
+                _valorDescricaoPoder.text = "Personagem sem habilidade passiva adicional.";
+            }
 
             _textoBotaoVender.text = $"Vender  (+${_torreAtual.ValorVenda})";
 
@@ -259,7 +349,7 @@ namespace TowerDefense.UI
         {
             var linha = CriarPainel(pai, $"Linha_{categoria}",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, posY), new Vector2(354f, 32f), new Color(0.11f, 0.14f, 0.21f, 0.92f));
+                new Vector2(0f, posY), new Vector2(368f, 30f), new Color(0.11f, 0.14f, 0.21f, 0.92f));
 
             CriarTexto(linha.transform, "Categoria", categoria, 16, TextAnchor.MiddleLeft,
                 new Color(0.75f, 0.82f, 0.90f, 0.95f),
