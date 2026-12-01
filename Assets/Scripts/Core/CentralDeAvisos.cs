@@ -182,7 +182,7 @@ namespace TowerDefense.Core
         public static void AvisarCriaturaForteBoss(Inimigo boss)
         {
             OnCriaturaForteBoss?.Invoke(boss);
-            PublicarLog("[Suguru Geto] QTE falhou! Invocou uma criatura forte (5x vida)!");
+            PublicarLog("[Suguru Geto] QTE falhou! Invocou uma criatura forte (75x vida — metade da vida do Boss)!");
         }
 
         public static void AvisarRaioAtordoarTorre(Inimigo boss, Torre torreAlvo, float duracaoStun)

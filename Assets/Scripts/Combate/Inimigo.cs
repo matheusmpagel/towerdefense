@@ -336,7 +336,7 @@ namespace TowerDefense.Combate
 
             float multTotal = Mathf.Max(0.1f, multiplicadorVidaFase) * SelecaoDeMapa.MultiplicadorVidaDificuldade;
             int vidaBaseNormal = Mathf.Max(1, Mathf.RoundToInt((vidaMaxima + bonusVida) * multTotal));
-            _vidaMaximaEfetiva = Mathf.Max(1, vidaBaseNormal * 5);
+            _vidaMaximaEfetiva = Mathf.Max(1, vidaBaseNormal * (MultiplicadorVidaBoss / 2)); // 75x (metade da vida do Boss)
             _vidaAtual = _vidaMaximaEfetiva;
             _velocidadeBaseEfetiva = Mathf.Max(0.1f, velocidade + bonusVelocidade) * 0.60f;
             _recompensaOuroEfetiva = 60;
