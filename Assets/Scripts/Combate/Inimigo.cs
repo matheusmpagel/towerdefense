@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TowerDefense.Core;
 using TowerDefense.Mapa;
+using TowerDefense.Sistemas;
 using TowerDefense.Visual;
 
 namespace TowerDefense.Combate
@@ -23,15 +24,17 @@ namespace TowerDefense.Combate
         private const float ChanceModificadorPorRolagem = 0.10f;
         private const float EscalaModificadorDuplicado = 1.42f;
         private const float EscalaCriaturaForte = 1.22f;
-        private const float EscalaBoss = 1.55f;
+        private const float EscalaBoss = 1.45f;
+        private const int MultiplicadorVidaBoss = 100;
+        private const float FatorVelocidadeBoss = 0.25f;
 
         private const float RaioExplosaoPadrao = 2.6f;
         private const float DuracaoStunExplosaoPorStack = 2.0f;
 
         private const float IntervaloHabilidadeBoss = 15.0f;
-        private const float RaioAreaMago = 5.5f;
-        private const float DuracaoStunAreaMago = 3.0f;
-        private const float DuracaoStunRaioMago = 20.0f;
+        private const float IntervaloStunKillua = 5.0f;
+        private const float DuracaoStunKillua = 2.0f;
+        private const float RaioNevascaToshiro = 6.0f;
         private const float DuracaoCargaAtaqueMortal = 8.0f;
         private const float DuracaoStunBossQte = 5.0f;
         private const float PorcentagemCuraInimigoReverso = 0.05f;
@@ -75,16 +78,37 @@ namespace TowerDefense.Combate
         private Inimigo _bossAlvoCura;
 
         // Estado específico de Boss
+        private float _velocidadeNormalSemEscalaBoss;
         private float _tempoProximaHabilidadeBoss;
-        private float _proximoLimiarRaioStun;
-        private bool _ataqueDeletarJaDisparado;
+        private bool _qte75Disparado;
+        private bool _qte50Disparado;
+        private bool _qte25Disparado;
+        private bool _qte35Disparado;
+        private int _etapaQteAtual;
+        private bool _armadura75Disparada;
+        private bool _armadura50Disparada;
+        private bool _armadura25Disparada;
+        private bool _distorcao75Disparada;
+        private bool _distorcao50Disparada;
+        private bool _distorcao25Disparada;
+        private int _escudoMaximo;
+        private int _escudoAtual;
+        private float _acumuladorCuraEscudo;
+        private bool _sephirothFormaLuz;
+        private float _ultimoTempoDano;
+        private float _sephirothProximaCuraLuz;
         private bool _carregandoAtaqueMortal;
         private float _tempoProximoPulsoEnergia;
         private float _atordoadoAte;
 
         private SpriteRenderer _renderer;
         private SpriteRenderer _rendererSimboloElemento;
+        private SpriteRenderer _auraBossExternaSr;
+        private SpriteRenderer _auraBossInternaSr;
+        private Text _textoRotuloBoss;
         private Transform _barraVidaPreenchimento;
+        private GameObject _barraEscudoFundo;
+        private Transform _barraEscudoPreenchimento;
         private GameObject _indicadorStunBoss;
 
         public string NomeInimigo => nomeInimigo;
@@ -350,8 +374,63 @@ namespace TowerDefense.Combate
         }
 
         /// <summary>
-        /// Inicializa este inimigo como o BOSS da onda final (bola preta grande, 20x vida escalada
-        /// pela fase e dificuldade, 30% velocidade e derrota imediata ao alcançar a base).
+        /// Inicializa um lacaio especial invocado por um Boss (ex.: Explosivos do Akainu,
+        /// Deceleradores do Toshiro ou inimigos com 1-2 modificadores garantidos dos portais do Sephiroth).
+        /// </summary>
+        public void InicializarEspecialDeBoss(IReadOnlyList<Vector3> pontosCaminho, Vector3 posicaoSpawn,
+            int bonusVida, float bonusVelocidade, int indicePontoInicial, float distanciaInicial,
+            ModificadorInimigo modForcado, bool garantirModificadoresAleatorios,
+            Elemento? elemento = null, float multiplicadorVidaFase = 1f)
+        {
+            _tipoBoss = TipoBoss.Nenhum;
+            _ehCriaturaForte = false;
+            _direcaoReversa = false;
+            _bossAlvoCura = null;
+            _recompensaOuroEfetiva = recompensaOuro;
+            _danoNaBaseEfetivo = danoNaBase;
+            _pontosCaminho = pontosCaminho;
+            _comprimentoTotalCaminho = CalcularComprimentoCaminho(pontosCaminho);
+
+            if (garantirModificadoresAleatorios)
+            {
+                _modificador1 = (ModificadorInimigo)Random.Range(1, 6);
+                _modificador2 = Random.value < 0.50f
+                    ? (ModificadorInimigo)Random.Range(1, 6)
+                    : ModificadorInimigo.Nenhum;
+            }
+            else
+            {
+                _modificador1 = modForcado;
+                _modificador2 = ModificadorInimigo.Nenhum;
+            }
+
+            float multTotal = Mathf.Max(0.1f, multiplicadorVidaFase) * SelecaoDeMapa.MultiplicadorVidaDificuldade;
+            int vidaBase = Mathf.Max(1, Mathf.RoundToInt((vidaMaxima + bonusVida) * multTotal));
+            int stacksElite = ContarModificador(ModificadorInimigo.Elite);
+            float multVelElite = stacksElite >= 2 ? 0.50f : (stacksElite == 1 ? 0.70f : 1f);
+            _vidaMaximaEfetiva = stacksElite >= 2 ? vidaBase * 4 : (stacksElite == 1 ? vidaBase * 2 : vidaBase);
+            _vidaAtual = _vidaMaximaEfetiva;
+            _velocidadeBaseEfetiva = Mathf.Max(0.1f, velocidade + bonusVelocidade) * multVelElite;
+            _acumuladorCura = 0f;
+
+            _indicePontoAtual = _pontosCaminho != null && _pontosCaminho.Count > 1
+                ? Mathf.Clamp(indicePontoInicial, 1, _pontosCaminho.Count - 1)
+                : 1;
+            _distanciaPercorrida = Mathf.Max(0f, distanciaInicial);
+            _encerrado = false;
+            _jogoAtivo = true;
+
+            transform.position = posicaoSpawn;
+            AplicarVisualModificadores();
+            ConfigurarElemento(elemento);
+            AtualizarBarraDeVida();
+            CentralDeAvisos.AvisarInimigoSpawnado(this);
+        }
+
+        /// <summary>
+        /// Inicializa este inimigo como um dos 5 Bosses exclusivos:
+        /// 100x a vida de um inimigo normal (escalada por onda/fase/dificuldade), 25% da velocidade,
+        /// sprite quadrado do personagem, aura elemental ao redor e derrota imediata na base.
         /// </summary>
         public void InicializarComoBoss(IReadOnlyList<Vector3> pontosCaminho, TipoBoss tipoBoss,
             int bonusVida, float bonusVelocidade, Elemento? elemento = null, float multiplicadorVidaFase = 1f)
@@ -368,10 +447,11 @@ namespace TowerDefense.Combate
 
             float multTotal = Mathf.Max(0.1f, multiplicadorVidaFase) * SelecaoDeMapa.MultiplicadorVidaDificuldade;
             int vidaBaseNormal = Mathf.Max(1, Mathf.RoundToInt((vidaMaxima + bonusVida) * multTotal));
-            _vidaMaximaEfetiva = Mathf.Max(1, vidaBaseNormal * 20);
+            _vidaMaximaEfetiva = Mathf.Max(1, vidaBaseNormal * MultiplicadorVidaBoss);
             _vidaAtual = _vidaMaximaEfetiva;
-            _velocidadeBaseEfetiva = Mathf.Max(0.1f, velocidade + bonusVelocidade) * 0.30f;
-            _recompensaOuroEfetiva = 150;
+            _velocidadeNormalSemEscalaBoss = Mathf.Max(0.1f, velocidade + bonusVelocidade);
+            _velocidadeBaseEfetiva = _velocidadeNormalSemEscalaBoss * FatorVelocidadeBoss;
+            _recompensaOuroEfetiva = 300;
             _danoNaBaseEfetivo = 10;
             _acumuladorCura = 0f;
 
@@ -380,9 +460,24 @@ namespace TowerDefense.Combate
             _encerrado = false;
             _jogoAtivo = true;
 
-            _tempoProximaHabilidadeBoss = IntervaloHabilidadeBoss;
-            _proximoLimiarRaioStun = 0.75f;
-            _ataqueDeletarJaDisparado = false;
+            _tempoProximaHabilidadeBoss = tipoBoss == TipoBoss.KilluaZoldyck ? IntervaloStunKillua : IntervaloHabilidadeBoss;
+            _qte75Disparado = false;
+            _qte50Disparado = false;
+            _qte25Disparado = false;
+            _qte35Disparado = false;
+            _etapaQteAtual = 0;
+            _armadura75Disparada = false;
+            _armadura50Disparada = false;
+            _armadura25Disparada = false;
+            _distorcao75Disparada = false;
+            _distorcao50Disparada = false;
+            _distorcao25Disparada = false;
+            _escudoMaximo = 0;
+            _escudoAtual = 0;
+            _acumuladorCuraEscudo = 0f;
+            _sephirothFormaLuz = true;
+            _ultimoTempoDano = Time.time;
+            _sephirothProximaCuraLuz = Time.time + 5.0f;
             _carregandoAtaqueMortal = false;
             _tempoProximoPulsoEnergia = 0f;
             _atordoadoAte = 0f;
@@ -391,11 +486,14 @@ namespace TowerDefense.Combate
                 transform.position = _pontosCaminho[0];
 
             AplicarVisualBoss(tipoBoss);
-            ConfigurarElemento(elemento);
+            ConfigurarElemento(elemento ?? tipoBoss.ObterElementoInicial());
+            AtualizarAuraElementalBoss();
             AtualizarBarraDeVida();
+            AtualizarBarraDeEscudo();
             CentralDeAvisos.AvisarInimigoSpawnado(this);
+
             string infoElem = _temElemento ? $" | Elemento: {_elemento.ObterNome()}" : string.Empty;
-            CentralDeAvisos.PublicarLog($"[BOSS] Boss {tipoBoss.ObterNome()} apareceu! (Vida: {_vidaMaximaEfetiva}{infoElem})");
+            CentralDeAvisos.PublicarLog($"[CHEFE] {tipoBoss.ObterNome()} apareceu! (Vida: {_vidaMaximaEfetiva}{infoElem})");
         }
 
         public void CurarPorcentagem(float fracaoVidaMaxima)
@@ -506,39 +604,74 @@ namespace TowerDefense.Combate
                 _renderer = GetComponent<SpriteRenderer>();
 
             transform.localScale = new Vector3(EscalaBoss, EscalaBoss, 1f);
-            _renderer.sprite = FabricaSprites.Circulo;
-            _renderer.color = new Color(0.03f, 0.03f, 0.04f, 1f); // Bola preta
+
+            // Carrega o sprite quadrado do personagem Boss a partir do prefab correspondente
+            Sprite spriteBoss = null;
+            string nomePrefab = tipoBoss.ObterNomePrefab();
+            if (!string.IsNullOrEmpty(nomePrefab))
+            {
+                var prefabBoss = Resources.Load<Torre>($"Prefabs/{nomePrefab}");
+                if (prefabBoss != null)
+                    spriteBoss = prefabBoss.SpriteVisual;
+            }
+
+            _renderer.sprite = spriteBoss != null ? spriteBoss : FabricaSprites.Quadrado;
+            _renderer.color = spriteBoss != null ? Color.white : tipoBoss.ObterCorTema();
             _renderer.sortingOrder = 12;
 
-            // Contorno fino discreto para destacar a bola preta sobre o fundo escuro
-            var contornoObj = new GameObject("ContornoBoss");
-            contornoObj.transform.SetParent(transform, false);
-            contornoObj.transform.localPosition = Vector3.zero;
-            contornoObj.transform.localScale = new Vector3(0.51f, 0.51f, 1f);
-            var contornoSr = contornoObj.AddComponent<SpriteRenderer>();
-            contornoSr.sprite = FabricaSprites.AnelAlcance;
-            contornoSr.color = new Color(0.75f, 0.78f, 0.86f, 0.65f);
-            contornoSr.sortingOrder = 11;
+            // AURA elemental quadrada ao redor do sprite do Boss (brilho externo + moldura vibrante)
+            var auraExtObj = new GameObject("AuraElementalBossExterna");
+            auraExtObj.transform.SetParent(transform, false);
+            auraExtObj.transform.localPosition = Vector3.zero;
+            auraExtObj.transform.localScale = new Vector3(1.42f, 1.42f, 1f);
+            _auraBossExternaSr = auraExtObj.AddComponent<SpriteRenderer>();
+            _auraBossExternaSr.sprite = FabricaSprites.BordaAuraQuadrada;
+            _auraBossExternaSr.sortingOrder = 10;
+
+            var auraIntObj = new GameObject("AuraElementalBossInterna");
+            auraIntObj.transform.SetParent(transform, false);
+            auraIntObj.transform.localPosition = Vector3.zero;
+            auraIntObj.transform.localScale = new Vector3(1.16f, 1.16f, 1f);
+            _auraBossInternaSr = auraIntObj.AddComponent<SpriteRenderer>();
+            _auraBossInternaSr.sprite = FabricaSprites.BordaAuraQuadrada;
+            _auraBossInternaSr.sortingOrder = 11;
 
             // Indicador visual de stun (oculto inicialmente)
             _indicadorStunBoss = new GameObject("IndicadorStunBoss");
             _indicadorStunBoss.transform.SetParent(transform, false);
             _indicadorStunBoss.transform.localPosition = Vector3.zero;
-            _indicadorStunBoss.transform.localScale = new Vector3(0.62f, 0.62f, 1f);
+            _indicadorStunBoss.transform.localScale = new Vector3(0.76f, 0.76f, 1f);
             var stunSr = _indicadorStunBoss.AddComponent<SpriteRenderer>();
             stunSr.sprite = FabricaSprites.AnelAlcance;
             stunSr.color = new Color(1.0f, 0.78f, 0.16f, 0.95f);
             stunSr.sortingOrder = 17;
             _indicadorStunBoss.SetActive(false);
 
-            CriarRotuloTextoBoss(tipoBoss.ObterNome());
+            CriarBarraDeEscudoSeNecessario();
+            CriarRotuloTextoBoss(tipoBoss == TipoBoss.Sephiroth ? "Sephiroth [LUZ]" : tipoBoss.ObterNome());
+        }
+
+        private void AtualizarAuraElementalBoss()
+        {
+            if (!EhBoss) return;
+
+            Color corEl = _elemento.ObterCor();
+            if (_elemento == Elemento.Escuridao)
+                corEl = new Color(0.62f, 0.22f, 1.00f, 1f); // Roxo vibrante para destacar no fundo escuro
+            else if (_elemento == Elemento.Luz)
+                corEl = new Color(1.00f, 0.96f, 0.62f, 1f); // Dourado luminoso
+
+            if (_auraBossExternaSr != null)
+                _auraBossExternaSr.color = new Color(corEl.r, corEl.g, corEl.b, 0.68f);
+            if (_auraBossInternaSr != null)
+                _auraBossInternaSr.color = new Color(corEl.r, corEl.g, corEl.b, 0.98f);
         }
 
         private void CriarRotuloTextoBoss(string textoBoss)
         {
             var canvasObj = new GameObject("RotuloBoss");
             canvasObj.transform.SetParent(transform, false);
-            canvasObj.transform.localPosition = new Vector3(0f, 0.86f, 0f);
+            canvasObj.transform.localPosition = new Vector3(0f, 0.92f, 0f);
 
             float fatorCompensacao = 0.012f / Mathf.Max(0.1f, EscalaBoss);
             canvasObj.transform.localScale = new Vector3(fatorCompensacao, fatorCompensacao, 1f);
@@ -548,7 +681,7 @@ namespace TowerDefense.Combate
             canvas.sortingOrder = 25;
 
             var rectCanvas = canvasObj.GetComponent<RectTransform>();
-            rectCanvas.sizeDelta = new Vector2(260f, 54f);
+            rectCanvas.sizeDelta = new Vector2(360f, 54f);
 
             var textoObj = new GameObject("TextoTipoBoss");
             textoObj.transform.SetParent(canvasObj.transform, false);
@@ -564,7 +697,7 @@ namespace TowerDefense.Combate
                 fonte = Font.CreateDynamicFontFromOSFont("Arial", 32);
             txt.font = fonte;
             txt.text = textoBoss;
-            txt.fontSize = 34;
+            txt.fontSize = 32;
             txt.fontStyle = FontStyle.Bold;
             txt.alignment = TextAnchor.MiddleCenter;
             txt.color = Color.white;
@@ -574,6 +707,8 @@ namespace TowerDefense.Combate
             var outline = textoObj.AddComponent<Outline>();
             outline.effectColor = new Color(0f, 0f, 0f, 0.95f);
             outline.effectDistance = new Vector2(2f, -2f);
+
+            _textoRotuloBoss = txt;
         }
 
         private void ConfigurarElemento(Elemento? elemento)
@@ -581,11 +716,13 @@ namespace TowerDefense.Combate
             _temElemento = elemento.HasValue;
             _elemento = elemento ?? Elemento.Neutro;
             AtualizarVisualSimboloElemento();
+            AtualizarAuraElementalBoss();
         }
 
         private void AtualizarVisualSimboloElemento()
         {
-            if (!_temElemento)
+            // Nos Bosses, a Aura Elemental ao redor do quadrado já identifica o elemento sem cobrir o sprite
+            if (!_temElemento || EhBoss)
             {
                 if (_rendererSimboloElemento != null)
                     _rendererSimboloElemento.gameObject.SetActive(false);
@@ -628,9 +765,15 @@ namespace TowerDefense.Combate
             if (_encerrado || !_jogoAtivo || _pontosCaminho == null)
                 return;
 
-            // Boss: tratamento de stun e carregamento de ataque mortal (Mago)
+            // Boss: pulso da aura elemental, tratamento de stun, carregamento de QTE e passivas contínuas
             if (EhBoss)
             {
+                if (_auraBossExternaSr != null)
+                {
+                    float pulsoAura = 1.38f + Mathf.Sin(Time.unscaledTime * 4.2f) * 0.08f;
+                    _auraBossExternaSr.transform.localScale = new Vector3(pulsoAura, pulsoAura, 1f);
+                }
+
                 bool atordoado = Time.time < _atordoadoAte;
                 if (_indicadorStunBoss != null && _indicadorStunBoss.activeSelf != atordoado)
                     _indicadorStunBoss.SetActive(atordoado);
@@ -640,8 +783,32 @@ namespace TowerDefense.Combate
 
                 if (_carregandoAtaqueMortal)
                 {
-                    AtualizarPulsosCarregamentoMago();
+                    AtualizarPulsosCarregamentoBoss();
                     return;
+                }
+
+                // Toshiro — Armadura de Gelo: enquanto o escudo está ativo, cura 3% da vida máxima por segundo
+                if (_tipoBoss == TipoBoss.ToshiroHitsugaya && _escudoAtual > 0 && _vidaAtual < _vidaMaximaEfetiva)
+                {
+                    _acumuladorCuraEscudo += _vidaMaximaEfetiva * 0.03f * Time.deltaTime;
+                    if (_acumuladorCuraEscudo >= 1f)
+                    {
+                        int cura = Mathf.FloorToInt(_acumuladorCuraEscudo);
+                        _acumuladorCuraEscudo -= cura;
+                        _vidaAtual = Mathf.Min(_vidaMaximaEfetiva, _vidaAtual + cura);
+                        AtualizarBarraDeVida();
+                    }
+                }
+
+                // Sephiroth — Forma Luz: cura 8% da vida se não sofrer dano contínuo (2.5s sem dano)
+                if (_tipoBoss == TipoBoss.Sephiroth && _sephirothFormaLuz
+                    && _vidaAtual < _vidaMaximaEfetiva
+                    && Time.time - _ultimoTempoDano >= 2.5f
+                    && Time.time >= _sephirothProximaCuraLuz)
+                {
+                    _sephirothProximaCuraLuz = Time.time + 5.0f;
+                    CurarPorcentagem(0.08f);
+                    CentralDeAvisos.PublicarLog("[Sephiroth - Luz] Sem dano contínuo! Curou 8% da vida máxima!");
                 }
 
                 AtualizarHabilidadesBossPeriodicas();
@@ -669,8 +836,14 @@ namespace TowerDefense.Combate
                 }
             }
 
-            // Decelerador: 1 stack (2x -> 1x) | 2 stacks (3x -> 2x) conforme avança
+            // Velocidade atual (inclui Fúria Vulcânica do Akainu: 15% até 30% conforme perde vida)
             float velocidadeAtual = _velocidadeBaseEfetiva;
+            if (_tipoBoss == TipoBoss.Akainu && _vidaMaximaEfetiva > 0)
+            {
+                float fracaoVida = Mathf.Clamp01((float)_vidaAtual / _vidaMaximaEfetiva);
+                velocidadeAtual = _velocidadeNormalSemEscalaBoss * Mathf.Lerp(0.15f, 0.30f, 1f - fracaoVida);
+            }
+
             if (Time.time < _lentidaoAte)
                 velocidadeAtual *= _fatorLentidao;
             int stacksDecelerador = ContarModificador(ModificadorInimigo.Decelerador);
@@ -755,32 +928,157 @@ namespace TowerDefense.Combate
             if (_tempoProximaHabilidadeBoss > 0f)
                 return;
 
-            _tempoProximaHabilidadeBoss = IntervaloHabilidadeBoss;
+            switch (_tipoBoss)
+            {
+                case TipoBoss.SuguruGeto:
+                    _tempoProximaHabilidadeBoss = IntervaloHabilidadeBoss;
+                    // Mecânica de Summoner (a cada 15s): 3 à frente + 2 saindo da base (curam 5% se alcançarem)
+                    CriarEfeitoOndaVisual(transform.position, 2.3f, new Color(0.62f, 0.22f, 1.0f, 0.88f), 0.44f);
+                    CentralDeAvisos.AvisarInvocacaoBoss(this, quantidadeFrente: 3, quantidadeBase: 2);
+                    break;
 
-            if (_tipoBoss == TipoBoss.Invocador)
-            {
-                // Invoca 5 inimigos a cada 15s: 3 à frente do Boss (indo à base) e 2 na base (caminho contrário)
-                CriarEfeitoOndaVisual(transform.position, 2.2f, new Color(0.68f, 0.28f, 0.94f, 0.85f), 0.42f);
-                CentralDeAvisos.AvisarInvocacaoBoss(this, quantidadeFrente: 3, quantidadeBase: 2);
-            }
-            else if (_tipoBoss == TipoBoss.Mago)
-            {
-                // Ataque em grande área a cada 15s atordoando torres ao redor
-                CriarEfeitoOndaVisual(transform.position, RaioAreaMago, new Color(0.55f, 0.30f, 1.0f, 0.90f), 0.50f);
-                CentralDeAvisos.AvisarExplosaoInimigo(transform.position, RaioAreaMago, DuracaoStunAreaMago);
+                case TipoBoss.KilluaZoldyck:
+                    _tempoProximaHabilidadeBoss = IntervaloStunKillua;
+                    // A cada 5s, atordoa o personagem mais próximo dele por 2s
+                    ExecutarStunMaisProximoKillua();
+                    break;
+
+                case TipoBoss.Akainu:
+                    _tempoProximaHabilidadeBoss = IntervaloHabilidadeBoss;
+                    // Erupção Periódica (a cada 15s): 3 poças de lava em torres próximas (-40% cadência por 5s)
+                    ExecutarErupcaoPeriodicaAkainu();
+                    break;
+
+                case TipoBoss.ToshiroHitsugaya:
+                    _tempoProximaHabilidadeBoss = IntervaloHabilidadeBoss;
+                    // Nevasca (a cada 15s): reduz cadência em área média + congela (4s) a torre de maior dano
+                    ExecutarNevascaToshiro();
+                    break;
+
+                case TipoBoss.Sephiroth:
+                    _tempoProximaHabilidadeBoss = IntervaloHabilidadeBoss;
+                    // Alternância de Forma Luz ↔ Trevas (a cada 15s)
+                    AlternarFormaSephiroth();
+                    break;
             }
         }
 
-        private void AtualizarPulsosCarregamentoMago()
+        private void ExecutarStunMaisProximoKillua()
+        {
+            var maisProximas = ObterTorresMaisProximas(1);
+            if (maisProximas.Count == 0) return;
+
+            Torre alvo = maisProximas[0];
+            CriarEfeitoRaioVisual(transform.position, alvo.transform.position, new Color(0.42f, 0.90f, 1.0f, 1f), 0.16f);
+            CentralDeAvisos.AvisarRaioAtordoarTorre(this, alvo, DuracaoStunKillua);
+        }
+
+        private void ExecutarErupcaoPeriodicaAkainu()
+        {
+            var proximas = ObterTorresMaisProximas(3);
+            CriarEfeitoOndaVisual(transform.position, 3.0f, new Color(1.0f, 0.34f, 0.12f, 0.88f), 0.45f);
+
+            if (proximas.Count == 0) return;
+
+            for (int i = 0; i < proximas.Count; i++)
+            {
+                Torre alvo = proximas[i];
+                CriarPocaDeLavaVisual(alvo.transform.position, 5.0f);
+                CentralDeAvisos.AvisarTorreLentidaoCadencia(alvo, 0.40f, 5.0f);
+            }
+
+            CentralDeAvisos.PublicarLog($"[Akainu] Erupção! {proximas.Count} poça(s) de lava reduziram a cadência das torres em -40% por 5s!");
+        }
+
+        private void ExecutarNevascaToshiro()
+        {
+            CriarEfeitoOndaVisual(transform.position, RaioNevascaToshiro, new Color(0.56f, 0.94f, 1.0f, 0.90f), 0.55f);
+
+            var torres = Torre.TorresAtivas;
+            Torre maiorDano = null;
+            int afetadas = 0;
+
+            for (int i = 0; i < torres.Count; i++)
+            {
+                Torre t = torres[i];
+                if (t == null) continue;
+
+                if (maiorDano == null || t.DanoPorTiro > maiorDano.DanoPorTiro)
+                    maiorDano = t;
+
+                if (Vector2.Distance(transform.position, t.transform.position) <= RaioNevascaToshiro)
+                {
+                    CentralDeAvisos.AvisarTorreLentidaoCadencia(t, 0.35f, 5.0f);
+                    afetadas++;
+                }
+            }
+
+            if (maiorDano != null)
+            {
+                CriarEfeitoRaioVisual(transform.position, maiorDano.transform.position, new Color(0.62f, 0.96f, 1.0f, 1f), 0.20f);
+                CentralDeAvisos.AvisarRaioAtordoarTorre(this, maiorDano, 4.0f);
+                CentralDeAvisos.PublicarLog($"[Toshiro] Nevasca! {afetadas} torre(s) desaceleradas e {maiorDano.NomePersonagem} (maior dano) congelada por 4s!");
+            }
+        }
+
+        private void AlternarFormaSephiroth()
+        {
+            _sephirothFormaLuz = !_sephirothFormaLuz;
+
+            if (_sephirothFormaLuz)
+            {
+                ConfigurarElemento(Elemento.Luz);
+                if (_textoRotuloBoss != null)
+                    _textoRotuloBoss.text = "Sephiroth [LUZ]";
+
+                // Forma Luz: limpa lentidão atual + dispara feixes de luz que cegam/atordoam 2 torres aleatórias por 4s
+                _lentidaoAte = 0f;
+                _fatorLentidao = 1f;
+                CriarEfeitoOndaVisual(transform.position, 3.2f, new Color(1.0f, 0.96f, 0.62f, 0.92f), 0.45f);
+
+                var alvos = SortearTorresAleatorias(2);
+                for (int i = 0; i < alvos.Count; i++)
+                {
+                    CriarEfeitoRaioVisual(transform.position, alvos[i].transform.position, new Color(1.0f, 0.96f, 0.65f, 1f), 0.18f);
+                    CentralDeAvisos.AvisarRaioAtordoarTorre(this, alvos[i], 4.0f);
+                }
+
+                CentralDeAvisos.PublicarLog("[Sephiroth] FORMA LUZ ativada! Imune a lentidão, cura 8% sem dano contínuo e cegou 2 torres por 4s!");
+            }
+            else
+            {
+                ConfigurarElemento(Elemento.Escuridao);
+                if (_textoRotuloBoss != null)
+                    _textoRotuloBoss.text = "Sephiroth [TREVAS]";
+
+                CriarEfeitoOndaVisual(transform.position, 3.2f, new Color(0.56f, 0.16f, 0.96f, 0.92f), 0.45f);
+
+                // Forma Trevas / Vazio: abre 2 portais perto do começo do caminho invocando inimigos com 1 ou 2 modificadores garantidos
+                Vector3 inicioCaminho = (_pontosCaminho != null && _pontosCaminho.Count > 0) ? _pontosCaminho[0] : transform.position;
+                Vector3 dirInicio = (_pontosCaminho != null && _pontosCaminho.Count > 1)
+                    ? (_pontosCaminho[1] - inicioCaminho).normalized
+                    : Vector3.right;
+                Vector3 perp = new Vector3(-dirInicio.y, dirInicio.x, 0f);
+
+                Vector3 portal1 = inicioCaminho + dirInicio * 1.0f + perp * 0.55f;
+                Vector3 portal2 = inicioCaminho + dirInicio * 1.8f - perp * 0.55f;
+                CriarEfeitoOndaVisual(portal1, 1.8f, new Color(0.64f, 0.18f, 1.0f, 0.95f), 0.70f);
+                CriarEfeitoOndaVisual(portal2, 1.8f, new Color(0.64f, 0.18f, 1.0f, 0.95f), 0.70f);
+
+                CentralDeAvisos.AvisarInimigosEspeciaisBoss(this, portal1, 2, ModificadorInimigo.Nenhum, garantirModificadoresAleatorios: true);
+                CentralDeAvisos.AvisarInimigosEspeciaisBoss(this, portal2, 2, ModificadorInimigo.Nenhum, garantirModificadoresAleatorios: true);
+                CentralDeAvisos.PublicarLog("[Sephiroth] FORMA TREVAS ativada! 2 portais do vazio invocaram inimigos com modificadores garantidos!");
+            }
+        }
+
+        private void AtualizarPulsosCarregamentoBoss()
         {
             _tempoProximoPulsoEnergia -= Time.unscaledDeltaTime;
             if (_tempoProximoPulsoEnergia <= 0f)
             {
                 _tempoProximoPulsoEnergia = 0.72f;
-                Color corPulso = _tipoBoss == TipoBoss.Invocador
-                    ? new Color(0.18f, 1.0f, 0.42f, 0.92f)
-                    : new Color(1.0f, 0.16f, 0.38f, 0.90f);
-                CriarEfeitoOndaVisual(transform.position, 3.2f, corPulso, 0.55f, usarTempoNaoEscalado: true);
+                Color corPulso = _tipoBoss.ObterCorTema();
+                CriarEfeitoOndaVisual(transform.position, 3.3f, corPulso, 0.55f, usarTempoNaoEscalado: true);
             }
         }
 
@@ -792,6 +1090,10 @@ namespace TowerDefense.Combate
             if (_encerrado || duracao <= 0f)
                 return;
 
+            // Sephiroth na Forma Luz é imune a lentidão
+            if (_tipoBoss == TipoBoss.Sephiroth && _sephirothFormaLuz)
+                return;
+
             fator = Mathf.Clamp01(fator);
             if (Time.time >= _lentidaoAte || fator < _fatorLentidao)
                 _fatorLentidao = fator;
@@ -800,23 +1102,32 @@ namespace TowerDefense.Combate
 
         public void ReceberDano(int dano)
         {
-            ReceberDanoInterno(dano, temElementoAtaque: false, Elemento.Neutro);
+            ReceberDanoInterno(dano, temElementoAtaque: false, Elemento.Neutro, false, Elemento.Neutro);
         }
 
         public void ReceberDano(int dano, Elemento elementoAtaque)
         {
-            ReceberDanoInterno(dano, temElementoAtaque: true, elementoAtaque);
+            ReceberDanoInterno(dano, temElementoAtaque: true, elementoAtaque, false, Elemento.Neutro);
         }
 
-        private void ReceberDanoInterno(int dano, bool temElementoAtaque, Elemento elementoAtaque)
+        public void ReceberDano(int dano, Elemento elementoAtaque, bool temElementoSecundario, Elemento elementoSecundario)
+        {
+            ReceberDanoInterno(dano, temElementoAtaque: true, elementoAtaque, temElementoSecundario, elementoSecundario);
+        }
+
+        private void ReceberDanoInterno(int dano, bool temElementoAtaque, Elemento elementoAtaque,
+            bool temElementoSecundario, Elemento elementoSecundario)
         {
             if (_encerrado || dano <= 0 || InvulneravelPorQte)
                 return;
 
+            _ultimoTempoDano = Time.time;
+
             int danoFinal = dano;
             if (temElementoAtaque && _temElemento)
             {
-                float multiplicador = ElementoExtensions.ObterMultiplicadorDano(elementoAtaque, _elemento);
+                float multiplicador = ElementoExtensions.ObterMultiplicadorDano(
+                    elementoAtaque, temElementoSecundario, elementoSecundario, _elemento);
                 if (!Mathf.Approximately(multiplicador, 1.0f))
                 {
                     danoFinal = (int)System.Math.Round(dano * (double)multiplicador,
@@ -827,7 +1138,24 @@ namespace TowerDefense.Combate
                 }
             }
 
-            _vidaAtual = Mathf.Max(0, _vidaAtual - danoFinal);
+            // Absorção por Armadura de Gelo (Toshiro Hitsugaya)
+            if (_escudoAtual > 0)
+            {
+                int absorvido = Mathf.Min(_escudoAtual, danoFinal);
+                _escudoAtual -= absorvido;
+                danoFinal -= absorvido;
+                AtualizarBarraDeEscudo();
+
+                if (_escudoAtual <= 0)
+                {
+                    CriarEfeitoOndaVisual(transform.position, 2.2f, new Color(0.68f, 0.96f, 1.0f, 0.92f), 0.35f);
+                    CentralDeAvisos.PublicarLog("[Toshiro] Armadura de Gelo quebrada! Regeneração interrompida!");
+                }
+            }
+
+            if (danoFinal > 0)
+                _vidaAtual = Mathf.Max(0, _vidaAtual - danoFinal);
+
             AtualizarBarraDeVida();
             CentralDeAvisos.AvisarInimigoRecebeuDano(this, danoFinal, _vidaAtual);
 
@@ -837,64 +1165,292 @@ namespace TowerDefense.Combate
                 return;
             }
 
-            if (_tipoBoss == TipoBoss.Mago)
-            {
-                VerificarLimiaresDeVidaBossMago();
-            }
-            else if (_tipoBoss == TipoBoss.Invocador)
-            {
-                VerificarLimiarDeVidaBossInvocador();
-            }
+            if (EhBoss)
+                VerificarLimiaresDeVidaBoss();
         }
 
-        private void VerificarLimiarDeVidaBossInvocador()
+        private void VerificarLimiaresDeVidaBoss()
         {
-            float fracaoVida = (float)_vidaAtual / _vidaMaximaEfetiva;
-            if (!_ataqueDeletarJaDisparado && fracaoVida <= 0.50f)
-            {
-                _ataqueDeletarJaDisparado = true;
-                _carregandoAtaqueMortal = true;
-                _tempoProximoPulsoEnergia = 0f;
-                CentralDeAvisos.AvisarQteOrbesIniciado(this, quantidadeOrbes: 5, DuracaoCargaAtaqueMortal);
-            }
-        }
-
-        private void VerificarLimiaresDeVidaBossMago()
-        {
-            float fracaoVida = (float)_vidaAtual / _vidaMaximaEfetiva;
-
-            // A cada 25% de vida perdida (75%, 50%, 25%), lança raio que atordoa torre aleatória por 20s
-            while (_proximoLimiarRaioStun > 0.01f && fracaoVida <= _proximoLimiarRaioStun)
-            {
-                _proximoLimiarRaioStun -= 0.25f;
-                DispararRaioStunTorreAleatoria(DuracaoStunRaioMago);
-            }
-
-            // Abaixo de 50% de vida, inicia carregamento de 8s + QTE para deletar uma torre aleatória
-            if (!_ataqueDeletarJaDisparado && fracaoVida < 0.50f)
-            {
-                _ataqueDeletarJaDisparado = true;
-                IniciarCarregamentoAtaqueMortal();
-            }
-        }
-
-        private void DispararRaioStunTorreAleatoria(float duracaoStun)
-        {
-            Torre alvo = SortearTorreAleatoria(preferirNaoAtordoada: true);
-            if (alvo == null)
+            if (_vidaMaximaEfetiva <= 0 || _carregandoAtaqueMortal)
                 return;
 
-            CriarEfeitoRaioVisual(transform.position, alvo.transform.position, new Color(0.35f, 0.85f, 1.0f, 1f), 0.16f);
-            CentralDeAvisos.AvisarRaioAtordoarTorre(this, alvo, duracaoStun);
+            float fracao = (float)_vidaAtual / _vidaMaximaEfetiva;
+
+            switch (_tipoBoss)
+            {
+                case TipoBoss.SuguruGeto:
+                    if (!_qte75Disparado && fracao <= 0.75f)
+                    {
+                        _qte75Disparado = true;
+                        IniciarQteBoss(1, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.OrbesVerdes,
+                            Titulo = "SUGURU GETO — MALDIÇÕES!",
+                            Subtitulo = "CLIQUE NAS 5 BOLINHAS VERDES EM 8 SEGUNDOS!",
+                            CorTema = new Color(0.22f, 0.96f, 0.48f, 1f),
+                            QuantidadeAlvo = 5,
+                            DuracaoSegundos = 8.0f
+                        });
+                    }
+                    else if (!_qte50Disparado && fracao <= 0.50f)
+                    {
+                        _qte50Disparado = true;
+                        IniciarQteBoss(2, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.OrbesVerdes,
+                            Titulo = "SUGURU GETO — ENXAME AMALDIÇOADO!",
+                            Subtitulo = "CLIQUE NAS 7 BOLINHAS VERDES EM 8 SEGUNDOS!",
+                            CorTema = new Color(0.22f, 0.96f, 0.48f, 1f),
+                            QuantidadeAlvo = 7,
+                            DuracaoSegundos = 8.0f
+                        });
+                    }
+                    else if (!_qte25Disparado && fracao <= 0.25f)
+                    {
+                        _qte25Disparado = true;
+                        IniciarQteBoss(3, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.OrbesVerdes,
+                            Titulo = "SUGURU GETO — UZUMAKI!",
+                            Subtitulo = "CLIQUE NAS 10 BOLINHAS VERDES EM 8s OU 2 PERSONAGENS SERÃO DESTRUÍDOS!",
+                            CorTema = new Color(0.76f, 0.34f, 1.0f, 1f),
+                            QuantidadeAlvo = 10,
+                            DuracaoSegundos = 8.0f,
+                            DestaqueGrande = "UZUMAKI"
+                        });
+                    }
+                    break;
+
+                case TipoBoss.KilluaZoldyck:
+                    if (!_qte75Disparado && fracao <= 0.75f)
+                    {
+                        _qte75Disparado = true;
+                        IniciarQteBoss(1, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.Setas,
+                            Titulo = "KILLUA ZOLDYCK — VELOCIDADE DIVINA!",
+                            Subtitulo = "APERTE AS 10 SETAS EM 8s PARA EVITAR O TELEPORTE!",
+                            CorTema = new Color(0.40f, 0.90f, 1.0f, 1f),
+                            Setas = GerarSequenciaSetasAleatorias(10),
+                            QuantidadeAlvo = 10,
+                            DuracaoSegundos = 8.0f
+                        });
+                    }
+                    else if (!_qte50Disparado && fracao <= 0.50f)
+                    {
+                        _qte50Disparado = true;
+                        IniciarQteBoss(2, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.Setas,
+                            Titulo = "KILLUA ZOLDYCK — KANMURU!",
+                            Subtitulo = "APERTE AS 10 SETAS EM 8s PARA EVITAR O TELEPORTE!",
+                            CorTema = new Color(0.40f, 0.90f, 1.0f, 1f),
+                            Setas = GerarSequenciaSetasAleatorias(10),
+                            QuantidadeAlvo = 10,
+                            DuracaoSegundos = 8.0f
+                        });
+                    }
+                    else if (!_qte25Disparado && fracao <= 0.25f)
+                    {
+                        _qte25Disparado = true;
+                        IniciarQteBoss(3, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.Setas,
+                            Titulo = "KILLUA ZOLDYCK — NARUKAMI LETAL!",
+                            Subtitulo = "APERTE 20 SETAS EM 15s OU OS 2 PERSONAGENS MAIS PRÓXIMOS SERÃO DESTRUÍDOS!",
+                            CorTema = new Color(1.0f, 0.86f, 0.22f, 1f),
+                            Setas = GerarSequenciaSetasAleatorias(20),
+                            QuantidadeAlvo = 20,
+                            DuracaoSegundos = 15.0f
+                        });
+                    }
+                    break;
+
+                case TipoBoss.Akainu:
+                    if (!_qte75Disparado && fracao <= 0.75f)
+                    {
+                        _qte75Disparado = true;
+                        IniciarQteBoss(1, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.BarraEspaco,
+                            Titulo = "AKAINU — METEORO / CHUVA DE MAGMA!",
+                            Subtitulo = "APERTE [ESPAÇO] 10 VEZES EM ATÉ 10s PARA CONTER O METEORO!",
+                            CorTema = new Color(1.0f, 0.36f, 0.14f, 1f),
+                            QuantidadeAlvo = 10,
+                            DuracaoSegundos = 10.0f
+                        });
+                    }
+                    else if (!_qte50Disparado && fracao <= 0.50f)
+                    {
+                        _qte50Disparado = true;
+                        IniciarQteBoss(2, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.BarraEspaco,
+                            Titulo = "AKAINU — METEORO / CHUVA DE MAGMA!",
+                            Subtitulo = "APERTE [ESPAÇO] 15 VEZES EM ATÉ 10s PARA CONTER O METEORO!",
+                            CorTema = new Color(1.0f, 0.32f, 0.12f, 1f),
+                            QuantidadeAlvo = 15,
+                            DuracaoSegundos = 10.0f
+                        });
+                    }
+                    else if (!_qte25Disparado && fracao <= 0.25f)
+                    {
+                        _qte25Disparado = true;
+                        IniciarQteBoss(3, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.BarraEspaco,
+                            Titulo = "AKAINU — RYUSEI KAZAN FINAL!",
+                            Subtitulo = "APERTE [ESPAÇO] 30 VEZES EM 10s OU 2 TORRES SERÃO DESTRUÍDAS!",
+                            CorTema = new Color(1.0f, 0.22f, 0.10f, 1f),
+                            QuantidadeAlvo = 30,
+                            DuracaoSegundos = 10.0f
+                        });
+                    }
+                    break;
+
+                case TipoBoss.ToshiroHitsugaya:
+                    // Armadura de Gelo a cada 25% de vida perdida (escudo = 10% da vida máxima)
+                    if (!_armadura75Disparada && fracao <= 0.75f)
+                    {
+                        _armadura75Disparada = true;
+                        AtivarArmaduraDeGelo();
+                    }
+                    if (!_armadura50Disparada && fracao <= 0.50f)
+                    {
+                        _armadura50Disparada = true;
+                        AtivarArmaduraDeGelo();
+                    }
+                    if (!_armadura25Disparada && fracao <= 0.25f)
+                    {
+                        _armadura25Disparada = true;
+                        AtivarArmaduraDeGelo();
+                    }
+
+                    // QTE Zero Absoluto em 75%, 50% e 25%
+                    if (!_qte75Disparado && fracao <= 0.75f)
+                    {
+                        _qte75Disparado = true;
+                        IniciarQteBoss(1, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.CristaisGelo,
+                            Titulo = "TOSHIRO — ZERO ABSOLUTO!",
+                            Subtitulo = "CLIQUE NOS 5 CRISTAIS DE GELO EM 8 SEGUNDOS!",
+                            CorTema = new Color(0.54f, 0.94f, 1.0f, 1f),
+                            QuantidadeAlvo = 5,
+                            DuracaoSegundos = 8.0f,
+                            BordaCongelada = true
+                        });
+                    }
+                    else if (!_qte50Disparado && fracao <= 0.50f)
+                    {
+                        _qte50Disparado = true;
+                        IniciarQteBoss(2, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.CristaisGelo,
+                            Titulo = "TOSHIRO — CONGELAMENTO DO TEMPO!",
+                            Subtitulo = "CLIQUE NOS 8 CRISTAIS DE GELO EM 8 SEGUNDOS!",
+                            CorTema = new Color(0.54f, 0.94f, 1.0f, 1f),
+                            QuantidadeAlvo = 8,
+                            DuracaoSegundos = 8.0f,
+                            BordaCongelada = true
+                        });
+                    }
+                    else if (!_qte25Disparado && fracao <= 0.25f)
+                    {
+                        _qte25Disparado = true;
+                        IniciarQteBoss(3, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.CristaisGelo,
+                            Titulo = "TOSHIRO — ZERO ABSOLUTO FINAL!",
+                            Subtitulo = "CLIQUE NOS 10 CRISTAIS DE GELO EM 8s OU 2 TORRES SERÃO DESTRUÍDAS!",
+                            CorTema = new Color(0.45f, 0.90f, 1.0f, 1f),
+                            QuantidadeAlvo = 10,
+                            DuracaoSegundos = 8.0f,
+                            BordaCongelada = true
+                        });
+                    }
+                    break;
+
+                case TipoBoss.Sephiroth:
+                    // Distorção do Vazio a cada 25% de vida perdida (troca 2 torres de posição)
+                    if (!_distorcao75Disparada && fracao <= 0.75f)
+                    {
+                        _distorcao75Disparada = true;
+                        ExecutarDistorcaoDoVazioSephiroth();
+                    }
+                    if (!_distorcao50Disparada && fracao <= 0.50f)
+                    {
+                        _distorcao50Disparada = true;
+                        ExecutarDistorcaoDoVazioSephiroth();
+                    }
+                    if (!_distorcao25Disparada && fracao <= 0.25f)
+                    {
+                        _distorcao25Disparada = true;
+                        ExecutarDistorcaoDoVazioSephiroth();
+                    }
+
+                    // QTE Final em 35% de vida — Colapso do Vazio / Supernova (10s, 2 etapas: 4 fendas + 4 letras)
+                    if (!_qte35Disparado && fracao <= 0.35f)
+                    {
+                        _qte35Disparado = true;
+                        IniciarQteBoss(1, new DadosQteBoss
+                        {
+                            Boss = this,
+                            Tipo = TipoQteBoss.FendasELetras,
+                            Titulo = "SEPHIROTH — SUPERNOVA (ETAPA 1/2)!",
+                            Subtitulo = "CLIQUE NAS 4 FENDAS DO VAZIO E DEPOIS DIGITE 4 LETRAS (10s TOTAL)!",
+                            CorTema = new Color(0.84f, 0.54f, 1.0f, 1f),
+                            QuantidadeAlvo = 4,
+                            Letras = GerarSequenciaLetrasAleatorias(4),
+                            DuracaoSegundos = 10.0f,
+                            EscurecerArena = true
+                        });
+                    }
+                    break;
+            }
         }
 
-        private void IniciarCarregamentoAtaqueMortal()
+        private void AtivarArmaduraDeGelo()
         {
+            _escudoMaximo = Mathf.Max(1, Mathf.RoundToInt(_vidaMaximaEfetiva * 0.10f));
+            _escudoAtual = _escudoMaximo;
+            _acumuladorCuraEscudo = 0f;
+            AtualizarBarraDeEscudo();
+            CriarEfeitoOndaVisual(transform.position, 2.4f, new Color(0.56f, 0.94f, 1.0f, 0.92f), 0.42f);
+            CentralDeAvisos.PublicarLog($"[Toshiro] Armadura de Gelo ativada! Escudo de {_escudoMaximo} HP (cura 3%/s enquanto ativo)!");
+        }
+
+        private void ExecutarDistorcaoDoVazioSephiroth()
+        {
+            var par = SortearTorresAleatorias(2);
+            if (par.Count < 2)
+                return;
+
+            CriarEfeitoRaioVisual(par[0].transform.position, par[1].transform.position, new Color(0.76f, 0.34f, 1.0f, 1f), 0.22f);
+            CriarEfeitoOndaVisual(par[0].transform.position, 1.4f, new Color(0.76f, 0.34f, 1.0f, 0.90f), 0.35f);
+            CriarEfeitoOndaVisual(par[1].transform.position, 1.4f, new Color(0.76f, 0.34f, 1.0f, 0.90f), 0.35f);
+            Torre.TrocarPosicoes(par[0], par[1]);
+            CentralDeAvisos.PublicarLog($"[Sephiroth] Distorção do Vazio! Trocou as posições de {par[0].NomePersonagem} e {par[1].NomePersonagem}!");
+        }
+
+        private void IniciarQteBoss(int etapa, DadosQteBoss dados)
+        {
+            _etapaQteAtual = etapa;
             _carregandoAtaqueMortal = true;
             _tempoProximoPulsoEnergia = 0f;
-
-            char[] letras = GerarSequenciaLetrasAleatorias(5);
-            CentralDeAvisos.AvisarQteIniciado(this, letras, DuracaoCargaAtaqueMortal);
+            CentralDeAvisos.AvisarQteSolicitado(dados);
         }
 
         private void AoQteConcluido(Inimigo boss, bool sucesso)
@@ -903,34 +1459,262 @@ namespace TowerDefense.Combate
                 return;
 
             _carregandoAtaqueMortal = false;
+            int etapa = _etapaQteAtual;
 
             if (sucesso)
             {
-                _atordoadoAte = Time.time + DuracaoStunBossQte;
+                float duracaoStun = _tipoBoss == TipoBoss.Sephiroth ? 6.0f : DuracaoStunBossQte;
+                _atordoadoAte = Time.time + duracaoStun;
                 if (_indicadorStunBoss != null)
                     _indicadorStunBoss.SetActive(true);
-                CriarEfeitoOndaVisual(transform.position, 2.4f, new Color(0.24f, 0.92f, 0.56f, 0.90f), 0.40f);
-                string acao = _tipoBoss == TipoBoss.Invocador ? "Invocação cancelada" : "Ataque cancelado";
-                CentralDeAvisos.PublicarLog($"[QTE] Sucesso! {acao} e Boss {_tipoBoss.ObterNome()} atordoado por {DuracaoStunBossQte:0.#}s!");
-            }
-            else if (_tipoBoss == TipoBoss.Invocador)
-            {
-                CriarEfeitoOndaVisual(transform.position, 3.6f, new Color(0.18f, 1.0f, 0.42f, 0.95f), 0.55f);
-                CentralDeAvisos.AvisarCriaturaForteBoss(this);
-            }
-            else
-            {
-                Torre alvo = SortearTorreAleatoria(preferirNaoAtordoada: false);
-                if (alvo != null)
+                CriarEfeitoOndaVisual(transform.position, 2.8f, new Color(0.24f, 0.92f, 0.56f, 0.92f), 0.42f);
+
+                if (_tipoBoss == TipoBoss.Akainu)
                 {
-                    CriarEfeitoRaioVisual(transform.position, alvo.transform.position, new Color(1.0f, 0.14f, 0.22f, 1f), 0.28f);
-                    CentralDeAvisos.AvisarTorreDestruidaPorBoss(this, alvo);
+                    int danoReverso = Mathf.Max(1, Mathf.RoundToInt(_vidaMaximaEfetiva * 0.05f));
+                    _vidaAtual = Mathf.Max(1, _vidaAtual - danoReverso);
+                    AtualizarBarraDeVida();
+                    CriarEfeitoOndaVisual(transform.position, 3.4f, new Color(1.0f, 0.42f, 0.14f, 0.95f), 0.48f);
+                    CentralDeAvisos.PublicarLog($"[QTE] Sucesso! Meteoro explodiu em Akainu (-5% vida) e atordoou por {duracaoStun:0.#}s!");
+                }
+                else if (_tipoBoss == TipoBoss.ToshiroHitsugaya)
+                {
+                    CentralDeAvisos.AvisarTorresDescongeladas();
+                    CentralDeAvisos.PublicarLog($"[QTE] Sucesso! Gelo quebrado, todas as torres descongeladas e Toshiro atordoado por {duracaoStun:0.#}s!");
+                }
+                else if (_tipoBoss == TipoBoss.Sephiroth)
+                {
+                    int danoReverso = Mathf.Max(1, Mathf.RoundToInt(_vidaMaximaEfetiva * 0.15f));
+                    _vidaAtual = Mathf.Max(1, _vidaAtual - danoReverso);
+                    AtualizarBarraDeVida();
+                    CriarEfeitoOndaVisual(transform.position, 4.2f, new Color(0.84f, 0.54f, 1.0f, 0.96f), 0.55f);
+                    CentralDeAvisos.PublicarLog($"[QTE] COLAPSO REVERSO! Sephiroth perdeu 15% de vida e foi atordoado por {duracaoStun:0.#}s!");
                 }
                 else
                 {
-                    CentralDeAvisos.PublicarLog("[Boss Mago] Raio destruidor disparado, mas não havia torres no mapa.");
+                    CentralDeAvisos.PublicarLog($"[QTE] Sucesso! Ataque de {_tipoBoss.ObterNome()} cancelado e chefe atordoado por {duracaoStun:0.#}s!");
+                }
+                return;
+            }
+
+            // --- Penalidades por FALHA no QTE de cada Boss ---
+            switch (_tipoBoss)
+            {
+                case TipoBoss.SuguruGeto:
+                    if (etapa >= 3)
+                    {
+                        // Uzumaki (25%): destrói 2 personagens aleatórios no mapa
+                        CriarEfeitoOndaVisual(transform.position, 4.2f, new Color(0.68f, 0.22f, 1.0f, 0.96f), 0.60f);
+                        int destruidas = DestruirTorresAleatorias(2, new Color(0.72f, 0.22f, 1.0f, 1f));
+                        CentralDeAvisos.PublicarLog($"[Suguru Geto] UZUMAKI falhou! {destruidas} personagem(ns) destruído(s)!");
+                    }
+                    else
+                    {
+                        CriarEfeitoOndaVisual(transform.position, 3.6f, new Color(0.18f, 1.0f, 0.42f, 0.95f), 0.55f);
+                        CentralDeAvisos.AvisarCriaturaForteBoss(this);
+                    }
+                    break;
+
+                case TipoBoss.KilluaZoldyck:
+                    if (etapa >= 3)
+                    {
+                        // 25%: raios nos 2 personagens mais próximos (em qualquer lugar do mapa), destruindo-os
+                        var proximas = ObterTorresMaisProximas(2);
+                        for (int i = 0; i < proximas.Count; i++)
+                        {
+                            CriarEfeitoRaioVisual(transform.position, proximas[i].transform.position, new Color(0.45f, 0.92f, 1.0f, 1f), 0.30f);
+                            CentralDeAvisos.AvisarTorreDestruidaPorBoss(this, proximas[i]);
+                        }
+                        CentralDeAvisos.PublicarLog($"[Killua] QTE final falhou! Raios destruíram {proximas.Count} personagem(ns) mais próximo(s)!");
+                    }
+                    else
+                    {
+                        // 75% e 50%: teleporta para frente 20% do tamanho total do caminho
+                        Vector3 posAntes = transform.position;
+                        float distAvanco = _comprimentoTotalCaminho * 0.20f;
+                        AvancarNoCaminhoPorDistancia(distAvanco);
+                        CriarEfeitoRaioVisual(posAntes, transform.position, new Color(0.42f, 0.92f, 1.0f, 1f), 0.26f);
+                        CriarEfeitoOndaVisual(transform.position, 2.2f, new Color(0.42f, 0.92f, 1.0f, 0.92f), 0.38f);
+                        CentralDeAvisos.PublicarLog("[Killua] QTE falhou! Teleportou 20% do caminho à frente!");
+                    }
+                    break;
+
+                case TipoBoss.Akainu:
+                    // Falha: atordoa TODAS as torres do mapa por 6s + gera 3 inimigos Explosivos (+ destrói 2 torres no último QTE)
+                    CriarEfeitoOndaVisual(transform.position, 6.0f, new Color(1.0f, 0.28f, 0.10f, 0.95f), 0.60f);
+                    var todasTorres = new List<Torre>(Torre.TorresAtivas);
+                    for (int i = 0; i < todasTorres.Count; i++)
+                    {
+                        if (todasTorres[i] != null)
+                            CentralDeAvisos.AvisarRaioAtordoarTorre(this, todasTorres[i], 6.0f);
+                    }
+                    CentralDeAvisos.AvisarInimigosEspeciaisBoss(this, transform.position, 3, ModificadorInimigo.Explosivo, false);
+
+                    if (etapa >= 3)
+                    {
+                        int destr = DestruirTorresAleatorias(2, new Color(1.0f, 0.26f, 0.10f, 1f));
+                        CentralDeAvisos.PublicarLog($"[Akainu] Meteoro final falhou! Todas as torres atordoadas (6s), 3 Explosivos invocados e {destr} torre(s) destruída(s)!");
+                    }
+                    else
+                    {
+                        CentralDeAvisos.PublicarLog("[Akainu] Meteoro falhou! Todas as torres atordoadas por 6s e 3 inimigos Explosivos gerados!");
+                    }
+                    break;
+
+                case TipoBoss.ToshiroHitsugaya:
+                    // Falha: congela metade das torres aleatórias por 12s + invoca 4 Deceleradores (+ destrói 2 torres na 3ª vez)
+                    CriarEfeitoOndaVisual(transform.position, 6.0f, new Color(0.56f, 0.94f, 1.0f, 0.95f), 0.60f);
+                    int metade = Mathf.Max(1, Mathf.CeilToInt(Torre.TorresAtivas.Count * 0.5f));
+                    var congeladas = SortearTorresAleatorias(metade);
+                    for (int i = 0; i < congeladas.Count; i++)
+                        CentralDeAvisos.AvisarRaioAtordoarTorre(this, congeladas[i], 12.0f);
+
+                    CentralDeAvisos.AvisarInimigosEspeciaisBoss(this, transform.position, 4, ModificadorInimigo.Decelerador, false);
+
+                    if (etapa >= 3)
+                    {
+                        int destr = DestruirTorresAleatorias(2, new Color(0.54f, 0.94f, 1.0f, 1f));
+                        CentralDeAvisos.PublicarLog($"[Toshiro] Zero Absoluto falhou! {congeladas.Count} torre(s) congeladas (12s), 4 Deceleradores e {destr} torre(s) destruída(s)!");
+                    }
+                    else
+                    {
+                        CentralDeAvisos.PublicarLog($"[Toshiro] Zero Absoluto falhou! {congeladas.Count} torre(s) congeladas por 12s e 4 Deceleradores invocados!");
+                    }
+                    break;
+
+                case TipoBoss.Sephiroth:
+                    // Falha Supernova: deleta 3 torres aleatórias, cura 15% da vida e atordoa o resto das torres por 4s
+                    CriarEfeitoOndaVisual(transform.position, 6.5f, new Color(0.76f, 0.24f, 1.0f, 0.96f), 0.65f);
+                    int deletadas = DestruirTorresAleatorias(3, new Color(0.82f, 0.36f, 1.0f, 1f));
+                    CurarPorcentagem(0.15f);
+                    var restantes = new List<Torre>(Torre.TorresAtivas);
+                    for (int i = 0; i < restantes.Count; i++)
+                    {
+                        if (restantes[i] != null)
+                            CentralDeAvisos.AvisarRaioAtordoarTorre(this, restantes[i], 4.0f);
+                    }
+                    CentralDeAvisos.PublicarLog($"[Sephiroth] SUPERNOVA! {deletadas} torre(s) deletada(s), Boss curado em 15% e demais torres atordoadas por 4s!");
+                    break;
+            }
+        }
+
+        private void AvancarNoCaminhoPorDistancia(float distanciaExtra)
+        {
+            if (_pontosCaminho == null || _pontosCaminho.Count < 2 || distanciaExtra <= 0f)
+                return;
+
+            float restante = distanciaExtra;
+            Vector3 pos = transform.position;
+
+            while (restante > 0.001f && _indicePontoAtual < _pontosCaminho.Count)
+            {
+                Vector3 alvo = _pontosCaminho[_indicePontoAtual];
+                float distSegmento = Vector3.Distance(pos, alvo);
+                if (restante >= distSegmento)
+                {
+                    pos = alvo;
+                    _distanciaPercorrida += distSegmento;
+                    restante -= distSegmento;
+                    _indicePontoAtual++;
+                }
+                else
+                {
+                    pos = Vector3.MoveTowards(pos, alvo, restante);
+                    _distanciaPercorrida += restante;
+                    restante = 0f;
                 }
             }
+
+            transform.position = pos;
+            if (_indicePontoAtual >= _pontosCaminho.Count)
+                ChegarNaBase();
+        }
+
+        private static DirecaoSetaQte[] GerarSequenciaSetasAleatorias(int quantidade)
+        {
+            var setas = new DirecaoSetaQte[quantidade];
+            int anterior = -1;
+            for (int i = 0; i < quantidade; i++)
+            {
+                int sorteada;
+                do
+                {
+                    sorteada = Random.Range(0, 4);
+                } while (sorteada == anterior);
+
+                setas[i] = (DirecaoSetaQte)sorteada;
+                anterior = sorteada;
+            }
+            return setas;
+        }
+
+        private List<Torre> ObterTorresMaisProximas(int quantidade)
+        {
+            var resultado = new List<Torre>();
+            var torres = Torre.TorresAtivas;
+            if (torres == null || torres.Count == 0 || quantidade <= 0)
+                return resultado;
+
+            var copia = new List<Torre>(torres.Count);
+            for (int i = 0; i < torres.Count; i++)
+            {
+                if (torres[i] != null)
+                    copia.Add(torres[i]);
+            }
+
+            Vector3 origem = transform.position;
+            copia.Sort((a, b) =>
+                Vector2.SqrMagnitude((Vector2)(a.transform.position - origem))
+                    .CompareTo(Vector2.SqrMagnitude((Vector2)(b.transform.position - origem))));
+
+            int limite = Mathf.Min(quantidade, copia.Count);
+            for (int i = 0; i < limite; i++)
+                resultado.Add(copia[i]);
+
+            return resultado;
+        }
+
+        private static List<Torre> SortearTorresAleatorias(int quantidade)
+        {
+            var resultado = new List<Torre>();
+            var torres = Torre.TorresAtivas;
+            if (torres == null || torres.Count == 0 || quantidade <= 0)
+                return resultado;
+
+            var pool = new List<Torre>(torres.Count);
+            for (int i = 0; i < torres.Count; i++)
+            {
+                if (torres[i] != null)
+                    pool.Add(torres[i]);
+            }
+
+            int limite = Mathf.Min(quantidade, pool.Count);
+            for (int i = 0; i < limite; i++)
+            {
+                int idx = Random.Range(0, pool.Count);
+                resultado.Add(pool[idx]);
+                pool.RemoveAt(idx);
+            }
+            return resultado;
+        }
+
+        private int DestruirTorresAleatorias(int quantidade, Color corRaio)
+        {
+            var alvos = SortearTorresAleatorias(quantidade);
+            for (int i = 0; i < alvos.Count; i++)
+            {
+                CriarEfeitoRaioVisual(transform.position, alvos[i].transform.position, corRaio, 0.28f);
+                CentralDeAvisos.AvisarTorreDestruidaPorBoss(this, alvos[i]);
+            }
+            return alvos.Count;
+        }
+
+        private static void CriarPocaDeLavaVisual(Vector3 posicao, float duracao)
+        {
+            var obj = new GameObject("PocaDeLavaAkainu");
+            obj.transform.position = posicao;
+            var efeito = obj.AddComponent<EfeitoPocaLavaVisual>();
+            efeito.Iniciar(duracao);
         }
 
         private static char[] GerarSequenciaLetrasAleatorias(int quantidade)
@@ -949,37 +1733,6 @@ namespace TowerDefense.Combate
                 anterior = sorteada;
             }
             return letras;
-        }
-
-        private static Torre SortearTorreAleatoria(bool preferirNaoAtordoada)
-        {
-            var torres = Torre.TorresAtivas;
-            if (torres == null || torres.Count == 0)
-                return null;
-
-            var candidatas = new List<Torre>(torres.Count);
-            if (preferirNaoAtordoada)
-            {
-                for (int i = 0; i < torres.Count; i++)
-                {
-                    if (torres[i] != null && !torres[i].EstaAtordoada)
-                        candidatas.Add(torres[i]);
-                }
-            }
-
-            if (candidatas.Count == 0)
-            {
-                for (int i = 0; i < torres.Count; i++)
-                {
-                    if (torres[i] != null)
-                        candidatas.Add(torres[i]);
-                }
-            }
-
-            if (candidatas.Count == 0)
-                return null;
-
-            return candidatas[Random.Range(0, candidatas.Count)];
         }
 
         private void Morrer()
@@ -1007,6 +1760,12 @@ namespace TowerDefense.Combate
                 int quantidadeClones = stacksClonador * 3; // 3 ou 6
                 int vidaPorClone = Mathf.Max(1, Mathf.RoundToInt(_vidaMaximaEfetiva / 3f));
                 CentralDeAvisos.AvisarClonesSolicitados(this, quantidadeClones, vidaPorClone, _indicePontoAtual, _distanciaPercorrida);
+            }
+
+            if (EhBoss)
+            {
+                GerenciadorDeEquipe.LiberarBossNaLoja(_tipoBoss);
+                CentralDeAvisos.AvisarBossDerrotado(_tipoBoss);
             }
 
             CentralDeAvisos.AvisarInimigoMorreu(this, RecompensaOuro);
@@ -1117,6 +1876,80 @@ namespace TowerDefense.Combate
             float fracao = Mathf.Clamp01((float)_vidaAtual / _vidaMaximaEfetiva);
             _barraVidaPreenchimento.localScale = new Vector3(fracao, 1f, 1f);
             _barraVidaPreenchimento.localPosition = new Vector3((fracao - 1f) * 0.5f, 0f, 0f);
+        }
+
+        private void CriarBarraDeEscudoSeNecessario()
+        {
+            if (_barraEscudoFundo != null)
+                return;
+
+            _barraEscudoFundo = new GameObject("BarraEscudoFundo");
+            _barraEscudoFundo.transform.SetParent(transform, false);
+            _barraEscudoFundo.transform.localPosition = new Vector3(0f, 0.78f, 0f);
+            _barraEscudoFundo.transform.localScale = new Vector3(0.92f, 0.09f, 1f);
+            var fundoSr = _barraEscudoFundo.AddComponent<SpriteRenderer>();
+            fundoSr.sprite = FabricaSprites.Quadrado;
+            fundoSr.color = new Color(0.08f, 0.14f, 0.22f, 0.92f);
+            fundoSr.sortingOrder = 15;
+
+            var fillObj = new GameObject("BarraEscudoPreenchimento");
+            fillObj.transform.SetParent(_barraEscudoFundo.transform, false);
+            fillObj.transform.localPosition = Vector3.zero;
+            fillObj.transform.localScale = Vector3.one;
+            var fillSr = fillObj.AddComponent<SpriteRenderer>();
+            fillSr.sprite = FabricaSprites.Quadrado;
+            fillSr.color = new Color(0.50f, 0.94f, 1.0f, 1f);
+            fillSr.sortingOrder = 16;
+
+            _barraEscudoPreenchimento = fillObj.transform;
+            _barraEscudoFundo.SetActive(false);
+        }
+
+        private void AtualizarBarraDeEscudo()
+        {
+            if (_barraEscudoFundo == null || _barraEscudoPreenchimento == null)
+                return;
+
+            bool visivel = _escudoAtual > 0 && _escudoMaximo > 0;
+            _barraEscudoFundo.SetActive(visivel);
+            if (!visivel)
+                return;
+
+            float fracao = Mathf.Clamp01((float)_escudoAtual / _escudoMaximo);
+            _barraEscudoPreenchimento.localScale = new Vector3(fracao, 1f, 1f);
+            _barraEscudoPreenchimento.localPosition = new Vector3((fracao - 1f) * 0.5f, 0f, 0f);
+        }
+
+        private class EfeitoPocaLavaVisual : MonoBehaviour
+        {
+            private SpriteRenderer _sr;
+            private float _duracao;
+
+            public void Iniciar(float duracao)
+            {
+                _duracao = Mathf.Max(0.5f, duracao);
+                _sr = gameObject.AddComponent<SpriteRenderer>();
+                _sr.sprite = FabricaSprites.Circulo;
+                _sr.color = new Color(1.0f, 0.34f, 0.08f, 0.58f);
+                _sr.sortingOrder = 4;
+                transform.localScale = new Vector3(1.55f, 1.55f, 1f);
+                StartCoroutine(Animar());
+            }
+
+            private IEnumerator Animar()
+            {
+                float t = 0f;
+                while (t < _duracao)
+                {
+                    t += Time.deltaTime;
+                    float pulso = 1.48f + Mathf.Sin(t * 7f) * 0.12f;
+                    transform.localScale = new Vector3(pulso, pulso, 1f);
+                    float fade = t > _duracao - 0.5f ? Mathf.Clamp01((_duracao - t) / 0.5f) : 1f;
+                    _sr.color = new Color(1.0f, 0.34f, 0.08f, 0.58f * fade);
+                    yield return null;
+                }
+                Destroy(gameObject);
+            }
         }
 
         /// <summary>

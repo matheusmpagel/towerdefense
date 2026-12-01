@@ -342,6 +342,8 @@ namespace TowerDefense.UI
 
             ConstruirMenuPrincipal(canvasObj.transform);
             ConstruirTelaPersonagens(canvasObj.transform);
+            var painelCodigoSecreto = gameObject.AddComponent<PainelCodigoSecreto>();
+            painelCodigoSecreto.Construir(_telaPersonagens.transform, _fonteRetro);
             ConstruirTelaMapas(canvasObj.transform);
             ConstruirModalAvisoSemEquipe(canvasObj.transform);
 
@@ -1545,7 +1547,9 @@ namespace TowerDefense.UI
             {
                 var card = _cards[i];
                 bool passaNome = !filtrarNome || card.NomeNormalizado.Contains(termoNormalizado);
-                bool passaElemento = !filtrarElemento || _filtrosElementos.Contains(card.Prefab.Elemento);
+                bool passaElemento = !filtrarElemento
+                    || _filtrosElementos.Contains(card.Prefab.Elemento)
+                    || (card.Prefab.TemElementoSecundario && _filtrosElementos.Contains(card.Prefab.ElementoSecundario));
                 bool passaSerie = !filtrarSerie || _filtrosSeries.Contains(card.Prefab.Serie);
                 bool exibir = passaNome && passaElemento && passaSerie;
 
@@ -1618,10 +1622,10 @@ namespace TowerDefense.UI
             iconeImg.color = prefab.CorBase;
             iconeImg.preserveAspect = true;
 
-            // Mini círculo com o símbolo do elemento no canto superior direito do card
+            // Mini círculo com o símbolo do elemento no canto superior direito do card (suporta elemento duplo meio-a-meio)
             PainelGuiaDoJogo.CriarBadgeElemento(fundoObj.transform, "BadgeElementoCard",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-8f, -8f), 32f, prefab.Elemento);
+                new Vector2(-8f, -8f), 32f, prefab.Elemento, prefab.TemElementoSecundario, prefab.ElementoSecundario);
 
             // Cadeado no canto superior esquerdo (visível enquanto o personagem estiver trancado)
             var cadeadoObj = new GameObject("IconeCadeadoCard");
@@ -1689,6 +1693,8 @@ namespace TowerDefense.UI
                 bool selecionado = card.Prefab == _personagemEmFoco;
                 bool desbloqueado = GerenciadorDeEquipe.EstaDesbloqueado(card.Prefab);
                 bool equipado = GerenciadorDeEquipe.EstaEquipado(card.Prefab);
+                bool disponivelLoja = GerenciadorDeEquipe.EstaDisponivelNaLoja(card.Prefab);
+                GerenciadorDeEquipe.EhPersonagemDeBoss(card.Prefab, out TipoBoss tipoBossCard);
 
                 if (card.OverlayCadeado != null)
                     card.OverlayCadeado.SetActive(!desbloqueado);
@@ -1697,7 +1703,7 @@ namespace TowerDefense.UI
                 {
                     card.IconeSprite.color = desbloqueado
                         ? card.Prefab.CorBase
-                        : Color.Lerp(card.Prefab.CorBase, new Color(0.14f, 0.16f, 0.22f, 1f), 0.52f);
+                        : Color.Lerp(card.Prefab.CorBase, new Color(0.14f, 0.16f, 0.22f, 1f), disponivelLoja ? 0.52f : 0.72f);
                 }
 
                 card.Borda.color = selecionado
@@ -1706,7 +1712,9 @@ namespace TowerDefense.UI
                         ? new Color(0.24f, 0.78f, 0.42f, 1f)
                         : (desbloqueado
                             ? new Color(0.32f, 0.54f, 0.78f, 1f)
-                            : new Color(0.22f, 0.26f, 0.34f, 1f)));
+                            : (!disponivelLoja
+                                ? new Color(0.66f, 0.20f, 0.34f, 1f)
+                                : new Color(0.22f, 0.26f, 0.34f, 1f))));
 
                 card.Fundo.color = selecionado
                     ? new Color(0.16f, 0.24f, 0.36f, 1f)
@@ -1723,6 +1731,11 @@ namespace TowerDefense.UI
                 {
                     card.Badge.text = $"${card.Prefab.CustoOuro} • LIVRE";
                     card.Badge.color = new Color(0.55f, 0.88f, 1.0f, 1f);
+                }
+                else if (!disponivelLoja && tipoBossCard != TipoBoss.Nenhum)
+                {
+                    card.Badge.text = $"CHEFE FASE {tipoBossCard.ObterNumeroFase()}";
+                    card.Badge.color = new Color(1.0f, 0.44f, 0.54f, 1f);
                 }
                 else if (temInicial)
                 {
@@ -1782,7 +1795,7 @@ namespace TowerDefense.UI
                     slot.SpriteIcone.sprite = p.SpriteVisual;
                     slot.SpriteIcone.color = p.CorBase;
                     slot.BadgeElemento.DefinirVisivel(true);
-                    slot.BadgeElemento.DefinirElemento(p.Elemento);
+                    slot.BadgeElemento.DefinirElementos(p.Elemento, p.TemElementoSecundario, p.ElementoSecundario);
                     slot.Nome.text = p.NomePersonagem;
                     slot.SubInfo.text = $"${p.CustoOuro} • MÁX. {p.LimitePorMapa}";
                     slot.Borda.color = emFoco
@@ -1819,6 +1832,8 @@ namespace TowerDefense.UI
 
             bool desbloqueado = GerenciadorDeEquipe.EstaDesbloqueado(_personagemEmFoco);
             bool equipado = GerenciadorDeEquipe.EstaEquipado(_personagemEmFoco);
+            bool disponivelLoja = GerenciadorDeEquipe.EstaDisponivelNaLoja(_personagemEmFoco);
+            GerenciadorDeEquipe.EhPersonagemDeBoss(_personagemEmFoco, out TipoBoss tipoBossFoco);
             bool equipeCheia = !equipado && GerenciadorDeEquipe.Equipados.Count >= GerenciadorDeEquipe.MaxEquipados;
             bool temInicial = GerenciadorDeEquipe.TemEscolhaInicialDisponivel;
             int estrelasAtuais = GerenciadorDeEstrelas.Estrelas;
@@ -1826,7 +1841,7 @@ namespace TowerDefense.UI
             _detalheSprite.sprite = _personagemEmFoco.SpriteVisual;
             _detalheSprite.color = desbloqueado
                 ? _personagemEmFoco.CorBase
-                : Color.Lerp(_personagemEmFoco.CorBase, new Color(0.14f, 0.16f, 0.22f, 1f), 0.45f);
+                : Color.Lerp(_personagemEmFoco.CorBase, new Color(0.14f, 0.16f, 0.22f, 1f), disponivelLoja ? 0.45f : 0.68f);
             _detalheNome.text = _personagemEmFoco.NomePersonagem.ToUpperInvariant();
             if (_detalheSerie != null)
                 _detalheSerie.text = $"SÉRIE: {_personagemEmFoco.Serie.ToUpperInvariant()}";
@@ -1841,6 +1856,11 @@ namespace TowerDefense.UI
                 _detalheStatus.text = "STATUS: DESBLOQUEADO";
                 _detalheStatus.color = new Color(0.55f, 0.88f, 1.0f, 1f);
             }
+            else if (!disponivelLoja && tipoBossFoco != TipoBoss.Nenhum)
+            {
+                _detalheStatus.text = $"STATUS: DERROTE O CHEFE DA FASE {tipoBossFoco.ObterNumeroFase()}";
+                _detalheStatus.color = new Color(1.0f, 0.42f, 0.50f, 1f);
+            }
             else if (temInicial)
             {
                 _detalheStatus.text = "STATUS: INICIAL GRÁTIS";
@@ -1853,7 +1873,7 @@ namespace TowerDefense.UI
             }
 
             _badgeElementoDetalhe.DefinirVisivel(true);
-            _badgeElementoDetalhe.DefinirElemento(_personagemEmFoco.Elemento);
+            _badgeElementoDetalhe.DefinirElementos(_personagemEmFoco.Elemento, _personagemEmFoco.TemElementoSecundario, _personagemEmFoco.ElementoSecundario);
             _detalheCusto.text = $"${_personagemEmFoco.CustoOuro}";
             _detalheDano.text = $"{_personagemEmFoco.DanoPorTiro}";
             _detalheAlcance.text = $"{_personagemEmFoco.Alcance:0.0}";
@@ -1879,7 +1899,13 @@ namespace TowerDefense.UI
 
             if (!desbloqueado)
             {
-                if (temInicial)
+                if (!disponivelLoja && tipoBossFoco != TipoBoss.Nenhum)
+                {
+                    _botaoEquiparDesequipar.interactable = false;
+                    _fundoBotaoEquipar.color = CorBotaoDesabilitado;
+                    _textoBotaoEquipar.text = $"DERROTE O CHEFE DA FASE {tipoBossFoco.ObterNumeroFase()}";
+                }
+                else if (temInicial)
                 {
                     _botaoEquiparDesequipar.interactable = true;
                     _fundoBotaoEquipar.color = CorBotaoInicialGratis;

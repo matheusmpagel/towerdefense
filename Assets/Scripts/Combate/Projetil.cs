@@ -24,6 +24,8 @@ namespace TowerDefense.Combate
         private bool _encerrado;
         private bool _temElemento;
         private Elemento _elemento;
+        private bool _temElementoSecundario;
+        private Elemento _elementoSecundario;
 
         private void Awake()
         {
@@ -52,13 +54,16 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
         }
 
-        public void Configurar(Inimigo alvo, int dano, float velocidade, Elemento? elemento = null)
+        public void Configurar(Inimigo alvo, int dano, float velocidade, Elemento? elemento = null,
+            bool temElementoSecundario = false, Elemento elementoSecundario = Elemento.Neutro)
         {
             _alvo = alvo;
             _dano = dano;
             _velocidade = velocidade;
             _temElemento = elemento.HasValue;
             _elemento = elemento ?? Elemento.Neutro;
+            _temElementoSecundario = _temElemento && temElementoSecundario;
+            _elementoSecundario = elementoSecundario;
             _encerrado = false;
 
             if (_alvo != null)
@@ -95,7 +100,7 @@ namespace TowerDefense.Combate
             if (Vector3.SqrMagnitude(transform.position - destino) <= 0.06f)
             {
                 if (_temElemento)
-                    _alvo.ReceberDano(_dano, _elemento);
+                    _alvo.ReceberDano(_dano, _elemento, _temElementoSecundario, _elementoSecundario);
                 else
                     _alvo.ReceberDano(_dano);
                 Encerrar();

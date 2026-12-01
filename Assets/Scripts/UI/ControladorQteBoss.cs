@@ -10,232 +10,443 @@ using TowerDefense.Visual;
 namespace TowerDefense.UI
 {
     /// <summary>
-    /// Controlador de Quick-Time Events (QTE) dos Bosses (New Input System):
-    /// - Boss Mago: 5 letras aleatórias uma por vez em 8 segundos reais.
-    /// - Boss Invocador: 5 círculos verdes brilhantes espalhados pelo mapa clicáveis em 8 segundos reais.
+    /// Controlador unificado de Quick-Time Events (QTE) dos 5 Bosses exclusivos (New Input System ONLY):
+    /// - Suguru Geto: bolinhas verdes no mapa (5, 7 e 10 com destaque "UZUMAKI").
+    /// - Killua Zoldyck: setas direcionais aleatórias na mesma interface de teclado (10 em 8s; 20 em 15s).
+    /// - Akainu: cliques rápidos em ESPAÇO com barra de resistência (10, 15 e 30 em 10s).
+    /// - Toshiro Hitsugaya: cristais de gelo clicáveis no mapa (5, 8 e 10 em 8s) com borda congelada na tela.
+    /// - Sephiroth: Supernova em 2 etapas (4 fendas roxas/brancas no mapa + 4 letras na tela em 10s) com arena escurecida.
     /// Publica o resultado via CentralDeAvisos.AvisarQteConcluido.
     /// </summary>
     public class ControladorQteBoss : MonoBehaviour
     {
-        private enum ModoQte
+        private enum EtapaAtiva
         {
-            Nenhum = 0,
+            Nenhuma = 0,
             Letras = 1,
-            OrbesVerdes = 2
+            Setas = 2,
+            BarraEspaco = 3,
+            AlvosNoMapa = 4
         }
 
-        private const float RaioCliqueOrbe = 0.95f;
+        private enum EstiloAlvoMapa
+        {
+            OrbeVerde,
+            CristalGelo,
+            FendaVazio
+        }
+
+        private const float RaioCliqueAlvo = 1.05f;
 
         private Font _fonte;
         private Camera _cameraPrincipal;
 
-        // UI do modo Letras (Boss Mago)
-        private GameObject _raizPainelLetras;
-        private Text _textoLetraAtual;
-        private Text _textoProgressoLetras;
-        private Text _textoTempoLetras;
-        private Image _barraTempoLetras;
-        private Image[] _etapasLetras;
+        // Overlays atmosféricos (borda congelada do Toshiro, arena escurecida do Sephiroth, texto grande "UZUMAKI")
+        private GameObject _overlayBordaCongelada;
+        private GameObject _overlayArenaEscura;
+        private GameObject _painelDestaqueGrande;
+        private Text _textoDestaqueGrande;
 
-        // UI do modo Orbes Verdes (Boss Invocador — banner no topo para manter o mapa livre)
-        private GameObject _raizBannerOrbes;
-        private Text _textoProgressoOrbes;
-        private Text _textoTempoOrbes;
-        private Image _barraTempoOrbes;
-        private Image[] _etapasOrbes;
+        // UI do painel central de Teclado (Letras, Setas e Barra de Espaço)
+        private GameObject _raizPainelTeclado;
+        private Image _bordaPainelTeclado;
+        private Text _textoTituloTeclado;
+        private Text _textoSubtituloTeclado;
+        private Image _bordaCaixaTecla;
+        private Text _textoTeclaAtual;
+        private Text _textoLegendaTecla;
+        private GameObject _containerBarraResistencia;
+        private Image _barraResistenciaFill;
+        private Text _textoProgressoTeclado;
+        private Text _textoTempoTeclado;
+        private Image _barraTempoTeclado;
 
-        private readonly List<OrbeVerdeInstancia> _orbesAtivos = new List<OrbeVerdeInstancia>();
+        // UI do banner superior de Alvos no Mapa (Orbes Verdes, Cristais de Gelo, Fendas do Vazio)
+        private GameObject _raizBannerMapa;
+        private Image _bordaBannerMapa;
+        private Text _textoTituloMapa;
+        private Text _textoSubtituloMapa;
+        private Image _barraProgressoMapa;
+        private Text _textoProgressoMapa;
+        private Text _textoTempoMapa;
+        private Image _barraTempoMapa;
 
-        private ModoQte _modoAtual = ModoQte.Nenhum;
+        private readonly List<AlvoMapaInstancia> _alvosAtivos = new List<AlvoMapaInstancia>();
+
+        private DadosQteBoss _dadosAtuais;
+        private EtapaAtiva _etapaAtual = EtapaAtiva.Nenhuma;
+        private EstiloAlvoMapa _estiloAlvoAtual;
         private Inimigo _bossAtual;
         private char[] _letras;
+        private DirecaoSetaQte[] _setas;
         private int _totalAlvo;
         private int _progressoAtual;
         private float _duracaoTotal;
         private float _tempoRestante;
+        private float _pulsoCaixaTecla;
 
-        private class OrbeVerdeInstancia
+        private class AlvoMapaInstancia
         {
             public GameObject Raiz;
             public Transform Halo;
             public Transform Anel;
             public float Fase;
+            public EstiloAlvoMapa Estilo;
         }
 
         public void Construir(Transform canvasPai, Font fonte)
         {
-            _fonte = fonte;
+            _fonte = fonte != null ? fonte : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _cameraPrincipal = Camera.main;
 
-            ConstruirPainelLetras(canvasPai);
-            ConstruirBannerOrbes(canvasPai);
+            ConstruirOverlaysAtmosfericos(canvasPai);
+            ConstruirPainelTeclado(canvasPai);
+            ConstruirBannerAlvosMapa(canvasPai);
         }
 
-        private void ConstruirPainelLetras(Transform canvasPai)
+        private void ConstruirOverlaysAtmosfericos(Transform canvasPai)
         {
-            _raizPainelLetras = CriarPainel(canvasPai, "PainelQteBossLetras",
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 30f), new Vector2(540f, 320f), new Color(0.88f, 0.16f, 0.28f, 0.96f));
-
-            var fundoInterno = CriarPainel(_raizPainelLetras.transform, "FundoInterno",
+            // Arena escurecida (Sephiroth — Supernova)
+            _overlayArenaEscura = CriarPainel(canvasPai, "OverlayArenaEscuraQte",
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-10f, -10f), new Color(0.08f, 0.09f, 0.14f, 0.96f));
+                Vector2.zero, Vector2.zero, new Color(0.03f, 0.01f, 0.07f, 0.54f));
+            _overlayArenaEscura.GetComponent<Image>().raycastTarget = false;
+            _overlayArenaEscura.SetActive(false);
 
-            CriarTexto(fundoInterno.transform, "TituloQte", "BOSS MAGO — RAIO DESTRUIDOR!", 24,
-                TextAnchor.MiddleCenter, new Color(1.0f, 0.36f, 0.42f, 1f),
+            // Borda congelada (Toshiro — Zero Absoluto)
+            _overlayBordaCongelada = new GameObject("OverlayBordaCongeladaQte");
+            _overlayBordaCongelada.transform.SetParent(canvasPai, false);
+            var rectGelo = _overlayBordaCongelada.AddComponent<RectTransform>();
+            rectGelo.anchorMin = Vector2.zero;
+            rectGelo.anchorMax = Vector2.one;
+            rectGelo.offsetMin = Vector2.zero;
+            rectGelo.offsetMax = Vector2.zero;
+
+            Color corBordaExterna = new Color(0.56f, 0.92f, 1.0f, 0.62f);
+            Color corBordaInterna = new Color(0.76f, 0.97f, 1.0f, 0.28f);
+            float espExt = 28f;
+            float espInt = 56f;
+
+            // 4 faixas externas + 4 faixas suaves internas formando moldura congelada
+            CriarFaixaSemRaycast(_overlayBordaCongelada.transform, "GeloTopoExt", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, espExt), corBordaExterna);
+            CriarFaixaSemRaycast(_overlayBordaCongelada.transform, "GeloBaseExt", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, espExt), corBordaExterna);
+            CriarFaixaSemRaycast(_overlayBordaCongelada.transform, "GeloEsqExt", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(espExt, 0f), corBordaExterna);
+            CriarFaixaSemRaycast(_overlayBordaCongelada.transform, "GeloDirExt", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(espExt, 0f), corBordaExterna);
+
+            CriarFaixaSemRaycast(_overlayBordaCongelada.transform, "GeloTopoInt", new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, espInt), corBordaInterna);
+            CriarFaixaSemRaycast(_overlayBordaCongelada.transform, "GeloBaseInt", new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, espInt), corBordaInterna);
+            CriarFaixaSemRaycast(_overlayBordaCongelada.transform, "GeloEsqInt", new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(espInt, 0f), corBordaInterna);
+            CriarFaixaSemRaycast(_overlayBordaCongelada.transform, "GeloDirInt", new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(espInt, 0f), corBordaInterna);
+            _overlayBordaCongelada.SetActive(false);
+
+            // Texto grande dramático não-bloqueante (ex.: "UZUMAKI" durante o QTE final do Suguru Geto)
+            _painelDestaqueGrande = new GameObject("PainelDestaqueGrandeQte");
+            _painelDestaqueGrande.transform.SetParent(canvasPai, false);
+            var rectDestaque = _painelDestaqueGrande.AddComponent<RectTransform>();
+            rectDestaque.anchorMin = new Vector2(0.5f, 0.5f);
+            rectDestaque.anchorMax = new Vector2(0.5f, 0.5f);
+            rectDestaque.pivot = new Vector2(0.5f, 0.5f);
+            rectDestaque.anchoredPosition = new Vector2(0f, 120f);
+            rectDestaque.sizeDelta = new Vector2(960f, 140f);
+
+            _textoDestaqueGrande = CriarTexto(_painelDestaqueGrande.transform, "TextoDestaqueGrande", "UZUMAKI", 96,
+                TextAnchor.MiddleCenter, new Color(0.84f, 0.42f, 1.0f, 0.88f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
+            _textoDestaqueGrande.raycastTarget = false;
+            var outline = _textoDestaqueGrande.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.08f, 0.02f, 0.14f, 0.95f);
+            outline.effectDistance = new Vector2(4f, -4f);
+            _painelDestaqueGrande.SetActive(false);
+        }
+
+        private void ConstruirPainelTeclado(Transform canvasPai)
+        {
+            _raizPainelTeclado = CriarPainel(canvasPai, "PainelQteBossTeclado",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 30f), new Vector2(620f, 356f), new Color(0.88f, 0.16f, 0.28f, 0.96f));
+            _bordaPainelTeclado = _raizPainelTeclado.GetComponent<Image>();
+
+            var fundoInterno = CriarPainel(_raizPainelTeclado.transform, "FundoInterno",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(-10f, -10f), new Color(0.07f, 0.09f, 0.14f, 0.97f));
+
+            _textoTituloTeclado = CriarTexto(fundoInterno.transform, "TituloQte", "ATAQUE DO CHEFE!", 24,
+                TextAnchor.MiddleCenter, new Color(1.0f, 0.42f, 0.44f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -14f), new Vector2(-24f, 34f));
 
-            CriarTexto(fundoInterno.transform, "SubtituloQte", "APERTE A LETRA PARA CANCELAR O ATAQUE", 16,
+            _textoSubtituloTeclado = CriarTexto(fundoInterno.transform, "SubtituloQte", "APERTE A TECLA PARA CANCELAR", 16,
                 TextAnchor.MiddleCenter, new Color(0.86f, 0.90f, 0.96f, 0.95f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -48f), new Vector2(-24f, 24f));
 
-            var caixaLetra = CriarPainel(fundoInterno.transform, "CaixaLetra",
+            var caixaTecla = CriarPainel(fundoInterno.transform, "CaixaTecla",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(0f, 8f), new Vector2(116f, 116f), new Color(1.0f, 0.78f, 0.18f, 1f));
+                new Vector2(0f, 18f), new Vector2(220f, 114f), new Color(1.0f, 0.78f, 0.18f, 1f));
+            _bordaCaixaTecla = caixaTecla.GetComponent<Image>();
 
-            var mioloLetra = CriarPainel(caixaLetra.transform, "MioloLetra",
+            var mioloTecla = CriarPainel(caixaTecla.transform, "MioloTecla",
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-8f, -8f), new Color(0.14f, 0.16f, 0.24f, 1f));
+                Vector2.zero, new Vector2(-8f, -8f), new Color(0.13f, 0.16f, 0.24f, 1f));
 
-            _textoLetraAtual = CriarTexto(mioloLetra.transform, "LetraAtual", "A", 68,
+            _textoTeclaAtual = CriarTexto(mioloTecla.transform, "TeclaAtual", "A", 64,
                 TextAnchor.MiddleCenter, Color.white,
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero);
-            _textoLetraAtual.fontStyle = FontStyle.Bold;
+                new Vector2(0f, 6f), Vector2.zero);
 
-            _etapasLetras = CriarIndicadoresEtapas(fundoInterno.transform, 5, 78f);
+            _textoLegendaTecla = CriarTexto(mioloTecla.transform, "LegendaTecla", "", 16,
+                TextAnchor.LowerCenter, new Color(0.76f, 0.90f, 1.0f, 0.96f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0f),
+                new Vector2(0f, 4f), new Vector2(0f, -8f));
 
-            _textoProgressoLetras = CriarTexto(fundoInterno.transform, "TextoProgresso", "Letra 1 / 5", 16,
-                TextAnchor.MiddleLeft, new Color(0.76f, 0.86f, 0.96f, 1f),
-                new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f),
-                new Vector2(24f, 38f), new Vector2(0f, 24f));
+            // Barra de resistência / progresso (usada na Barra de Espaço do Akainu e no progresso de Setas/Letras)
+            _containerBarraResistencia = CriarPainel(fundoInterno.transform, "BarraResistenciaFundo",
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 76f), new Vector2(-60f, 24f), new Color(0.14f, 0.18f, 0.26f, 1f));
 
-            _textoTempoLetras = CriarTexto(fundoInterno.transform, "TextoTempo", "8.0s", 18,
-                TextAnchor.MiddleRight, new Color(1.0f, 0.80f, 0.28f, 1f),
-                new Vector2(0.5f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-24f, 38f), new Vector2(0f, 24f));
+            var resFill = CriarPainel(_containerBarraResistencia.transform, "BarraResistenciaFill",
+                Vector2.zero, Vector2.one, new Vector2(0f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.24f, 0.90f, 0.52f, 1f));
+            _barraResistenciaFill = resFill.GetComponent<Image>();
+
+            _textoProgressoTeclado = CriarTexto(fundoInterno.transform, "TextoProgresso", "Progresso: 0 / 5", 17,
+                TextAnchor.MiddleLeft, new Color(0.78f, 0.88f, 0.98f, 1f),
+                new Vector2(0f, 0f), new Vector2(0.6f, 0f), new Vector2(0f, 0f),
+                new Vector2(28f, 42f), new Vector2(0f, 24f));
+
+            _textoTempoTeclado = CriarTexto(fundoInterno.transform, "TextoTempo", "8.0s", 19,
+                TextAnchor.MiddleRight, new Color(1.0f, 0.82f, 0.30f, 1f),
+                new Vector2(0.6f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-28f, 42f), new Vector2(0f, 24f));
 
             var fundoBarra = CriarPainel(fundoInterno.transform, "BarraTempoFundo",
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 16f), new Vector2(-48f, 16f), new Color(0.18f, 0.20f, 0.28f, 1f));
+                new Vector2(0f, 18f), new Vector2(-56f, 16f), new Color(0.18f, 0.20f, 0.28f, 1f));
 
             var barraFill = CriarPainel(fundoBarra.transform, "BarraTempoPreenchimento",
                 Vector2.zero, Vector2.one, new Vector2(0f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(1.0f, 0.34f, 0.36f, 1f));
-            _barraTempoLetras = barraFill.GetComponent<Image>();
+            _barraTempoTeclado = barraFill.GetComponent<Image>();
 
-            _raizPainelLetras.SetActive(false);
+            _raizPainelTeclado.SetActive(false);
         }
 
-        private void ConstruirBannerOrbes(Transform canvasPai)
+        private void ConstruirBannerAlvosMapa(Transform canvasPai)
         {
-            _raizBannerOrbes = CriarPainel(canvasPai, "BannerQteBossOrbes",
+            _raizBannerMapa = CriarPainel(canvasPai, "BannerQteBossMapa",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -96f), new Vector2(600f, 134f), new Color(0.18f, 0.94f, 0.44f, 0.96f));
+                new Vector2(0f, -94f), new Vector2(720f, 142f), new Color(0.18f, 0.94f, 0.44f, 0.96f));
+            _bordaBannerMapa = _raizBannerMapa.GetComponent<Image>();
 
-            var fundoInterno = CriarPainel(_raizBannerOrbes.transform, "FundoInternoOrbes",
+            var fundoInterno = CriarPainel(_raizBannerMapa.transform, "FundoInternoMapa",
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-8f, -8f), new Color(0.06f, 0.11f, 0.10f, 0.95f));
+                Vector2.zero, new Vector2(-8f, -8f), new Color(0.06f, 0.09f, 0.13f, 0.96f));
 
-            CriarTexto(fundoInterno.transform, "TituloOrbes", "BOSS INVOCADOR — CLIQUE NOS ORBES VERDES!", 21,
+            _textoTituloMapa = CriarTexto(fundoInterno.transform, "TituloMapa", "CLIQUE NOS ALVOS NO MAPA!", 22,
                 TextAnchor.MiddleCenter, new Color(0.32f, 1.0f, 0.54f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -8f), new Vector2(-20f, 30f));
 
-            _etapasOrbes = CriarIndicadoresEtapas(fundoInterno.transform, 5, 64f);
+            _textoSubtituloMapa = CriarTexto(fundoInterno.transform, "SubtituloMapa", "", 15,
+                TextAnchor.MiddleCenter, new Color(0.84f, 0.90f, 0.96f, 0.95f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -38f), new Vector2(-20f, 22f));
 
-            _textoProgressoOrbes = CriarTexto(fundoInterno.transform, "ProgressoOrbes", "Orbes: 0 / 5", 16,
-                TextAnchor.MiddleLeft, new Color(0.82f, 0.96f, 0.88f, 1f),
-                new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 0f),
-                new Vector2(22f, 34f), new Vector2(0f, 22f));
+            var barraProgFundo = CriarPainel(fundoInterno.transform, "BarraProgressoMapaFundo",
+                new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 58f), new Vector2(-44f, 14f), new Color(0.14f, 0.20f, 0.24f, 1f));
 
-            _textoTempoOrbes = CriarTexto(fundoInterno.transform, "TempoOrbes", "8.0s", 18,
+            var barraProgFill = CriarPainel(barraProgFundo.transform, "BarraProgressoMapaFill",
+                Vector2.zero, Vector2.one, new Vector2(0f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.24f, 0.96f, 0.52f, 1f));
+            _barraProgressoMapa = barraProgFill.GetComponent<Image>();
+
+            _textoProgressoMapa = CriarTexto(fundoInterno.transform, "ProgressoMapa", "Alvos: 0 / 5", 16,
+                TextAnchor.MiddleLeft, new Color(0.84f, 0.96f, 0.90f, 1f),
+                new Vector2(0f, 0f), new Vector2(0.6f, 0f), new Vector2(0f, 0f),
+                new Vector2(22f, 32f), new Vector2(0f, 22f));
+
+            _textoTempoMapa = CriarTexto(fundoInterno.transform, "TempoMapa", "8.0s", 18,
                 TextAnchor.MiddleRight, new Color(1.0f, 0.86f, 0.30f, 1f),
-                new Vector2(0.5f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
-                new Vector2(-22f, 34f), new Vector2(0f, 22f));
+                new Vector2(0.6f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+                new Vector2(-22f, 32f), new Vector2(0f, 22f));
 
-            var fundoBarra = CriarPainel(fundoInterno.transform, "BarraTempoOrbesFundo",
+            var fundoBarra = CriarPainel(fundoInterno.transform, "BarraTempoMapaFundo",
                 new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(0f, 12f), new Vector2(-44f, 14f), new Color(0.14f, 0.22f, 0.18f, 1f));
 
-            var barraFill = CriarPainel(fundoBarra.transform, "BarraTempoOrbesFill",
+            var barraFill = CriarPainel(fundoBarra.transform, "BarraTempoMapaFill",
                 Vector2.zero, Vector2.one, new Vector2(0f, 0.5f),
                 Vector2.zero, Vector2.zero, new Color(0.24f, 0.96f, 0.48f, 1f));
-            _barraTempoOrbes = barraFill.GetComponent<Image>();
+            _barraTempoMapa = barraFill.GetComponent<Image>();
 
-            _raizBannerOrbes.SetActive(false);
-        }
-
-        private Image[] CriarIndicadoresEtapas(Transform pai, int quantidade, float posY)
-        {
-            var etapas = new Image[quantidade];
-            float espacamento = 42f;
-            float inicioX = -((quantidade - 1) * espacamento) * 0.5f;
-            for (int i = 0; i < quantidade; i++)
-            {
-                var pip = CriarPainel(pai, $"Etapa_{i + 1}",
-                    new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f),
-                    new Vector2(inicioX + i * espacamento, posY), new Vector2(26f, 14f),
-                    new Color(0.24f, 0.28f, 0.36f, 1f));
-                etapas[i] = pip.GetComponent<Image>();
-            }
-            return etapas;
+            _raizBannerMapa.SetActive(false);
         }
 
         private void OnEnable()
         {
-            CentralDeAvisos.OnQteIniciado += AoQteLetrasIniciado;
-            CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteIniciado += AoQteLetrasLegado;
+            CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesLegado;
+            CentralDeAvisos.OnQteSolicitado += AoQteSolicitado;
             CentralDeAvisos.OnQteConcluido += AoQteConcluido;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
 
         private void OnDisable()
         {
-            CentralDeAvisos.OnQteIniciado -= AoQteLetrasIniciado;
-            CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteIniciado -= AoQteLetrasLegado;
+            CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesLegado;
+            CentralDeAvisos.OnQteSolicitado -= AoQteSolicitado;
             CentralDeAvisos.OnQteConcluido -= AoQteConcluido;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
-            LimparOrbes();
+            LimparAlvosMapa();
         }
 
-        private void AoQteLetrasIniciado(Inimigo boss, char[] letras, float duracaoSegundos)
+        private void AoQteLetrasLegado(Inimigo boss, char[] letras, float duracaoSegundos)
         {
-            if (boss == null || letras == null || letras.Length == 0 || _raizPainelLetras == null)
+            AoQteSolicitado(new DadosQteBoss
+            {
+                Boss = boss,
+                Tipo = TipoQteBoss.Letras,
+                Titulo = "ATAQUE DO CHEFE!",
+                Subtitulo = "APERTE AS LETRAS PARA CANCELAR",
+                CorTema = new Color(0.95f, 0.24f, 0.34f, 1f),
+                Letras = letras,
+                QuantidadeAlvo = letras != null ? letras.Length : 5,
+                DuracaoSegundos = duracaoSegundos
+            });
+        }
+
+        private void AoQteOrbesLegado(Inimigo boss, int quantidadeOrbes, float duracaoSegundos)
+        {
+            AoQteSolicitado(new DadosQteBoss
+            {
+                Boss = boss,
+                Tipo = TipoQteBoss.OrbesVerdes,
+                Titulo = "SUGURU GETO — CLIQUE NOS ORBES VERDES!",
+                Subtitulo = "DESTRUA TODOS OS ORBES ANTES QUE O TEMPO ACABE",
+                CorTema = new Color(0.18f, 0.94f, 0.44f, 1f),
+                QuantidadeAlvo = quantidadeOrbes,
+                DuracaoSegundos = duracaoSegundos
+            });
+        }
+
+        private void AoQteSolicitado(DadosQteBoss dados)
+        {
+            if (dados == null || dados.Boss == null)
                 return;
 
             EncerrarVisual();
-            _modoAtual = ModoQte.Letras;
-            _bossAtual = boss;
-            _letras = letras;
-            _totalAlvo = letras.Length;
-            _progressoAtual = 0;
-            _duracaoTotal = Mathf.Max(0.5f, duracaoSegundos);
-            _tempoRestante = _duracaoTotal;
 
-            _raizPainelLetras.SetActive(true);
-            AtualizarVisualLetras();
+            _dadosAtuais = dados;
+            _bossAtual = dados.Boss;
+            _duracaoTotal = Mathf.Max(0.5f, dados.DuracaoSegundos);
+            _tempoRestante = _duracaoTotal;
+            _progressoAtual = 0;
+
+            if (_overlayBordaCongelada != null)
+                _overlayBordaCongelada.SetActive(dados.BordaCongelada);
+            if (_overlayArenaEscura != null)
+                _overlayArenaEscura.SetActive(dados.EscurecerArena);
+            if (_painelDestaqueGrande != null)
+            {
+                bool temDestaque = !string.IsNullOrEmpty(dados.DestaqueGrande);
+                _painelDestaqueGrande.SetActive(temDestaque);
+                if (temDestaque && _textoDestaqueGrande != null)
+                {
+                    _textoDestaqueGrande.text = dados.DestaqueGrande.ToUpperInvariant();
+                    _textoDestaqueGrande.color = new Color(dados.CorTema.r, dados.CorTema.g, dados.CorTema.b, 0.90f);
+                }
+            }
+
+            switch (dados.Tipo)
+            {
+                case TipoQteBoss.OrbesVerdes:
+                    IniciarEtapaAlvosMapa(dados.QuantidadeAlvo, EstiloAlvoMapa.OrbeVerde,
+                        dados.Titulo, dados.Subtitulo, dados.CorTema);
+                    break;
+
+                case TipoQteBoss.CristaisGelo:
+                    IniciarEtapaAlvosMapa(dados.QuantidadeAlvo, EstiloAlvoMapa.CristalGelo,
+                        dados.Titulo, dados.Subtitulo, dados.CorTema);
+                    break;
+
+                case TipoQteBoss.FendasELetras:
+                    _letras = dados.Letras;
+                    IniciarEtapaAlvosMapa(dados.QuantidadeAlvo, EstiloAlvoMapa.FendaVazio,
+                        dados.Titulo, dados.Subtitulo, dados.CorTema);
+                    break;
+
+                case TipoQteBoss.Setas:
+                    _setas = dados.Setas;
+                    _totalAlvo = _setas != null ? _setas.Length : 0;
+                    if (_totalAlvo <= 0) { EncerrarVisual(); return; }
+                    _etapaAtual = EtapaAtiva.Setas;
+                    AbrirPainelTeclado(dados.Titulo, dados.Subtitulo, dados.CorTema);
+                    AtualizarVisualTeclado();
+                    break;
+
+                case TipoQteBoss.BarraEspaco:
+                    _totalAlvo = Mathf.Max(1, dados.QuantidadeAlvo);
+                    _etapaAtual = EtapaAtiva.BarraEspaco;
+                    AbrirPainelTeclado(dados.Titulo, dados.Subtitulo, dados.CorTema);
+                    AtualizarVisualTeclado();
+                    break;
+
+                case TipoQteBoss.Letras:
+                    _letras = dados.Letras;
+                    _totalAlvo = _letras != null ? _letras.Length : 0;
+                    if (_totalAlvo <= 0) { EncerrarVisual(); return; }
+                    _etapaAtual = EtapaAtiva.Letras;
+                    AbrirPainelTeclado(dados.Titulo, dados.Subtitulo, dados.CorTema);
+                    AtualizarVisualTeclado();
+                    break;
+            }
         }
 
-        private void AoQteOrbesIniciado(Inimigo boss, int quantidadeOrbes, float duracaoSegundos)
+        private void IniciarEtapaAlvosMapa(int quantidade, EstiloAlvoMapa estilo, string titulo, string subtitulo, Color corTema)
         {
-            if (boss == null || quantidadeOrbes <= 0 || _raizBannerOrbes == null)
-                return;
-
-            EncerrarVisual();
-            _modoAtual = ModoQte.OrbesVerdes;
-            _bossAtual = boss;
-            _letras = null;
-            _totalAlvo = quantidadeOrbes;
+            _etapaAtual = EtapaAtiva.AlvosNoMapa;
+            _estiloAlvoAtual = estilo;
+            _totalAlvo = Mathf.Max(1, quantidade);
             _progressoAtual = 0;
-            _duracaoTotal = Mathf.Max(0.5f, duracaoSegundos);
-            _tempoRestante = _duracaoTotal;
 
-            SpawnarOrbesNoMapa(quantidadeOrbes);
-            _raizBannerOrbes.SetActive(true);
-            AtualizarVisualOrbes();
+            if (_bordaBannerMapa != null) _bordaBannerMapa.color = corTema;
+            if (_textoTituloMapa != null)
+            {
+                _textoTituloMapa.text = string.IsNullOrEmpty(titulo) ? "CLIQUE NOS ALVOS!" : titulo.ToUpperInvariant();
+                _textoTituloMapa.color = corTema;
+            }
+            if (_textoSubtituloMapa != null)
+                _textoSubtituloMapa.text = string.IsNullOrEmpty(subtitulo) ? "" : subtitulo.ToUpperInvariant();
+            if (_barraProgressoMapa != null)
+                _barraProgressoMapa.color = corTema;
+
+            SpawnarAlvosNoMapa(_totalAlvo, estilo);
+            if (_raizBannerMapa != null)
+                _raizBannerMapa.SetActive(true);
+            AtualizarVisualAlvosMapa();
+        }
+
+        private void AbrirPainelTeclado(string titulo, string subtitulo, Color corTema)
+        {
+            if (_raizBannerMapa != null)
+                _raizBannerMapa.SetActive(false);
+
+            if (_bordaPainelTeclado != null) _bordaPainelTeclado.color = corTema;
+            if (_bordaCaixaTecla != null) _bordaCaixaTecla.color = corTema;
+            if (_textoTituloTeclado != null)
+            {
+                _textoTituloTeclado.text = string.IsNullOrEmpty(titulo) ? "QTE DO CHEFE!" : titulo.ToUpperInvariant();
+                _textoTituloTeclado.color = corTema;
+            }
+            if (_textoSubtituloTeclado != null)
+                _textoSubtituloTeclado.text = string.IsNullOrEmpty(subtitulo) ? "" : subtitulo.ToUpperInvariant();
+            if (_barraResistenciaFill != null)
+                _barraResistenciaFill.color = corTema;
+
+            if (_raizPainelTeclado != null)
+                _raizPainelTeclado.SetActive(true);
         }
 
         private void AoQteConcluido(Inimigo boss, bool sucesso)
@@ -251,19 +462,23 @@ namespace TowerDefense.UI
 
         private void EncerrarVisual()
         {
-            _modoAtual = ModoQte.Nenhum;
+            _etapaAtual = EtapaAtiva.Nenhuma;
+            _dadosAtuais = null;
             _bossAtual = null;
-            LimparOrbes();
+            _letras = null;
+            _setas = null;
+            LimparAlvosMapa();
 
-            if (_raizPainelLetras != null)
-                _raizPainelLetras.SetActive(false);
-            if (_raizBannerOrbes != null)
-                _raizBannerOrbes.SetActive(false);
+            if (_raizPainelTeclado != null) _raizPainelTeclado.SetActive(false);
+            if (_raizBannerMapa != null) _raizBannerMapa.SetActive(false);
+            if (_overlayBordaCongelada != null) _overlayBordaCongelada.SetActive(false);
+            if (_overlayArenaEscura != null) _overlayArenaEscura.SetActive(false);
+            if (_painelDestaqueGrande != null) _painelDestaqueGrande.SetActive(false);
         }
 
         private void Update()
         {
-            if (_modoAtual == ModoQte.Nenhum)
+            if (_etapaAtual == EtapaAtiva.Nenhuma)
                 return;
 
             if (_bossAtual == null || !_bossAtual.EstaVivo)
@@ -272,9 +487,21 @@ namespace TowerDefense.UI
                 return;
             }
 
-            // Tempo real (não escalado pelo botão 2x) para que o jogador sempre tenha 8 segundos justos
+            // Tempo real (não escalado pelo botão 2x) para janela justa
             _tempoRestante -= Time.unscaledDeltaTime;
             AtualizarBarraTempo();
+
+            if (_painelDestaqueGrande != null && _painelDestaqueGrande.activeSelf)
+            {
+                float pulso = 1f + Mathf.Sin(Time.unscaledTime * 8f) * 0.06f;
+                _painelDestaqueGrande.transform.localScale = Vector3.one * pulso;
+            }
+
+            if (_pulsoCaixaTecla > 0f && _bordaCaixaTecla != null)
+            {
+                _pulsoCaixaTecla = Mathf.Max(0f, _pulsoCaixaTecla - Time.unscaledDeltaTime * 6f);
+                _bordaCaixaTecla.transform.localScale = Vector3.one * (1f + _pulsoCaixaTecla * 0.14f);
+            }
 
             if (_tempoRestante <= 0f)
             {
@@ -284,14 +511,21 @@ namespace TowerDefense.UI
                 return;
             }
 
-            if (_modoAtual == ModoQte.Letras)
+            switch (_etapaAtual)
             {
-                ProcessarEntradaLetras();
-            }
-            else if (_modoAtual == ModoQte.OrbesVerdes)
-            {
-                AnimarOrbes();
-                ProcessarCliqueOrbes();
+                case EtapaAtiva.Letras:
+                    ProcessarEntradaLetras();
+                    break;
+                case EtapaAtiva.Setas:
+                    ProcessarEntradaSetas();
+                    break;
+                case EtapaAtiva.BarraEspaco:
+                    ProcessarEntradaEspaco();
+                    break;
+                case EtapaAtiva.AlvosNoMapa:
+                    AnimarAlvosMapa();
+                    ProcessarCliqueAlvosMapa();
+                    break;
             }
         }
 
@@ -304,21 +538,63 @@ namespace TowerDefense.UI
             Key teclaEsperada = ConverterLetraParaKey(_letras[_progressoAtual]);
             if (teclaEsperada != Key.None && teclado[teclaEsperada].wasPressedThisFrame)
             {
+                _pulsoCaixaTecla = 1f;
                 _progressoAtual++;
                 if (_progressoAtual >= _totalAlvo)
                 {
-                    Inimigo boss = _bossAtual;
-                    EncerrarVisual();
-                    CentralDeAvisos.AvisarQteConcluido(boss, sucesso: true);
+                    ConcluirComSucesso();
                 }
                 else
                 {
-                    AtualizarVisualLetras();
+                    AtualizarVisualTeclado();
                 }
             }
         }
 
-        private void ProcessarCliqueOrbes()
+        private void ProcessarEntradaSetas()
+        {
+            var teclado = Keyboard.current;
+            if (teclado == null || _setas == null || _progressoAtual >= _setas.Length)
+                return;
+
+            Key teclaEsperada = ConverterSetaParaKey(_setas[_progressoAtual]);
+            if (teclaEsperada != Key.None && teclado[teclaEsperada].wasPressedThisFrame)
+            {
+                _pulsoCaixaTecla = 1f;
+                _progressoAtual++;
+                if (_progressoAtual >= _totalAlvo)
+                {
+                    ConcluirComSucesso();
+                }
+                else
+                {
+                    AtualizarVisualTeclado();
+                }
+            }
+        }
+
+        private void ProcessarEntradaEspaco()
+        {
+            var teclado = Keyboard.current;
+            if (teclado == null)
+                return;
+
+            if (teclado[Key.Space].wasPressedThisFrame)
+            {
+                _pulsoCaixaTecla = 1f;
+                _progressoAtual++;
+                if (_progressoAtual >= _totalAlvo)
+                {
+                    ConcluirComSucesso();
+                }
+                else
+                {
+                    AtualizarVisualTeclado();
+                }
+            }
+        }
+
+        private void ProcessarCliqueAlvosMapa()
         {
             var mouse = Mouse.current;
             if (mouse == null || !mouse.leftButton.wasPressedThisFrame)
@@ -334,60 +610,83 @@ namespace TowerDefense.UI
                 new Vector3(posTela.x, posTela.y, -_cameraPrincipal.transform.position.z));
             posMundo.z = 0f;
 
-            for (int i = _orbesAtivos.Count - 1; i >= 0; i--)
+            for (int i = _alvosAtivos.Count - 1; i >= 0; i--)
             {
-                var orbe = _orbesAtivos[i];
-                if (orbe.Raiz == null)
+                var alvo = _alvosAtivos[i];
+                if (alvo.Raiz == null)
                 {
-                    _orbesAtivos.RemoveAt(i);
+                    _alvosAtivos.RemoveAt(i);
                     continue;
                 }
 
-                if (Vector2.Distance(posMundo, orbe.Raiz.transform.position) <= RaioCliqueOrbe)
+                if (Vector2.Distance(posMundo, alvo.Raiz.transform.position) <= RaioCliqueAlvo)
                 {
-                    Vector3 posEstouro = orbe.Raiz.transform.position;
-                    Destroy(orbe.Raiz);
-                    _orbesAtivos.RemoveAt(i);
-                    CriarEstouroOrbe(posEstouro);
+                    Vector3 posEstouro = alvo.Raiz.transform.position;
+                    EstiloAlvoMapa estilo = alvo.Estilo;
+                    Destroy(alvo.Raiz);
+                    _alvosAtivos.RemoveAt(i);
+                    CriarEstouroAlvo(posEstouro, estilo);
 
                     _progressoAtual++;
                     if (_progressoAtual >= _totalAlvo)
                     {
-                        Inimigo boss = _bossAtual;
-                        EncerrarVisual();
-                        CentralDeAvisos.AvisarQteConcluido(boss, sucesso: true);
+                        // Sephiroth (2 etapas): após clicar nas 4 fendas do vazio, entra imediatamente na etapa das 4 letras!
+                        if (_dadosAtuais != null && _dadosAtuais.Tipo == TipoQteBoss.FendasELetras
+                            && _letras != null && _letras.Length > 0)
+                        {
+                            LimparAlvosMapa();
+                            _etapaAtual = EtapaAtiva.Letras;
+                            _totalAlvo = _letras.Length;
+                            _progressoAtual = 0;
+                            AbrirPainelTeclado(
+                                "SEPHIROTH — SUPERNOVA (ETAPA 2/2)",
+                                "DIGITE AS 4 LETRAS RAPIDAMENTE PARA REVERTER O COLAPSO!",
+                                new Color(0.86f, 0.56f, 1.0f, 1f));
+                            AtualizarVisualTeclado();
+                        }
+                        else
+                        {
+                            ConcluirComSucesso();
+                        }
                     }
                     else
                     {
-                        AtualizarVisualOrbes();
+                        AtualizarVisualAlvosMapa();
                     }
                     break;
                 }
             }
         }
 
-        private void SpawnarOrbesNoMapa(int quantidade)
+        private void ConcluirComSucesso()
         {
-            LimparOrbes();
+            Inimigo boss = _bossAtual;
+            EncerrarVisual();
+            CentralDeAvisos.AvisarQteConcluido(boss, sucesso: true);
+        }
+
+        private void SpawnarAlvosNoMapa(int quantidade, EstiloAlvoMapa estilo)
+        {
+            LimparAlvosMapa();
             var posicoesEscolhidas = new List<Vector2>(quantidade);
 
             for (int i = 0; i < quantidade; i++)
             {
                 Vector2 pos = SortearPosicaoLivreNoMapa(posicoesEscolhidas);
                 posicoesEscolhidas.Add(pos);
-                _orbesAtivos.Add(CriarOrbeVerdeVisual(pos, i));
+                _alvosAtivos.Add(CriarAlvoMapaVisual(pos, i, estilo));
             }
         }
 
         private static Vector2 SortearPosicaoLivreNoMapa(List<Vector2> jaEscolhidas)
         {
-            const float minX = -11.5f;
-            const float maxX = 11.5f;
+            const float minX = -11.4f;
+            const float maxX = 11.4f;
             const float minY = -4.2f;
-            const float maxY = 4.8f;
-            const float distanciaMinima = 3.2f;
+            const float maxY = 4.5f;
+            float distanciaMinima = jaEscolhidas.Count >= 7 ? 2.3f : 3.0f;
 
-            for (int tentativa = 0; tentativa < 40; tentativa++)
+            for (int tentativa = 0; tentativa < 45; tentativa++)
             {
                 var candidato = new Vector2(Random.Range(minX, maxX), Random.Range(minY, maxY));
                 bool muitoPerto = false;
@@ -406,202 +705,302 @@ namespace TowerDefense.UI
             return new Vector2(Random.Range(minX, maxX), Random.Range(minY, maxY));
         }
 
-        private static OrbeVerdeInstancia CriarOrbeVerdeVisual(Vector2 posicao, int indice)
+        private static AlvoMapaInstancia CriarAlvoMapaVisual(Vector2 posicao, int indice, EstiloAlvoMapa estilo)
         {
-            var raiz = new GameObject($"OrbeVerdeQTE_{indice + 1}");
+            Color corHalo, corNucleo, corAnel, corCentro;
+            Sprite spriteNucleo;
+            float rotacaoInicial = 0f;
+
+            switch (estilo)
+            {
+                case EstiloAlvoMapa.CristalGelo:
+                    corHalo = new Color(0.45f, 0.90f, 1.0f, 0.42f);
+                    corNucleo = new Color(0.54f, 0.94f, 1.0f, 0.98f);
+                    corAnel = new Color(0.84f, 0.98f, 1.0f, 0.92f);
+                    corCentro = Color.white;
+                    spriteNucleo = FabricaSprites.Quadrado;
+                    rotacaoInicial = 45f; // Losango de cristal
+                    break;
+
+                case EstiloAlvoMapa.FendaVazio:
+                    corHalo = new Color(0.56f, 0.14f, 0.96f, 0.50f);
+                    corNucleo = new Color(0.20f, 0.04f, 0.38f, 0.98f);
+                    corAnel = new Color(0.95f, 0.92f, 1.0f, 0.96f);
+                    corCentro = Color.white;
+                    spriteNucleo = FabricaSprites.Quadrado;
+                    rotacaoInicial = 45f;
+                    break;
+
+                default: // OrbeVerde (Suguru Geto)
+                    corHalo = new Color(0.18f, 1.0f, 0.44f, 0.38f);
+                    corNucleo = new Color(0.16f, 0.95f, 0.40f, 0.98f);
+                    corAnel = new Color(0.75f, 1.0f, 0.80f, 0.92f);
+                    corCentro = new Color(0.92f, 1.0f, 0.94f, 0.95f);
+                    spriteNucleo = FabricaSprites.Circulo;
+                    break;
+            }
+
+            var raiz = new GameObject($"AlvoQTE_{estilo}_{indice + 1}");
             raiz.transform.position = new Vector3(posicao.x, posicao.y, 0f);
 
-            // Halo brilhante externo
             var haloObj = new GameObject("Halo");
             haloObj.transform.SetParent(raiz.transform, false);
             haloObj.transform.localScale = new Vector3(1.55f, 1.55f, 1f);
             var haloSr = haloObj.AddComponent<SpriteRenderer>();
             haloSr.sprite = FabricaSprites.Circulo;
-            haloSr.color = new Color(0.18f, 1.0f, 0.44f, 0.38f);
+            haloSr.color = corHalo;
             haloSr.sortingOrder = 26;
 
-            // Anel pulsante
-            var anelObj = new GameObject("Anel");
-            anelObj.transform.SetParent(raiz.transform, false);
-            anelObj.transform.localScale = new Vector3(0.82f, 0.82f, 1f);
-            var anelSr = anelObj.AddComponent<SpriteRenderer>();
-            anelSr.sprite = FabricaSprites.AnelAlcance;
-            anelSr.color = new Color(0.45f, 1.0f, 0.62f, 0.95f);
-            anelSr.sortingOrder = 27;
-
-            // Núcleo verde vivo
             var nucleoObj = new GameObject("Nucleo");
             nucleoObj.transform.SetParent(raiz.transform, false);
-            nucleoObj.transform.localScale = new Vector3(0.92f, 0.92f, 1f);
+            nucleoObj.transform.localScale = estilo == EstiloAlvoMapa.FendaVazio
+                ? new Vector3(0.70f, 1.15f, 1f)
+                : new Vector3(0.84f, 0.84f, 1f);
+            nucleoObj.transform.localRotation = Quaternion.Euler(0f, 0f, rotacaoInicial);
             var nucleoSr = nucleoObj.AddComponent<SpriteRenderer>();
-            nucleoSr.sprite = FabricaSprites.Circulo;
-            nucleoSr.color = new Color(0.16f, 0.96f, 0.42f, 1f);
-            nucleoSr.sortingOrder = 28;
+            nucleoSr.sprite = spriteNucleo;
+            nucleoSr.color = corNucleo;
+            nucleoSr.sortingOrder = 27;
 
-            // Brilho central claro
-            var brilhoObj = new GameObject("Brilho");
-            brilhoObj.transform.SetParent(raiz.transform, false);
-            brilhoObj.transform.localScale = new Vector3(0.42f, 0.42f, 1f);
-            var brilhoSr = brilhoObj.AddComponent<SpriteRenderer>();
-            brilhoSr.sprite = FabricaSprites.Circulo;
-            brilhoSr.color = new Color(0.84f, 1.0f, 0.88f, 0.92f);
-            brilhoSr.sortingOrder = 29;
+            var centroObj = new GameObject("CentroBrilho");
+            centroObj.transform.SetParent(raiz.transform, false);
+            centroObj.transform.localScale = estilo == EstiloAlvoMapa.FendaVazio
+                ? new Vector3(0.24f, 0.72f, 1f)
+                : new Vector3(0.36f, 0.36f, 1f);
+            centroObj.transform.localRotation = Quaternion.Euler(0f, 0f, rotacaoInicial);
+            var centroSr = centroObj.AddComponent<SpriteRenderer>();
+            centroSr.sprite = spriteNucleo;
+            centroSr.color = corCentro;
+            centroSr.sortingOrder = 28;
 
-            return new OrbeVerdeInstancia
+            var anelObj = new GameObject("AnelAlvo");
+            anelObj.transform.SetParent(raiz.transform, false);
+            anelObj.transform.localScale = new Vector3(0.64f, 0.64f, 1f);
+            var anelSr = anelObj.AddComponent<SpriteRenderer>();
+            anelSr.sprite = FabricaSprites.AnelAlcance;
+            anelSr.color = corAnel;
+            anelSr.sortingOrder = 29;
+
+            return new AlvoMapaInstancia
             {
                 Raiz = raiz,
                 Halo = haloObj.transform,
                 Anel = anelObj.transform,
-                Fase = indice * 1.15f
+                Fase = indice * 1.15f,
+                Estilo = estilo
             };
         }
 
-        private void AnimarOrbes()
+        private void AnimarAlvosMapa()
         {
-            float t = Time.unscaledTime * 6f;
-            for (int i = 0; i < _orbesAtivos.Count; i++)
+            float t = Time.unscaledTime * 5.2f;
+            for (int i = 0; i < _alvosAtivos.Count; i++)
             {
-                var orbe = _orbesAtivos[i];
-                if (orbe.Raiz == null) continue;
+                var alvo = _alvosAtivos[i];
+                if (alvo.Raiz == null) continue;
 
-                float pulso = 1f + Mathf.Sin(t + orbe.Fase) * 0.16f;
-                if (orbe.Halo != null)
-                    orbe.Halo.localScale = new Vector3(1.55f * pulso, 1.55f * pulso, 1f);
-                if (orbe.Anel != null)
-                    orbe.Anel.localScale = new Vector3(0.82f * pulso, 0.82f * pulso, 1f);
+                float pulso = 1f + Mathf.Sin(t + alvo.Fase) * 0.16f;
+                if (alvo.Halo != null)
+                    alvo.Halo.localScale = new Vector3(1.55f * pulso, 1.55f * pulso, 1f);
+                if (alvo.Anel != null)
+                    alvo.Anel.localScale = new Vector3(0.62f * (2f - pulso), 0.62f * (2f - pulso), 1f);
             }
         }
 
-        private void LimparOrbes()
+        private void CriarEstouroAlvo(Vector3 posicao, EstiloAlvoMapa estilo)
         {
-            for (int i = 0; i < _orbesAtivos.Count; i++)
+            Color cor = estilo switch
             {
-                if (_orbesAtivos[i].Raiz != null)
-                    Destroy(_orbesAtivos[i].Raiz);
-            }
-            _orbesAtivos.Clear();
-        }
+                EstiloAlvoMapa.CristalGelo => new Color(0.62f, 0.96f, 1.0f, 0.95f),
+                EstiloAlvoMapa.FendaVazio => new Color(0.86f, 0.56f, 1.0f, 0.95f),
+                _ => new Color(0.28f, 1.0f, 0.52f, 0.95f)
+            };
 
-        private void CriarEstouroOrbe(Vector3 posicao)
-        {
-            var obj = new GameObject("EstouroOrbeQTE");
+            var obj = new GameObject("EstouroAlvoQTE");
             obj.transform.position = posicao;
             var sr = obj.AddComponent<SpriteRenderer>();
             sr.sprite = FabricaSprites.AnelAlcance;
-            sr.color = new Color(0.32f, 1.0f, 0.56f, 0.95f);
+            sr.color = cor;
             sr.sortingOrder = 30;
-            StartCoroutine(AnimarEstouroOrbe(obj, sr));
+            StartCoroutine(AnimarEstouroAlvo(obj, sr, cor));
         }
 
-        private static IEnumerator AnimarEstouroOrbe(GameObject obj, SpriteRenderer sr)
+        private IEnumerator AnimarEstouroAlvo(GameObject obj, SpriteRenderer sr, Color cor)
         {
-            const float duracao = 0.24f;
             float decorrido = 0f;
+            const float duracao = 0.25f;
             while (decorrido < duracao && obj != null)
             {
                 decorrido += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(decorrido / duracao);
-                float escala = Mathf.Lerp(0.5f, 1.7f, t);
-                obj.transform.localScale = new Vector3(escala, escala, 1f);
-                sr.color = new Color(0.32f, 1.0f, 0.56f, Mathf.Lerp(0.95f, 0f, t));
+                float p = Mathf.Clamp01(decorrido / duracao);
+                float esc = Mathf.Lerp(0.35f, 1.45f, p);
+                obj.transform.localScale = new Vector3(esc, esc, 1f);
+                sr.color = new Color(cor.r, cor.g, cor.b, (1f - p) * 0.95f);
                 yield return null;
             }
-            if (obj != null)
-                Destroy(obj);
+            if (obj != null) Destroy(obj);
         }
 
-        private void AtualizarVisualLetras()
+        private void LimparAlvosMapa()
         {
-            if (_letras == null || _progressoAtual >= _letras.Length)
-                return;
-
-            _textoLetraAtual.text = _letras[_progressoAtual].ToString();
-            _textoProgressoLetras.text = $"Letra {_progressoAtual + 1} / {_totalAlvo}";
-
-            for (int i = 0; i < _etapasLetras.Length; i++)
+            for (int i = 0; i < _alvosAtivos.Count; i++)
             {
-                if (i < _progressoAtual)
-                    _etapasLetras[i].color = new Color(0.24f, 0.90f, 0.46f, 1f);
-                else if (i == _progressoAtual)
-                    _etapasLetras[i].color = new Color(1.0f, 0.80f, 0.22f, 1f);
-                else
-                    _etapasLetras[i].color = new Color(0.24f, 0.28f, 0.36f, 1f);
+                if (_alvosAtivos[i].Raiz != null)
+                    Destroy(_alvosAtivos[i].Raiz);
+            }
+            _alvosAtivos.Clear();
+        }
+
+        private void AtualizarVisualTeclado()
+        {
+            float fracaoProg = _totalAlvo > 0 ? Mathf.Clamp01((float)_progressoAtual / _totalAlvo) : 0f;
+            if (_barraResistenciaFill != null)
+                _barraResistenciaFill.rectTransform.anchorMax = new Vector2(fracaoProg, 1f);
+
+            if (_etapaAtual == EtapaAtiva.Letras && _letras != null && _progressoAtual < _letras.Length)
+            {
+                if (_textoTeclaAtual != null)
+                {
+                    _textoTeclaAtual.fontSize = 66;
+                    _textoTeclaAtual.text = _letras[_progressoAtual].ToString();
+                }
+                if (_textoLegendaTecla != null)
+                    _textoLegendaTecla.text = "TECLA";
+                if (_textoProgressoTeclado != null)
+                    _textoProgressoTeclado.text = $"Letra {_progressoAtual + 1} / {_totalAlvo}";
+            }
+            else if (_etapaAtual == EtapaAtiva.Setas && _setas != null && _progressoAtual < _setas.Length)
+            {
+                DirecaoSetaQte dir = _setas[_progressoAtual];
+                if (_textoTeclaAtual != null)
+                {
+                    _textoTeclaAtual.fontSize = 62;
+                    _textoTeclaAtual.text = ObterSimboloSeta(dir);
+                }
+                if (_textoLegendaTecla != null)
+                    _textoLegendaTecla.text = ObterNomeSeta(dir);
+                if (_textoProgressoTeclado != null)
+                    _textoProgressoTeclado.text = $"Seta {_progressoAtual + 1} / {_totalAlvo}";
+            }
+            else if (_etapaAtual == EtapaAtiva.BarraEspaco)
+            {
+                if (_textoTeclaAtual != null)
+                {
+                    _textoTeclaAtual.fontSize = 36;
+                    _textoTeclaAtual.text = "ESPAÇO";
+                }
+                if (_textoLegendaTecla != null)
+                    _textoLegendaTecla.text = "APERTE RAPIDAMENTE!";
+                if (_textoProgressoTeclado != null)
+                    _textoProgressoTeclado.text = $"Resistência: {_progressoAtual} / {_totalAlvo}";
             }
 
             AtualizarBarraTempo();
         }
 
-        private void AtualizarVisualOrbes()
+        private void AtualizarVisualAlvosMapa()
         {
-            _textoProgressoOrbes.text = $"Orbes: {_progressoAtual} / {_totalAlvo}";
+            float fracaoProg = _totalAlvo > 0 ? Mathf.Clamp01((float)_progressoAtual / _totalAlvo) : 0f;
+            if (_barraProgressoMapa != null)
+                _barraProgressoMapa.rectTransform.anchorMax = new Vector2(fracaoProg, 1f);
 
-            for (int i = 0; i < _etapasOrbes.Length; i++)
+            string rotulo = _estiloAlvoAtual switch
             {
-                _etapasOrbes[i].color = i < _progressoAtual
-                    ? new Color(0.24f, 0.96f, 0.48f, 1f)
-                    : new Color(0.20f, 0.30f, 0.24f, 1f);
-            }
+                EstiloAlvoMapa.CristalGelo => "Cristais",
+                EstiloAlvoMapa.FendaVazio => "Fendas",
+                _ => "Orbes"
+            };
+
+            if (_textoProgressoMapa != null)
+                _textoProgressoMapa.text = $"{rotulo}: {_progressoAtual} / {_totalAlvo}";
 
             AtualizarBarraTempo();
         }
 
         private void AtualizarBarraTempo()
         {
-            float fracao = Mathf.Clamp01(_tempoRestante / _duracaoTotal);
-            string textoSeg = $"{Mathf.Max(0f, _tempoRestante):0.0}s";
+            float fracao = _duracaoTotal > 0f ? Mathf.Clamp01(_tempoRestante / _duracaoTotal) : 0f;
+            string textoTempo = $"{Mathf.Max(0f, _tempoRestante):0.0}s";
 
-            if (_modoAtual == ModoQte.Letras)
+            if (_etapaAtual == EtapaAtiva.AlvosNoMapa)
             {
-                if (_barraTempoLetras != null)
-                    _barraTempoLetras.rectTransform.anchorMax = new Vector2(fracao, 1f);
-                if (_textoTempoLetras != null)
-                    _textoTempoLetras.text = textoSeg;
+                if (_textoTempoMapa != null) _textoTempoMapa.text = textoTempo;
+                if (_barraTempoMapa != null)
+                {
+                    _barraTempoMapa.rectTransform.anchorMax = new Vector2(fracao, 1f);
+                    _barraTempoMapa.color = Color.Lerp(
+                        new Color(1.0f, 0.22f, 0.24f, 1f),
+                        new Color(0.24f, 0.96f, 0.48f, 1f),
+                        fracao);
+                }
             }
-            else if (_modoAtual == ModoQte.OrbesVerdes)
+            else
             {
-                if (_barraTempoOrbes != null)
-                    _barraTempoOrbes.rectTransform.anchorMax = new Vector2(fracao, 1f);
-                if (_textoTempoOrbes != null)
-                    _textoTempoOrbes.text = textoSeg;
+                if (_textoTempoTeclado != null) _textoTempoTeclado.text = textoTempo;
+                if (_barraTempoTeclado != null)
+                {
+                    _barraTempoTeclado.rectTransform.anchorMax = new Vector2(fracao, 1f);
+                    _barraTempoTeclado.color = Color.Lerp(
+                        new Color(1.0f, 0.16f, 0.18f, 1f),
+                        new Color(1.0f, 0.72f, 0.18f, 1f),
+                        fracao);
+                }
             }
+        }
+
+        private static string ObterSimboloSeta(DirecaoSetaQte dir)
+        {
+            return dir switch
+            {
+                DirecaoSetaQte.Cima => "▲",
+                DirecaoSetaQte.Baixo => "▼",
+                DirecaoSetaQte.Esquerda => "◄",
+                DirecaoSetaQte.Direita => "►",
+                _ => "?"
+            };
+        }
+
+        private static string ObterNomeSeta(DirecaoSetaQte dir)
+        {
+            return dir switch
+            {
+                DirecaoSetaQte.Cima => "SETA CIMA",
+                DirecaoSetaQte.Baixo => "SETA BAIXO",
+                DirecaoSetaQte.Esquerda => "SETA ESQUERDA",
+                DirecaoSetaQte.Direita => "SETA DIREITA",
+                _ => ""
+            };
+        }
+
+        private static Key ConverterSetaParaKey(DirecaoSetaQte dir)
+        {
+            return dir switch
+            {
+                DirecaoSetaQte.Cima => Key.UpArrow,
+                DirecaoSetaQte.Baixo => Key.DownArrow,
+                DirecaoSetaQte.Esquerda => Key.LeftArrow,
+                DirecaoSetaQte.Direita => Key.RightArrow,
+                _ => Key.None
+            };
         }
 
         private static Key ConverterLetraParaKey(char letra)
         {
-            switch (char.ToUpperInvariant(letra))
-            {
-                case 'A': return Key.A;
-                case 'B': return Key.B;
-                case 'C': return Key.C;
-                case 'D': return Key.D;
-                case 'E': return Key.E;
-                case 'F': return Key.F;
-                case 'G': return Key.G;
-                case 'H': return Key.H;
-                case 'I': return Key.I;
-                case 'J': return Key.J;
-                case 'K': return Key.K;
-                case 'L': return Key.L;
-                case 'M': return Key.M;
-                case 'N': return Key.N;
-                case 'O': return Key.O;
-                case 'P': return Key.P;
-                case 'Q': return Key.Q;
-                case 'R': return Key.R;
-                case 'S': return Key.S;
-                case 'T': return Key.T;
-                case 'U': return Key.U;
-                case 'V': return Key.V;
-                case 'W': return Key.W;
-                case 'X': return Key.X;
-                case 'Y': return Key.Y;
-                case 'Z': return Key.Z;
-                default: return Key.None;
-            }
+            char c = char.ToUpperInvariant(letra);
+            if (c < 'A' || c > 'Z')
+                return Key.None;
+            return (Key)((int)Key.A + (c - 'A'));
         }
 
-        private GameObject CriarPainel(Transform pai, string nome, Vector2 anchorMin, Vector2 anchorMax,
-            Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta, Color cor)
+        private static void CriarFaixaSemRaycast(Transform pai, string nome,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 tam, Color cor)
+        {
+            var obj = CriarPainel(pai, nome, anchorMin, anchorMax, pivot, pos, tam, cor);
+            obj.GetComponent<Image>().raycastTarget = false;
+        }
+
+        private static GameObject CriarPainel(Transform pai, string nome,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 tam, Color cor)
         {
             var obj = new GameObject(nome);
             obj.transform.SetParent(pai, false);
@@ -609,17 +1008,16 @@ namespace TowerDefense.UI
             rect.anchorMin = anchorMin;
             rect.anchorMax = anchorMax;
             rect.pivot = pivot;
-            rect.anchoredPosition = anchoredPos;
-            rect.sizeDelta = sizeDelta;
-
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = tam;
             var img = obj.AddComponent<Image>();
             img.color = cor;
             return obj;
         }
 
         private Text CriarTexto(Transform pai, string nome, string conteudo, int tamanhoFonte,
-            TextAnchor alinhamento, Color cor, Vector2 anchorMin, Vector2 anchorMax,
-            Vector2 pivot, Vector2 anchoredPos, Vector2 sizeDelta)
+            TextAnchor alinhamento, Color cor,
+            Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 pos, Vector2 tam)
         {
             var obj = new GameObject(nome);
             obj.transform.SetParent(pai, false);
@@ -627,13 +1025,13 @@ namespace TowerDefense.UI
             rect.anchorMin = anchorMin;
             rect.anchorMax = anchorMax;
             rect.pivot = pivot;
-            rect.anchoredPosition = anchoredPos;
-            rect.sizeDelta = sizeDelta;
-
+            rect.anchoredPosition = pos;
+            rect.sizeDelta = tam;
             var txt = obj.AddComponent<Text>();
             txt.font = _fonte;
             txt.text = conteudo;
             txt.fontSize = tamanhoFonte;
+            txt.fontStyle = FontStyle.Bold;
             txt.alignment = alinhamento;
             txt.color = cor;
             txt.horizontalOverflow = HorizontalWrapMode.Wrap;

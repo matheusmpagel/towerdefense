@@ -27,7 +27,12 @@ namespace TowerDefense.Core
         public delegate void TorreDestruidaPorBossHandler(Inimigo boss, Torre torreAlvo);
         public delegate void QteIniciadoHandler(Inimigo boss, char[] letras, float duracaoSegundos);
         public delegate void QteOrbesIniciadoHandler(Inimigo boss, int quantidadeOrbes, float duracaoSegundos);
+        public delegate void QteSolicitadoHandler(DadosQteBoss dados);
         public delegate void QteConcluidoHandler(Inimigo boss, bool sucesso);
+        public delegate void AlertaBossHandler(TipoBoss tipoBoss, Action aoSpawnar);
+        public delegate void BossDerrotadoHandler(TipoBoss tipoBoss);
+        public delegate void TorreLentidaoCadenciaHandler(Torre torre, float reducaoFracao, float duracaoSegundos);
+        public delegate void InimigosEspeciaisBossHandler(Inimigo boss, Vector3 origem, int quantidade, ModificadorInimigo modForcado, bool garantirModificadoresAleatorios);
         public delegate void TorreConstruidaHandler(Torre torre, int custo);
         public delegate void TorreAtualizadaHandler(Torre torre, int custoUpgrade);
         public delegate void TorreVendidaHandler(Torre torre, int valorReembolso);
@@ -69,7 +74,13 @@ namespace TowerDefense.Core
         public static event TorreDestruidaPorBossHandler OnTorreDestruidaPorBoss;
         public static event QteIniciadoHandler OnQteIniciado;
         public static event QteOrbesIniciadoHandler OnQteOrbesIniciado;
+        public static event QteSolicitadoHandler OnQteSolicitado;
         public static event QteConcluidoHandler OnQteConcluido;
+        public static event AlertaBossHandler OnAlertaBossSolicitado;
+        public static event BossDerrotadoHandler OnBossDerrotado;
+        public static event TorreLentidaoCadenciaHandler OnTorreLentidaoCadencia;
+        public static event Action OnTorresDescongeladas;
+        public static event InimigosEspeciaisBossHandler OnInimigosEspeciaisBossSolicitados;
         public static event TorreConstruidaHandler OnTorreConstruida;
         public static event TorreAtualizadaHandler OnTorreAtualizada;
         public static event TorreVendidaHandler OnTorreVendida;
@@ -198,9 +209,50 @@ namespace TowerDefense.Core
             PublicarLog($"[ALERTA BOSS] Invocador carregando criatura suprema! Clique nos {quantidadeOrbes} orbes verdes em {duracaoSegundos:0.#}s!");
         }
 
+        public static void AvisarQteSolicitado(DadosQteBoss dados)
+        {
+            if (dados == null) return;
+            OnQteSolicitado?.Invoke(dados);
+            PublicarLog($"[ALERTA BOSS] {dados.Titulo} — {dados.Subtitulo}");
+        }
+
         public static void AvisarQteConcluido(Inimigo boss, bool sucesso)
         {
             OnQteConcluido?.Invoke(boss, sucesso);
+        }
+
+        public static void AvisarAlertaBoss(TipoBoss tipoBoss, Action aoSpawnar)
+        {
+            PublicarLog($"[ALERTA DE CHEFE] {tipoBoss.ObterNome().ToUpperInvariant()} está chegando!");
+            if (OnAlertaBossSolicitado != null)
+                OnAlertaBossSolicitado.Invoke(tipoBoss, aoSpawnar);
+            else
+                aoSpawnar?.Invoke();
+        }
+
+        public static void AvisarBossDerrotado(TipoBoss tipoBoss)
+        {
+            if (tipoBoss == TipoBoss.Nenhum) return;
+            OnBossDerrotado?.Invoke(tipoBoss);
+            PublicarLog($"[CHEFE DERROTADO] VOCÊ DERROTOU {tipoBoss.ObterNome().ToUpperInvariant()}, AGORA ELE ESTÁ LIBERADO NA LOJA!");
+        }
+
+        public static void AvisarTorreLentidaoCadencia(Torre torre, float reducaoFracao, float duracaoSegundos)
+        {
+            if (torre == null || duracaoSegundos <= 0f) return;
+            OnTorreLentidaoCadencia?.Invoke(torre, reducaoFracao, duracaoSegundos);
+        }
+
+        public static void AvisarTorresDescongeladas()
+        {
+            OnTorresDescongeladas?.Invoke();
+        }
+
+        public static void AvisarInimigosEspeciaisBoss(Inimigo boss, Vector3 origem, int quantidade,
+            ModificadorInimigo modForcado = ModificadorInimigo.Nenhum, bool garantirModificadoresAleatorios = false)
+        {
+            if (quantidade <= 0) return;
+            OnInimigosEspeciaisBossSolicitados?.Invoke(boss, origem, quantidade, modForcado, garantirModificadoresAleatorios);
         }
 
         public static void AvisarTorreConstruida(Torre torre, int custo)
@@ -362,7 +414,13 @@ namespace TowerDefense.Core
             OnTorreDestruidaPorBoss = null;
             OnQteIniciado = null;
             OnQteOrbesIniciado = null;
+            OnQteSolicitado = null;
             OnQteConcluido = null;
+            OnAlertaBossSolicitado = null;
+            OnBossDerrotado = null;
+            OnTorreLentidaoCadencia = null;
+            OnTorresDescongeladas = null;
+            OnInimigosEspeciaisBossSolicitados = null;
             OnTorreConstruida = null;
             OnTorreAtualizada = null;
             OnTorreVendida = null;

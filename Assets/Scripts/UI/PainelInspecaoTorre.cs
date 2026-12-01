@@ -262,7 +262,7 @@ namespace TowerDefense.UI
             _textoNome.text = _torreAtual.NomePersonagem;
             _textoSubtituloUpgrades.text = $"Upgrades: {_torreAtual.UpgradesFeitos} / {Torre.MaxUpgrades}";
 
-            _badgeElemento.DefinirElemento(_torreAtual.Elemento);
+            _badgeElemento.DefinirElementos(_torreAtual.Elemento, _torreAtual.TemElementoSecundario, _torreAtual.ElementoSecundario);
             _valorDano.text = $"{_torreAtual.DanoPorTiro}";
             _valorAlcance.text = $"{_torreAtual.Alcance:0.00}";
             float tirosPorSegundo = _torreAtual.IntervaloDisparo > 0f ? 1f / _torreAtual.IntervaloDisparo : 0f;

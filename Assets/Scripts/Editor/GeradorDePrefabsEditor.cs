@@ -32,13 +32,18 @@ namespace TowerDefense.EditorTools
         private struct DadosPersonagem
         {
             public string Arquivo, Nome, Serie, NomePoder, DescricaoPoder;
-            public Elemento Elemento; public int Custo, Dano, Limite, NivelPoder1, NivelPoder2;
+            public Elemento Elemento, ElementoSecundario;
+            public bool TemElementoSecundario;
+            public int Custo, Dano, Limite, NivelPoder1, NivelPoder2;
             public float Alcance, Intervalo; public bool UsaCorte; public System.Type Poder;
             public DadosPersonagem(string arquivo, string nome, string serie, Elemento elemento, int custo, int dano,
                 float alcance, float intervalo, int limite, bool usaCorte, int nivelPoder1, int nivelPoder2,
-                System.Type poder, string nomePoder, string descricaoPoder)
+                System.Type poder, string nomePoder, string descricaoPoder,
+                bool temElementoSecundario = false, Elemento elementoSecundario = Elemento.Neutro)
             {
-                Arquivo = arquivo; Nome = nome; Serie = serie; Elemento = elemento; Custo = custo; Dano = dano;
+                Arquivo = arquivo; Nome = nome; Serie = serie; Elemento = elemento;
+                TemElementoSecundario = temElementoSecundario; ElementoSecundario = elementoSecundario;
+                Custo = custo; Dano = dano;
                 Alcance = alcance; Intervalo = intervalo; Limite = limite; UsaCorte = usaCorte;
                 NivelPoder1 = nivelPoder1; NivelPoder2 = nivelPoder2;
                 Poder = poder; NomePoder = nomePoder; DescricaoPoder = descricaoPoder;
@@ -110,6 +115,12 @@ namespace TowerDefense.EditorTools
             new DadosPersonagem("Minato", "Minato Namikaze", "Naruto", Elemento.Raio, 85, 26, 3.40f, 0.55f, 2, false, 2, 0, typeof(PoderMinato), "Hiraishin", "Cada ataque crava uma kunai no alvo. A cada 6 ataques, teleporta entre todas as kunais e golpeia cada inimigo marcado."),
             new DadosPersonagem("Ubel", "Übel", "Frieren", Elemento.Vento, 75, 30, 2.80f, 0.80f, 2, true, 3, 0, typeof(PoderUbel), "Corte Imaginário", "Corta o que acredita que pode cortar: dano 3x extra em inimigos comuns, nenhum dano extra em Boss e criaturas fortes."),
             new DadosPersonagem("Chrollo", "Chrollo Lucilfer", "Hunter x Hunter", Elemento.Escuridao, 85, 22, 3.60f, 0.75f, 2, false, 2, 0, typeof(PoderChrollo), "Indoor Fish", "A cada 3 ataques solta um peixe de nen (até 3 ao mesmo tempo) que nada pela arena por 4s mordendo inimigos aleatórios."),
+            // --- Chefes Jogáveis (liberados na loja ao derrotar o respectivo Boss) ---
+            new DadosPersonagem("SuguruGeto", "Suguru Geto", "Jujutsu Kaisen", Elemento.Escuridao, 95, 34, 3.70f, 0.78f, 1, false, 1, 3, typeof(PoderSuguruGeto), "Manipulação de Maldições & Uzumaki", "[Upg 1] Absorve maldições por abate (até 12); a cada 4 ataques libera espíritos em até 3 alvos (dano + lentidão). [Upg 3] Uzumaki: com 12 maldições dispara espiral devastador (3,5x no mais forte + 2x em área)."),
+            new DadosPersonagem("KilluaZoldyck", "Killua Zoldyck", "Hunter x Hunter", Elemento.Raio, 90, 30, 3.40f, 0.48f, 1, false, 1, 3, typeof(PoderKilluaZoldyck), "Kanmuru: Velocidade Divina", "[Upg 1] Narukami: a cada 5 ataques paralisa o alvo por 1,2s (0,4s em Bosses) e salta para 2 próximos. [Upg 3] Kanmuru: a cada 12 ataques entra em Velocidade Divina por 5s (+60% dano e golpe extra)."),
+            new DadosPersonagem("Akainu", "Akainu", "One Piece", Elemento.Fogo, 100, 42, 3.60f, 0.85f, 1, false, 1, 3, typeof(PoderAkainu), "Magu Magu no Mi: Ryusei Kazan", "[Upg 1] Magma queima o alvo (3 ticks), reduz velocidade em 25% e causa +30% de dano abaixo de 50% de vida. [Upg 3] Ryusei Kazan: a cada 8 ataques faz chover 4 meteoros de magma (2,2x em área)."),
+            new DadosPersonagem("ToshiroHitsugaya", "Toshiro Hitsugaya", "Bleach", Elemento.Gelo, 95, 32, 3.80f, 0.72f, 1, true, 1, 3, typeof(PoderToshiroHitsugaya), "Daiguren Hyorinmaru", "[Upg 1] Nevasca: a cada 4 ataques atinge todos no alcance (0,85x) e reduz velocidade em 40% por 2,5s. [Upg 3] Zero Absoluto: a cada 12 ataques congela todos no alcance (2s / 0,8s Boss) com 2,5x de dano."),
+            new DadosPersonagem("Sephiroth", "Sephiroth", "Final Fantasy VII", Elemento.Luz, 110, 40, 4.00f, 0.70f, 1, true, 1, 3, typeof(PoderSephiroth), "Anjo de Uma Asa & Supernova", "[Upg 1] Octaslash: a cada 5 ataques desfere 4 cortes rápidos de Luz e Trevas (0,9x cada). [Upg 3] Supernova: a cada 15 ataques colapsa o vazio sobre todos no alcance (3,8x dano e 45% lentidão).", temElementoSecundario: true, elementoSecundario: Elemento.Escuridao),
         };
 
         static GeradorDePrefabsEditor()
@@ -151,6 +162,10 @@ namespace TowerDefense.EditorTools
                 if (poderGil == null || poderGil.NivelDesbloqueio != 1 || poderGil.NivelSegundoPoder != 3 || gil.Serie != "Fate")
                     return true;
             }
+
+            var sephiroth = AssetDatabase.LoadAssetAtPath<Torre>($"{PastaPrefabs}/Sephiroth.prefab");
+            if (sephiroth != null && !sephiroth.TemElementoSecundario)
+                return true;
 
             return false;
         }
@@ -400,6 +415,8 @@ namespace TowerDefense.EditorTools
             so.FindProperty("nomePersonagem").stringValue = dados.Nome;
             so.FindProperty("serie").stringValue = dados.Serie;
             so.FindProperty("elemento").enumValueIndex = (int)dados.Elemento;
+            so.FindProperty("temElementoSecundario").boolValue = dados.TemElementoSecundario;
+            so.FindProperty("elementoSecundario").enumValueIndex = (int)dados.ElementoSecundario;
             so.FindProperty("custoOuro").intValue = dados.Custo;
             so.FindProperty("limitePorMapa").intValue = Mathf.Clamp(dados.Limite, 1, 3);
             so.FindProperty("corBase").colorValue = sprite != null ? Color.white : corElemento;

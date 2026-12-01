@@ -121,8 +121,8 @@ namespace TowerDefense.Combate
 
         /// <summary>
         /// Calcula o multiplicador de dano elemental entre atacante e defensor:
-        /// - 1.5x (+50%) se o defensor for fraco contra o atacante;
-        /// - 0.5x (-50%) se o atacante for fraco contra o defensor;
+        /// - 1.5x (+50%) se o defensor for fraco contra o atacante (inclui Luz ↔ Escuridão, sem resistência entre si);
+        /// - 0.5x (-50%) se o atacante for fraco contra o defensor (e o defensor não for fraco contra o atacante);
         /// - 1.0x nos demais casos (incluindo qualquer combate envolvendo Neutro).
         /// </summary>
         public static float ObterMultiplicadorDano(Elemento elementoAtacante, Elemento elementoDefensor)
@@ -137,6 +137,20 @@ namespace TowerDefense.Combate
                 return MultiplicadorResistencia;
 
             return 1.0f;
+        }
+
+        /// <summary>
+        /// Versão para personagens de elemento duplo (ex.: Sephiroth Luz + Escuridão):
+        /// utiliza o melhor multiplicador entre os dois elementos do atacante.
+        /// </summary>
+        public static float ObterMultiplicadorDano(Elemento elementoPrimario, bool temSecundario, Elemento elementoSecundario, Elemento elementoDefensor)
+        {
+            float mult1 = ObterMultiplicadorDano(elementoPrimario, elementoDefensor);
+            if (!temSecundario)
+                return mult1;
+
+            float mult2 = ObterMultiplicadorDano(elementoSecundario, elementoDefensor);
+            return Mathf.Max(mult1, mult2);
         }
     }
 }

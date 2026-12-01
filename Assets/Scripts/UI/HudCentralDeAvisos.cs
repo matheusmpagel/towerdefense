@@ -50,6 +50,7 @@ namespace TowerDefense.UI
         private PainelGuiaDoJogo _painelGuia;
         private bool _guiaAberto;
         private int _ouroAtual;
+        private TipoBoss _bossDerrotadoNaPartida = TipoBoss.Nenhum;
 
         private class SlotPersonagemUI
         {
@@ -89,6 +90,8 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnTorreDestruidaPorBoss += AoTorreDestruidaPorBoss;
             CentralDeAvisos.OnQteIniciado += AoQteIniciado;
             CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteSolicitado += AoQteSolicitado;
+            CentralDeAvisos.OnBossDerrotado += AoBossDerrotado;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
             CentralDeAvisos.OnAvisoLogado += AoAvisoLogado;
         }
@@ -108,6 +111,8 @@ namespace TowerDefense.UI
             CentralDeAvisos.OnTorreDestruidaPorBoss -= AoTorreDestruidaPorBoss;
             CentralDeAvisos.OnQteIniciado -= AoQteIniciado;
             CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteSolicitado -= AoQteSolicitado;
+            CentralDeAvisos.OnBossDerrotado -= AoBossDerrotado;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             CentralDeAvisos.OnAvisoLogado -= AoAvisoLogado;
             Time.timeScale = 1f;
@@ -219,6 +224,16 @@ namespace TowerDefense.UI
             _painelGuia?.Fechar();
         }
 
+        private void AoQteSolicitado(DadosQteBoss dados)
+        {
+            _painelGuia?.Fechar();
+        }
+
+        private void AoBossDerrotado(TipoBoss tipoBoss)
+        {
+            _bossDerrotadoNaPartida = tipoBoss;
+        }
+
         private void AoAlternarGuiaAberto(bool aberto)
         {
             _guiaAberto = aberto;
@@ -246,8 +261,12 @@ namespace TowerDefense.UI
 
             if (_textoFimDeJogo != null)
             {
+                string linhaBoss = vitoria && _bossDerrotadoNaPartida != TipoBoss.Nenhum
+                    ? $"\nVOCÊ DERROTOU {_bossDerrotadoNaPartida.ObterNome().ToUpperInvariant()}, AGORA ELE ESTÁ LIBERADO NA LOJA!"
+                    : "";
+                _textoFimDeJogo.fontSize = string.IsNullOrEmpty(linhaBoss) ? 42 : 30;
                 _textoFimDeJogo.text = vitoria
-                    ? $"VITÓRIA — FASE {SelecaoDeMapa.FaseEscolhida}!\nVocê defendeu todas as ondas."
+                    ? $"VITÓRIA — FASE {SelecaoDeMapa.FaseEscolhida}!{linhaBoss}"
                     : $"DERROTA — FASE {SelecaoDeMapa.FaseEscolhida}!\nA base foi destruída.";
                 _textoFimDeJogo.color = vitoria
                     ? new Color(0.30f, 0.90f, 0.55f, 1f)
@@ -701,10 +720,10 @@ namespace TowerDefense.UI
                 iconeImg.color = prefab.CorBase;
                 iconeImg.preserveAspect = true;
 
-                // Mini círculo com o símbolo do elemento no canto superior direito do slot
+                // Mini círculo com o símbolo do elemento no canto superior direito do slot (suporta elemento duplo)
                 PainelGuiaDoJogo.CriarBadgeElemento(fundoObj.transform, "BadgeElementoSlot",
                     new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                    new Vector2(-6f, -6f), 30f, prefab.Elemento);
+                    new Vector2(-6f, -6f), 30f, prefab.Elemento, prefab.TemElementoSecundario, prefab.ElementoSecundario);
 
                 // Nome
                 var txtNome = CriarTexto(fundoObj.transform, "Nome", prefab.NomePersonagem, 21, TextAnchor.MiddleCenter,

@@ -35,6 +35,8 @@ namespace TowerDefense.Combate
         [SerializeField] private string nomePersonagem = "Guardião";
         [SerializeField] private string serie = "Original";
         [SerializeField] private Elemento elemento = Elemento.Terra;
+        [SerializeField] private bool temElementoSecundario = false;
+        [SerializeField] private Elemento elementoSecundario = Elemento.Neutro;
         [SerializeField] private int custoOuro = 50;
         [SerializeField, Range(1, 3)] private int limitePorMapa = 3;
         [SerializeField] private Color corBase = new Color(0.22f, 0.56f, 0.94f, 1f);
@@ -63,11 +65,20 @@ namespace TowerDefense.Combate
         private bool _estaAtordoada;
         private float _atordoadaAte;
         private Coroutine _rotinaAtordoamento;
+        private float _reducaoCadenciaFracao;
+        private float _lentidaoCadenciaAte;
+        private Coroutine _rotinaLentidaoCadencia;
         private Inimigo _bossEmQte;
 
         public string NomePersonagem => nomePersonagem;
         public string Serie => string.IsNullOrWhiteSpace(serie) ? "Original" : serie;
         public Elemento Elemento => elemento;
+        public bool TemElementoSecundario => temElementoSecundario;
+        public Elemento ElementoSecundario => elementoSecundario;
+        public bool ContemElemento(Elemento el) => elemento == el || (temElementoSecundario && elementoSecundario == el);
+        public float IntervaloDisparoEfetivo => _reducaoCadenciaFracao > 0.001f
+            ? intervaloDisparo / Mathf.Max(0.20f, 1f - _reducaoCadenciaFracao)
+            : intervaloDisparo;
         public int CustoOuro => custoOuro;
         public int LimitePorMapa => Mathf.Clamp(limitePorMapa, 1, 3);
         public Color CorBase => corBase;
@@ -147,7 +158,10 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
             CentralDeAvisos.OnQteIniciado += AoQteIniciado;
             CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteSolicitado += AoQteSolicitado;
             CentralDeAvisos.OnQteConcluido += AoQteConcluido;
+            CentralDeAvisos.OnTorreLentidaoCadencia += AoTorreLentidaoCadencia;
+            CentralDeAvisos.OnTorresDescongeladas += AoTorresDescongeladas;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
 
@@ -166,16 +180,46 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
             CentralDeAvisos.OnQteIniciado -= AoQteIniciado;
             CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteSolicitado -= AoQteSolicitado;
             CentralDeAvisos.OnQteConcluido -= AoQteConcluido;
+            CentralDeAvisos.OnTorreLentidaoCadencia -= AoTorreLentidaoCadencia;
+            CentralDeAvisos.OnTorresDescongeladas -= AoTorresDescongeladas;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             _bossEmQte = null;
             PararAtordoamentoSeNecessario();
+            PararLentidaoCadenciaSeNecessario();
             PararCicloSeNecessario();
         }
 
         public void VincularSlot(SlotConstrucao slot)
         {
             _slotOcupado = slot;
+        }
+
+        /// <summary>
+        /// Troca as posições e slots ocupados entre duas torres (usado pela Distorção do Vazio do Sephiroth).
+        /// </summary>
+        public static void TrocarPosicoes(Torre a, Torre b)
+        {
+            if (a == null || b == null || a == b)
+                return;
+
+            Vector3 posA = a.transform.position;
+            Vector3 posB = b.transform.position;
+            SlotConstrucao slotA = a._slotOcupado;
+            SlotConstrucao slotB = b._slotOcupado;
+
+            a.transform.position = posB;
+            b.transform.position = posA;
+            a._slotOcupado = slotB;
+            b._slotOcupado = slotA;
+
+            a._alvosNoAlcance.Clear();
+            b._alvosNoAlcance.Clear();
+            a.PararCicloSeNecessario();
+            b.PararCicloSeNecessario();
+
+            Physics2D.SyncTransforms();
         }
 
         /// <summary>
@@ -356,6 +400,63 @@ namespace TowerDefense.Combate
             _bossEmQte = boss;
         }
 
+        private void AoQteSolicitado(DadosQteBoss dados)
+        {
+            if (dados != null)
+                _bossEmQte = dados.Boss;
+        }
+
+        private void AoTorreLentidaoCadencia(Torre torre, float reducaoFracao, float duracao)
+        {
+            if (!_jogoAtivo || torre != this || duracao <= 0f || reducaoFracao <= 0f)
+                return;
+
+            _reducaoCadenciaFracao = Mathf.Clamp(Mathf.Max(_reducaoCadenciaFracao, reducaoFracao), 0f, 0.80f);
+            _lentidaoCadenciaAte = Mathf.Max(_lentidaoCadenciaAte, Time.time + duracao);
+
+            if (_rotinaLentidaoCadencia == null)
+                _rotinaLentidaoCadencia = StartCoroutine(RotinaLentidaoCadencia());
+        }
+
+        private void AoTorresDescongeladas()
+        {
+            if (!_jogoAtivo) return;
+
+            bool estavaTravada = _estaAtordoada;
+            PararAtordoamentoSeNecessario();
+            PararLentidaoCadenciaSeNecessario();
+
+            if (_renderer != null)
+                _renderer.color = corBase;
+
+            if (estavaTravada && _alvosNoAlcance.Count > 0)
+                IniciarCicloSeNecessario();
+        }
+
+        private void PararLentidaoCadenciaSeNecessario()
+        {
+            if (_rotinaLentidaoCadencia != null)
+            {
+                StopCoroutine(_rotinaLentidaoCadencia);
+                _rotinaLentidaoCadencia = null;
+            }
+            _reducaoCadenciaFracao = 0f;
+            _lentidaoCadenciaAte = 0f;
+        }
+
+        private IEnumerator RotinaLentidaoCadencia()
+        {
+            while (_jogoAtivo && Time.time < _lentidaoCadenciaAte)
+            {
+                float restante = _lentidaoCadenciaAte - Time.time;
+                yield return new WaitForSeconds(restante);
+            }
+
+            _rotinaLentidaoCadencia = null;
+            _reducaoCadenciaFracao = 0f;
+            _lentidaoCadenciaAte = 0f;
+        }
+
         private void AoQteConcluido(Inimigo boss, bool sucesso)
         {
             if (_bossEmQte == boss)
@@ -492,8 +593,12 @@ namespace TowerDefense.Combate
                     break;
 
                 DispararEm(alvo);
-                _proximoDisparoPermitido = Time.time + intervaloDisparo;
-                yield return _esperaDisparo;
+                float esperaAtual = IntervaloDisparoEfetivo;
+                _proximoDisparoPermitido = Time.time + esperaAtual;
+                if (Mathf.Approximately(esperaAtual, intervaloDisparo))
+                    yield return _esperaDisparo;
+                else
+                    yield return new WaitForSeconds(esperaAtual);
             }
 
             _rotinaDisparo = null;
@@ -547,7 +652,7 @@ namespace TowerDefense.Combate
                 projetil = projObj.AddComponent<Projetil>();
             }
 
-            projetil.Configurar(alvo, danoPorTiro, VelocidadeProjetilPadrao, elemento);
+            projetil.Configurar(alvo, danoPorTiro, VelocidadeProjetilPadrao, elemento, temElementoSecundario, elementoSecundario);
             CentralDeAvisos.AvisarTorreDisparou(this, alvo);
         }
     }

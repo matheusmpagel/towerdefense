@@ -17,8 +17,10 @@ namespace TowerDefense.Visual
         private static Sprite _iconeFiltro;
         private static Sprite _iconeEstrela;
         private static Sprite _iconeCadeado;
+        private static Sprite _bordaAuraQuadrada;
         private static readonly Dictionary<string, Sprite> _circulosBicolores = new Dictionary<string, Sprite>();
         private static readonly Dictionary<Elemento, Sprite> _simbolosElementos = new Dictionary<Elemento, Sprite>();
+        private static readonly Dictionary<string, Sprite> _simbolosDuplos = new Dictionary<string, Sprite>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetarCache()
@@ -30,8 +32,10 @@ namespace TowerDefense.Visual
             _iconeFiltro = null;
             _iconeEstrela = null;
             _iconeCadeado = null;
+            _bordaAuraQuadrada = null;
             _circulosBicolores.Clear();
             _simbolosElementos.Clear();
+            _simbolosDuplos.Clear();
         }
 
         public static Sprite Quadrado
@@ -102,6 +106,33 @@ namespace TowerDefense.Visual
                     _iconeCadeado = CriarIconeCadeado(48);
                 return _iconeCadeado;
             }
+        }
+
+        /// <summary>
+        /// Moldura quadrada com brilho externo suave para a aura elemental ao redor dos Bosses.
+        /// </summary>
+        public static Sprite BordaAuraQuadrada
+        {
+            get
+            {
+                if (_bordaAuraQuadrada == null)
+                    _bordaAuraQuadrada = CriarBordaAuraQuadrada(128);
+                return _bordaAuraQuadrada;
+            }
+        }
+
+        /// <summary>
+        /// Gera (com cache) um símbolo composto lado a lado para personagens de elemento duplo (ex.: Luz + Escuridão do Sephiroth).
+        /// </summary>
+        public static Sprite ObterSimboloDuplo(Elemento esquerdo, Elemento direito)
+        {
+            string chave = $"{(int)esquerdo}_{(int)direito}";
+            if (_simbolosDuplos.TryGetValue(chave, out Sprite existente) && existente != null)
+                return existente;
+
+            Sprite criado = CriarSimboloDuplo(64, esquerdo, direito);
+            _simbolosDuplos[chave] = criado;
+            return criado;
         }
 
         /// <summary>
@@ -645,6 +676,102 @@ namespace TowerDefense.Visual
                     float fechadura = Mathf.Min(furoTopo, furoBase);
 
                     float d = Mathf.Max(cadeado, -fechadura);
+                    float alpha = 1f - Smoothstep(-suav, suav, d);
+                    pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho);
+        }
+
+        private static Sprite CriarBordaAuraQuadrada(int tamanho)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var pixels = new Color[tamanho * tamanho];
+            for (int y = 0; y < tamanho; y++)
+            {
+                float v = ((y + 0.5f) / tamanho) * 2f - 1f;
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float u = ((x + 0.5f) / tamanho) * 2f - 1f;
+                    float m = Mathf.Max(Mathf.Abs(u), Mathf.Abs(v));
+
+                    float alpha;
+                    if (m < 0.66f)
+                    {
+                        alpha = 0.25f;
+                    }
+                    else if (m <= 0.80f)
+                    {
+                        alpha = 0.96f;
+                    }
+                    else if (m <= 1.0f)
+                    {
+                        float t = 1f - Mathf.Clamp01((m - 0.80f) / 0.20f);
+                        alpha = t * t * 0.92f;
+                    }
+                    else
+                    {
+                        alpha = 0f;
+                    }
+
+                    pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho);
+        }
+
+        private static Sprite CriarSimboloDuplo(int tamanho, Elemento esquerdo, Elemento direito)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var pontosEspiral = new Vector2[25];
+            for (int i = 0; i < pontosEspiral.Length; i++)
+            {
+                float t = i / (float)(pontosEspiral.Length - 1);
+                float ang = t * 2.55f * Mathf.PI * 2f;
+                float r = Mathf.Lerp(0.04f, 0.72f, t);
+                pontosEspiral[i] = new Vector2(Mathf.Cos(ang) * r, Mathf.Sin(ang) * r);
+            }
+
+            var pixels = new Color[tamanho * tamanho];
+            float suav = 3.0f / tamanho;
+            int metade = tamanho / 2;
+
+            for (int y = 0; y < tamanho; y++)
+            {
+                float v = ((y + 0.5f) / tamanho) * 2f - 1f;
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float u = ((x + 0.5f) / tamanho) * 2f - 1f;
+
+                    float d;
+                    if (x < metade)
+                    {
+                        // Mapeia metade esquerda para [-0.95..0.95] reduzido
+                        var pEsq = new Vector2((u + 0.48f) * 1.95f, v * 1.65f);
+                        d = CalcularSdfSimbolo(esquerdo, pEsq, pontosEspiral);
+                    }
+                    else
+                    {
+                        var pDir = new Vector2((u - 0.48f) * 1.95f, v * 1.65f);
+                        d = CalcularSdfSimbolo(direito, pDir, pontosEspiral);
+                    }
+
                     float alpha = 1f - Smoothstep(-suav, suav, d);
                     pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
                 }

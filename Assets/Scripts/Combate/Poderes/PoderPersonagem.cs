@@ -173,7 +173,7 @@ namespace TowerDefense.Combate.Poderes
             {
                 _atingidos.Add(inimigo);
                 CentralDeAvisos.AvisarPoderAtingiu(torre, inimigo);
-                inimigo.ReceberDano(dano, torre.Elemento);
+                inimigo.ReceberDano(dano, torre.Elemento, torre.TemElementoSecundario, torre.ElementoSecundario);
             }
         }
 

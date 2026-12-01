@@ -19,10 +19,12 @@ namespace TowerDefense.Sistemas
         private const string ChaveDesbloqueados = "TD_Meta_Desbloqueados";
         private const string ChaveEquipados = "TD_Meta_Equipados";
         private const string ChaveEscolhasIniciaisUsadas = "TD_Meta_EscolhasIniciaisUsadas";
+        private const string ChaveBossesLiberados = "TD_Meta_BossesLiberados";
 
         private static readonly List<Torre> _disponiveis = new List<Torre>();
         private static readonly HashSet<Torre> _desbloqueados = new HashSet<Torre>();
         private static readonly List<Torre> _equipados = new List<Torre>();
+        private static readonly HashSet<TipoBoss> _bossesLiberados = new HashSet<TipoBoss>();
         private static int _escolhasIniciaisUsadas;
         private static bool _inicializado;
 
@@ -70,6 +72,7 @@ namespace TowerDefense.Sistemas
             _disponiveis.Clear();
             _desbloqueados.Clear();
             _equipados.Clear();
+            _bossesLiberados.Clear();
             _escolhasIniciaisUsadas = 0;
             _inicializado = false;
         }
@@ -89,6 +92,7 @@ namespace TowerDefense.Sistemas
             _disponiveis.Clear();
             _desbloqueados.Clear();
             _equipados.Clear();
+            _bossesLiberados.Clear();
 
             GerenciadorDeEstrelas.GarantirInicializado();
 
@@ -113,12 +117,51 @@ namespace TowerDefense.Sistemas
                 0,
                 MaxEscolhasIniciais);
 
+            CarregarBossesLiberados();
             CarregarListaSalva(ChaveDesbloqueados, porNome, t => _desbloqueados.Add(t));
             CarregarListaSalva(ChaveEquipados, porNome, t =>
             {
                 if (_desbloqueados.Contains(t) && !_equipados.Contains(t) && _equipados.Count < MaxEquipados)
                     _equipados.Add(t);
             });
+        }
+
+        public static bool EhPersonagemDeBoss(Torre prefab, out TipoBoss tipoBoss)
+        {
+            tipoBoss = prefab != null ? TipoBossExtensoes.ObterBossPorNomePrefab(prefab.name) : TipoBoss.Nenhum;
+            return tipoBoss != TipoBoss.Nenhum;
+        }
+
+        public static bool BossEstaLiberadoNaLoja(TipoBoss tipoBoss)
+        {
+            GarantirInicializado();
+            return tipoBoss == TipoBoss.Nenhum || _bossesLiberados.Contains(tipoBoss);
+        }
+
+        public static bool EstaDisponivelNaLoja(Torre prefab)
+        {
+            GarantirInicializado();
+            if (prefab == null)
+                return false;
+            if (EhPersonagemDeBoss(prefab, out TipoBoss tipoBoss))
+                return _bossesLiberados.Contains(tipoBoss);
+            return true;
+        }
+
+        /// <summary>
+        /// Libera o personagem de um Boss na loja após o jogador derrotá-lo na fase correspondente.
+        /// </summary>
+        public static void LiberarBossNaLoja(TipoBoss tipoBoss)
+        {
+            GarantirInicializado();
+            if (tipoBoss == TipoBoss.Nenhum)
+                return;
+
+            if (_bossesLiberados.Add(tipoBoss))
+            {
+                SalvarProgresso();
+                CentralDeAvisos.AvisarEquipeAlterada();
+            }
         }
 
         public static bool EstaDesbloqueado(Torre prefab)
@@ -138,6 +181,8 @@ namespace TowerDefense.Sistemas
             GarantirInicializado();
             if (prefab == null || _desbloqueados.Contains(prefab) || !_disponiveis.Contains(prefab))
                 return false;
+            if (!EstaDisponivelNaLoja(prefab))
+                return false;
 
             return TemEscolhaInicialDisponivel || GerenciadorDeEstrelas.Estrelas >= CustoDesbloqueio;
         }
@@ -145,6 +190,7 @@ namespace TowerDefense.Sistemas
         /// <summary>
         /// Desbloqueia um personagem da loja: grátis nas 2 escolhas iniciais (já equipando no time
         /// se houver vaga) ou custando 50 Estrelas após as escolhas iniciais.
+        /// Personagens de Bosses só podem ser comprados após derrotar o respectivo Boss.
         /// </summary>
         public static bool TentarDesbloquear(Torre prefab, out bool foiEscolhaInicial)
         {
@@ -152,6 +198,8 @@ namespace TowerDefense.Sistemas
             foiEscolhaInicial = false;
 
             if (prefab == null || _desbloqueados.Contains(prefab) || !_disponiveis.Contains(prefab))
+                return false;
+            if (!EstaDisponivelNaLoja(prefab))
                 return false;
 
             if (TemEscolhaInicialDisponivel)
@@ -213,15 +261,35 @@ namespace TowerDefense.Sistemas
             GarantirInicializado();
             _desbloqueados.Clear();
             _equipados.Clear();
+            _bossesLiberados.Clear();
             _escolhasIniciaisUsadas = 0;
 
             PlayerPrefs.DeleteKey(ChaveDesbloqueados);
             PlayerPrefs.DeleteKey(ChaveEquipados);
             PlayerPrefs.DeleteKey(ChaveEscolhasIniciaisUsadas);
+            PlayerPrefs.DeleteKey(ChaveBossesLiberados);
             PlayerPrefs.Save();
 
             GerenciadorDeEstrelas.ResetarProgresso();
             CentralDeAvisos.AvisarEquipeAlterada();
+        }
+
+        private static void CarregarBossesLiberados()
+        {
+            string salvo = PlayerPrefs.GetString(ChaveBossesLiberados, "");
+            if (string.IsNullOrEmpty(salvo))
+                return;
+
+            string[] partes = salvo.Split('|');
+            for (int i = 0; i < partes.Length; i++)
+            {
+                if (int.TryParse(partes[i], out int id) && System.Enum.IsDefined(typeof(TipoBoss), id))
+                {
+                    var tipo = (TipoBoss)id;
+                    if (tipo != TipoBoss.Nenhum)
+                        _bossesLiberados.Add(tipo);
+                }
+            }
         }
 
         private static void CarregarListaSalva(string chave, Dictionary<string, Torre> porNome, System.Action<Torre> adicionar)
@@ -255,9 +323,14 @@ namespace TowerDefense.Sistemas
                     nomesEquipados.Add(_equipados[i].name);
             }
 
+            var idsBosses = new List<string>(_bossesLiberados.Count);
+            foreach (TipoBoss b in _bossesLiberados)
+                idsBosses.Add(((int)b).ToString());
+
             PlayerPrefs.SetString(ChaveDesbloqueados, string.Join("|", nomesDesbloqueados));
             PlayerPrefs.SetString(ChaveEquipados, string.Join("|", nomesEquipados));
             PlayerPrefs.SetInt(ChaveEscolhasIniciaisUsadas, _escolhasIniciaisUsadas);
+            PlayerPrefs.SetString(ChaveBossesLiberados, string.Join("|", idsBosses));
             PlayerPrefs.Save();
         }
     }

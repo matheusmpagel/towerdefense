@@ -88,6 +88,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnClonesSolicitados += AoClonesSolicitados;
             CentralDeAvisos.OnInvocacaoBoss += AoInvocacaoBoss;
             CentralDeAvisos.OnCriaturaForteBoss += AoCriaturaForteBoss;
+            CentralDeAvisos.OnInimigosEspeciaisBossSolicitados += AoInimigosEspeciaisBossSolicitados;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
 
@@ -100,6 +101,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnClonesSolicitados -= AoClonesSolicitados;
             CentralDeAvisos.OnInvocacaoBoss -= AoInvocacaoBoss;
             CentralDeAvisos.OnCriaturaForteBoss -= AoCriaturaForteBoss;
+            CentralDeAvisos.OnInimigosEspeciaisBossSolicitados -= AoInimigosEspeciaisBossSolicitados;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
         }
 
@@ -163,7 +165,8 @@ namespace TowerDefense.Sistemas
                 return;
 
             _ondaAtual++;
-            bool ehOndaDeBoss = _ondaAtual >= totalOndas;
+            bool faseSecretaPendente = _faseAtual != null && _faseAtual.TemParteSecretaPosOnda15 && !_emParteSecreta;
+            bool ehOndaDeBoss = _ondaAtual >= totalOndas && !faseSecretaPendente;
             int quantidadeNormais = inimigosBasePorOnda + (_ondaAtual - 1) * incrementoInimigosPorOnda;
             _inimigosRestantesNaOnda = ehOndaDeBoss ? quantidadeNormais + 1 : quantidadeNormais;
             _ondaEmAndamento = true;
@@ -249,12 +252,24 @@ namespace TowerDefense.Sistemas
 
         private void CriarBoss(int bonusVida, float bonusVelocidade)
         {
-            TipoBoss tipoSorteado = Random.value < 0.5f ? TipoBoss.Invocador : TipoBoss.Mago;
-            Inimigo boss = InstanciarInimigoBase($"Boss_{tipoSorteado.ObterNome()}", caminho.Pontos[0]);
-            Elemento? elementoBoss = caminho != null ? caminho.ObterElementoBoss() : null;
+            int numeroFase = _faseAtual != null ? _faseAtual.Numero : SelecaoDeMapa.FaseEscolhida;
+            TipoBoss tipoBoss = TipoBossExtensoes.ObterBossDaFase(numeroFase);
             float multVidaFase = _parteAtiva != null ? _parteAtiva.MultiplicadorVidaParte : 1f;
 
-            boss.InicializarComoBoss(caminho.Pontos, tipoSorteado, bonusVida, bonusVelocidade, elementoBoss, multVidaFase);
+            CentralDeAvisos.AvisarAlertaBoss(tipoBoss, aoSpawnar: () =>
+            {
+                if (_jogoEncerrado || caminho == null || caminho.Pontos == null || caminho.Pontos.Count < 2)
+                    return;
+
+                Inimigo boss = InstanciarInimigoBase($"Boss_{tipoBoss.ObterNomePrefab()}", caminho.Pontos[0]);
+                boss.InicializarComoBoss(
+                    caminho.Pontos,
+                    tipoBoss,
+                    bonusVida,
+                    bonusVelocidade,
+                    tipoBoss.ObterElementoInicial(),
+                    multVidaFase);
+            });
         }
 
         private Inimigo InstanciarInimigoBase(string nomeFallback, Vector3 posicao)
@@ -412,6 +427,54 @@ namespace TowerDefense.Sistemas
             Inimigo criatura = InstanciarInimigoBase("CriaturaSupremaBoss", posSpawn);
             criatura.InicializarComoCriaturaForte(caminho.Pontos, posSpawn, bonusVida, bonusVelocidade,
                 idxFrente, boss.ProgressoNoCaminho + 0.75f, elementoCriatura, multVidaFase);
+        }
+
+        private void AoInimigosEspeciaisBossSolicitados(Inimigo boss, Vector3 origem, int quantidade,
+            ModificadorInimigo modForcado, bool garantirModificadoresAleatorios)
+        {
+            if (!_ondaEmAndamento || _jogoEncerrado || quantidade <= 0)
+                return;
+
+            if (caminho == null)
+                caminho = FindAnyObjectByType<Caminho>();
+            if (caminho == null || caminho.Pontos == null || caminho.Pontos.Count < 2)
+                return;
+
+            _inimigosRestantesNaOnda += quantidade;
+            int bonusVida = (_ondaAtual - 1) * bonusVidaPorOnda;
+            float bonusVelocidade = Mathf.Min(1.8f, (_ondaAtual - 1) * bonusVelocidadePorOnda);
+            float multVidaFase = _parteAtiva != null ? _parteAtiva.MultiplicadorVidaParte : 1f;
+
+            bool spawnNoComeco = garantirModificadoresAleatorios || boss == null;
+            int idxDestino = spawnNoComeco
+                ? 1
+                : Mathf.Clamp(boss.IndicePontoAtual, 1, caminho.Pontos.Count - 1);
+            float distBase = spawnNoComeco ? 0f : boss.ProgressoNoCaminho;
+
+            Vector3 dir = caminho.Pontos[idxDestino] - origem;
+            dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.right;
+            Vector3 perp = new Vector3(-dir.y, dir.x, 0f);
+
+            for (int i = 0; i < quantidade; i++)
+            {
+                float avanco = 0.25f + i * 0.35f;
+                float lateral = (i - (quantidade - 1) * 0.5f) * 0.24f;
+                Vector3 posSpawn = origem + dir * avanco + perp * lateral;
+                Elemento? elemento = caminho.ObterElementoInimigo(_ondaAtual);
+
+                Inimigo inimigo = InstanciarInimigoBase($"LacaioBoss_{i + 1}", posSpawn);
+                inimigo.InicializarEspecialDeBoss(
+                    caminho.Pontos,
+                    posSpawn,
+                    bonusVida,
+                    bonusVelocidade,
+                    idxDestino,
+                    distBase + avanco,
+                    modForcado,
+                    garantirModificadoresAleatorios,
+                    elemento,
+                    multVidaFase);
+            }
         }
 
         private void RegistrarSaidaDeInimigo()

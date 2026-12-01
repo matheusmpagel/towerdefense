@@ -26,10 +26,37 @@ namespace TowerDefense.UI
 
         public void DefinirElemento(Elemento elemento)
         {
-            if (CirculoFundo != null)
-                CirculoFundo.color = elemento.ObterCor();
-            if (Simbolo != null)
-                Simbolo.sprite = FabricaSprites.ObterSimboloElemento(elemento);
+            DefinirElementos(elemento, false, Elemento.Neutro);
+        }
+
+        public void DefinirElementos(Elemento primario, bool temSecundario, Elemento secundario)
+        {
+            if (temSecundario)
+            {
+                if (CirculoFundo != null)
+                {
+                    CirculoFundo.sprite = FabricaSprites.ObterCirculoBicolor(primario.ObterCor(), secundario.ObterCor());
+                    CirculoFundo.color = Color.white;
+                }
+                if (Simbolo != null)
+                {
+                    Simbolo.sprite = FabricaSprites.ObterSimboloDuplo(primario, secundario);
+                    Simbolo.color = Color.white;
+                }
+            }
+            else
+            {
+                if (CirculoFundo != null)
+                {
+                    CirculoFundo.sprite = FabricaSprites.Circulo;
+                    CirculoFundo.color = primario.ObterCor();
+                }
+                if (Simbolo != null)
+                {
+                    Simbolo.sprite = FabricaSprites.ObterSimboloElemento(primario);
+                    Simbolo.color = Color.white;
+                }
+            }
         }
 
         public void DefinirVisivel(bool visivel)
@@ -75,7 +102,7 @@ namespace TowerDefense.UI
         /// </summary>
         public static BadgeElementoUI CriarBadgeElemento(Transform pai, string nome,
             Vector2 anchorMin, Vector2 anchorMax, Vector2 pivot, Vector2 anchoredPos,
-            float diametro, Elemento elemento)
+            float diametro, Elemento elemento, bool temElementoSecundario = false, Elemento elementoSecundario = Elemento.Neutro)
         {
             var raiz = new GameObject(nome);
             raiz.transform.SetParent(pai, false);
@@ -100,8 +127,6 @@ namespace TowerDefense.UI
             rectFundo.offsetMin = new Vector2(margem, margem);
             rectFundo.offsetMax = new Vector2(-margem, -margem);
             var fundoImg = fundoObj.AddComponent<Image>();
-            fundoImg.sprite = FabricaSprites.Circulo;
-            fundoImg.color = elemento.ObterCor();
             fundoImg.raycastTarget = false;
 
             var simboloObj = new GameObject("Simbolo");
@@ -110,15 +135,16 @@ namespace TowerDefense.UI
             rectSimbolo.anchorMin = new Vector2(0.5f, 0.5f);
             rectSimbolo.anchorMax = new Vector2(0.5f, 0.5f);
             rectSimbolo.pivot = new Vector2(0.5f, 0.5f);
-            float tamSimbolo = diametro * 0.68f;
+            float tamSimbolo = diametro * 0.72f;
             rectSimbolo.sizeDelta = new Vector2(tamSimbolo, tamSimbolo);
             var simboloImg = simboloObj.AddComponent<Image>();
-            simboloImg.sprite = FabricaSprites.ObterSimboloElemento(elemento);
             simboloImg.color = Color.white;
             simboloImg.preserveAspect = true;
             simboloImg.raycastTarget = false;
 
-            return new BadgeElementoUI(raiz, fundoImg, simboloImg);
+            var badge = new BadgeElementoUI(raiz, fundoImg, simboloImg);
+            badge.DefinirElementos(elemento, temElementoSecundario, elementoSecundario);
+            return badge;
         }
 
         public void Construir(Transform canvasPai, Font fonte, Action<bool> aoAlternarAberto = null)
@@ -263,10 +289,10 @@ namespace TowerDefense.UI
                 Vector2.zero, new Vector2(0f, 82f), new Color(0.12f, 0.16f, 0.25f, 0.95f));
 
             CriarTexto(banner.transform, "TextoBanner",
-                "Inimigos e Bosses exibem um SÍMBOLO DE ELEMENTO no centro (definido por mapa). " +
-                "Atacar a fraqueza causa +50% DE DANO; atacar com um elemento fraco contra o inimigo causa -50% DE DANO. " +
+                "Inimigos exibem o símbolo do elemento; Bosses possuem uma AURA ELEMENTAL ao redor do sprite. " +
+                "Fraqueza causa +50% DE DANO; resistência causa -50% DE DANO (exceto LUZ ↔ ESCURIDÃO, que apenas dão +50% um no outro sem resistência). " +
                 "NEUTRO nunca tem vantagem nem desvantagem.",
-                21, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.90f, 0.95f, 1.0f, 1f),
+                20, FontStyle.Bold, TextAnchor.MiddleLeft, new Color(0.90f, 0.95f, 1.0f, 1f),
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(-32f, -12f));
 
@@ -493,25 +519,30 @@ namespace TowerDefense.UI
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = true;
 
-            CriarCardBoss(listaObj.transform, "BOSS FINAL (ÚLTIMA ONDA — BOLA PRETA GRANDE)",
+            CriarCardBoss(listaObj.transform, "CHEFES EXCLUSIVOS (100x VIDA • 25% VELOCIDADE • AURA ELEMENTAL)",
                 new Color(1.0f, 0.42f, 0.42f, 1f),
-                "Surge no fim da última onda (20x vida, 30% velocidade) e pode possuir o elemento do mapa. " +
-                "ATENÇÃO: se o Boss ou a Criatura Suprema alcançarem a base, o jogador é DERROTADO IMEDIATAMENTE!");
+                "Cada fase possui um Chefe exclusivo com 3s de Alerta, aura na cor do elemento e derrota imediata na base. " +
+                "Derrotá-lo libera sua versão jogável na loja de Personagens!");
 
-            CriarCardBoss(listaObj.transform, "BOSS INVOCADOR",
-                new Color(0.32f, 0.94f, 0.56f, 1f),
-                "A cada 15s invoca 5 inimigos: 3 à frente indo à base e 2 saindo da base em sentido contrário (curam 5% do Boss ao tocá-lo e somem se chegarem ao spawn). " +
-                "Com <=50% vida inicia QTE de 5 orbes verdes (8s): falhar invoca a Criatura Suprema (10x vida, -40% vel.); acertar atordoa o Boss por 5s.");
-
-            CriarCardBoss(listaObj.transform, "BOSS MAGO",
+            CriarCardBoss(listaObj.transform, "FASE 1: SUGURU GETO (ESCURIDÃO)  |  FASE 2: KILLUA ZOLDYCK (RAIO)",
                 new Color(0.68f, 0.52f, 1.0f, 1f),
-                "A cada 15s atordoa torres em grande área. A cada 25% de vida perdida lança um raio que atordoa 1 torre por 20s. " +
-                "Abaixo de 50% de vida inicia QTE de 5 letras (8s): falhar deleta uma torre aleatória; acertar atordoa o Boss por 5s.");
+                "Geto: Summoner a cada 15s + QTE de bolinhas verdes (5/7/10 com UZUMAKI em 25% que destrói 2 torres). " +
+                "Killua: Stun (2s) no mais próximo a cada 5s + QTE de setas (10/10 em 8s → teleporte 20%; 20 em 15s → destrói 2 mais próximos).");
+
+            CriarCardBoss(listaObj.transform, "FASE 3: AKAINU (FOGO)  |  FASE 4: TOSHIRO HITSUGAYA (GELO)",
+                new Color(1.0f, 0.52f, 0.24f, 1f),
+                "Akainu: 3 poças de lava (-40% cadência), Fúria Vulcânica (15%→30% vel.) + QTE de ESPAÇO (10/15/30 em 10s). " +
+                "Toshiro: Nevasca + Armadura de Gelo (10% escudo, cura 3%/s) + QTE de cristais de gelo (5/8/10 em 8s).");
+
+            CriarCardBoss(listaObj.transform, "FASE 5: SEPHIROTH (LUZ ↔ ESCURIDÃO)",
+                new Color(1.0f, 0.90f, 0.44f, 1f),
+                "Alterna Luz (imune a lentidão, cura 8%, cega 2 torres) e Trevas (2 portais com modificadores garantidos) a cada 15s; " +
+                "Distorção troca 2 torres a cada 25% HP. Em 35% HP: SUPERNOVA (4 fendas no mapa + 4 letras em 10s).");
 
             CriarLinhaExplicacao(listaObj.transform, "CONTROLES DA PARTIDA",
                 new Color(1.0f, 0.86f, 0.34f, 1f),
-                "[1 - 5] Selecionar personagem na barra   |   [Clique] Construir em slot ou inspecionar/evoluir torre   |   " +
-                "[Espaço] Iniciar partida   |   [>>] Alternar velocidade 2x   |   [R] Reiniciar   |   [ESC / Botão Direito] Cancelar seleção.");
+                "[1 - 5] Personagem   |   [Clique] Construir/Upgrade   |   [Espaço] Iniciar / QTE Akainu   |   " +
+                "[Setas / Letras] QTEs   |   [>>] 2x   |   [R] Reiniciar   |   [ESC / Botão Direito] Cancelar.");
 
             return aba;
         }
