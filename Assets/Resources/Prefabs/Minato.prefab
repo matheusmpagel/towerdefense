@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderMinato
   nomePoder: Hiraishin
   descricao: Cada ataque crava uma kunai no alvo. A cada 6 ataques, teleporta entre todas as kunais e golpeia cada inimigo marcado.
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

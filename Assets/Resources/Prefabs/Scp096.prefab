@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderScp096
   nomePoder: Rosto Visto
   descricao: "O primeiro inimigo que entra no alcance viu o rosto dele: todo ataque tamb\xE9m acerta esse inimigo com dano 3x at\xE9 ele morrer, onde quer que esteja."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

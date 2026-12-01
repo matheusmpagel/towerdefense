@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderHelldiver
   nomePoder: Estratagemas
   descricao: "A cada 8 ataques chama um estratagema, em rod\xEDzio: Orbital 380mm (dano 3x em todos), Napalm (queima todos) e Reabastecimento (+15 de ouro)."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderXieLian
   nomePoder: Ruoye
-  descricao: "A cada 6 ataques, a faixa Ruoye amarra o alvo por 1s. A cada 12 abates, a b\xEAn\xE7\xE3o do pr\xEDncipe cura 1 da base."
+  descricao: '[Upg 1] A cada 6 ataques, a faixa Ruoye amarra o alvo por 1s. [Upg 3] A cada 12 abates, cura 1 da base.'
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

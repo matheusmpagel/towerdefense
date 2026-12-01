@@ -175,5 +175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2c37fb63d50880b4799a968336ab683e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderZoro
-  nomePoder: Santoryu
-  descricao: "Tr\xEAs espadas: cada ataque tamb\xE9m corta mais 2 inimigos. A cada 15 ataques, Asura: tr\xEAs cortes em todos no alcance."
+  nomePoder: Santoryu & Asura
+  descricao: "[Upg 1] Santoryu: cada ataque corta mais 2 inimigos. [Upg 3] Asura: a cada 15 ataques, tr\xEAs cortes em todos no alcance."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

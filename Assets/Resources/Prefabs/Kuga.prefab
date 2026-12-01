@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderKuga
   nomePoder: "Ataque em Sequ\xEAncia"
   descricao: "Cada golpe seguido no mesmo alvo soma +20% de dano (at\xE9 +100%). Trocar de alvo zera a sequ\xEAncia."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

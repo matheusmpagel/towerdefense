@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderAllMight
   nomePoder: United States of Smash
   descricao: "Uma vez por onda, guarda o golpe para o inimigo com mais vida no alcance (Boss ou algu\xE9m resistente) e causa dano 8x."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

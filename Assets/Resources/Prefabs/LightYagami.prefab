@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderLightYagami
   nomePoder: Death Note
   descricao: "A cada 10 ataques escreve o nome do alvo no caderno: se for comum, ele morre 4 segundos depois, de ataque card\xEDaco."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

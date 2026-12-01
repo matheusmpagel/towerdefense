@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderKurama
   nomePoder: Leque do Tengu
   descricao: A cada 5 ataques, uma ventania atinge todos no alcance e os prende no lugar por 1s.
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

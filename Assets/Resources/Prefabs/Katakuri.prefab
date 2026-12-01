@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderKatakuri
   nomePoder: "Observa\xE7\xE3o do Futuro"
   descricao: "Prev\xEA quem vai chegar primeiro: a cada 6 ataques, prende no mochi o inimigo mais avan\xE7ado por 2s e causa dano dobrado."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

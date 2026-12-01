@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderLelouch
   nomePoder: Geass
   descricao: "A cada 12 ataques d\xE1 uma ordem ao inimigo mais avan\xE7ado: se for comum, morre; se for Boss ou criatura forte, fica parado por 3s."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

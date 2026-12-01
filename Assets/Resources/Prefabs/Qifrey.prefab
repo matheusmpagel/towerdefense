@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderQifrey
   nomePoder: Magia de Desenho
   descricao: "A cada 4 ataques desenha um glifo aleat\xF3rio: gelo (para todos por 1s), fogo (dano em todos) ou vento (deixa todos lentos)."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

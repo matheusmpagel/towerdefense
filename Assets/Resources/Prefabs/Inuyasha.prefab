@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderInuyasha
   nomePoder: Ferida do Vento
   descricao: 'A cada 5 ataques, golpe em todos no alcance. Contra Boss vira Bakuryuha: dano 2,5x.'
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderLain
   nomePoder: Erase
   descricao: Uma vez por partida, quando houver 5 ou mais inimigos no alcance, apaga todos os inimigos comuns de uma vez.
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

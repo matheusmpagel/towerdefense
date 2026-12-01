@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderRaidenMGR
   nomePoder: Zandatsu
-  descricao: Quando o alvo comum fica abaixo de 30% de vida, corta e elimina na hora; os 3 ataques seguintes causam dano dobrado.
+  descricao: "[Upg 1] Executa alvo comum com <30% de vida. [Upg 3] Ap\xF3s executar, os 3 ataques seguintes causam dano dobrado."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

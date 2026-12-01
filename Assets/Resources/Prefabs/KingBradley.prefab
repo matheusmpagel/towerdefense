@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderKingBradley
   nomePoder: Olho Supremo
-  descricao: "V\xEA tudo: cada ataque tamb\xE9m acerta o inimigo com menos vida no alcance. A cada 6 ataques, 6 cortes seguidos no alvo."
+  descricao: "[Upg 1] Cada ataque tamb\xE9m acerta o inimigo com menos vida. [Upg 3] A cada 6 ataques, desfere 6 cortes seguidos no alvo."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

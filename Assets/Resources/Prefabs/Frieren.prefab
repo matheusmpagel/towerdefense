@@ -175,5 +175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d6c7b0a698dd45741a7e2180efd998f1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderFrieren
-  nomePoder: Mana Escondida
-  descricao: "Esconde a mana: o primeiro ataque de cada onda causa dano 4x. A cada 3 ataques, Zoltraak extra (dano 3x contra Boss, como ca\xE7adora de dem\xF4nios)."
+  nomePoder: Zoltraak & Mana Escondida
+  descricao: "[Upg 1] A cada 3 ataques dispara Zoltraak extra (3x contra Boss). [Upg 3] Mana Escondida: 1\xBA ataque de cada onda causa 4x dano."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

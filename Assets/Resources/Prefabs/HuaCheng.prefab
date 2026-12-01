@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderHuaCheng
   nomePoder: Borboletas Prateadas
   descricao: "Cada abate solta 3 borboletas que atacam inimigos aleat\xF3rios no alcance (e podem abater outros, soltando mais borboletas)."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

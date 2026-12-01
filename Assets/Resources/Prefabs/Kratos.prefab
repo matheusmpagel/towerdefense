@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderKratos
   nomePoder: "F\xFAria de Esparta"
   descricao: "A f\xFAria enche 10% por ataque e 25% quando a base \xE9 atingida. Cheia: 6s de modo berserker, dano 2,5x e as L\xE2minas do Caos acertam quem est\xE1 em volta do alvo."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

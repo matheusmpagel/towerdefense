@@ -175,5 +175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7d0d93f6f54ec924196738715dda34c5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderPoseidon
-  nomePoder: Maremoto
-  descricao: 'A cada 5 ataques, onda em todos no alcance que deixa lentos. Senhor dos Mares: +1 de dano a cada onda vencida.'
+  nomePoder: Senhor dos Mares & Maremoto
+  descricao: '[Upg 1] +1 de dano a cada onda vencida. [Upg 3] Maremoto: a cada 5 ataques, onda lenta em todos no alcance.'
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

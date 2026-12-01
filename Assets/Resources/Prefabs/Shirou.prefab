@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderShirou
   nomePoder: Unlimited Blade Works
   descricao: "Cada ataque guarda uma espada; com 10 guardadas, todas caem de uma vez em inimigos aleat\xF3rios."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

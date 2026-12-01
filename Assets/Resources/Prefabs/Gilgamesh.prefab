@@ -175,5 +175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d14ac1f8fbeb4aa4dafdc7c8dffb46a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderGilgamesh
-  nomePoder: Enuma Elish
-  descricao: "Gate of Babylon: cada ataque dispara 3 tesouros em inimigos aleat\xF3rios. A cada 25 ataques, Enuma Elish: dano 5x em todos no alcance."
+  nomePoder: Gate of Babylon & Enuma Elish
+  descricao: '[Upg 1] Gate of Babylon: dispara 3 tesouros extras por ataque. [Upg 3] Enuma Elish: a cada 25 ataques, 5x dano em todos no alcance.'
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

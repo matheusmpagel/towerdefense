@@ -123,7 +123,6 @@ Nenhum poder pergunta nada à torre. Quando um poder rende ouro ou cura a base, 
 | Kanade Tachibana | Luz | **Delay**: Hand Sonic com Delay: meio segundo depois de cada golpe, uma imagem repete o ataque no mesmo alvo. |
 | Hua Cheng | Escuridão | **Borboletas Prateadas**: Cada abate solta 3 borboletas que atacam inimigos aleatórios no alcance (e podem abater outros, soltando mais borboletas). |
 | Xie Lian | Luz | **Ruoye**: A cada 6 ataques, a faixa Ruoye amarra o alvo por 1s. A cada 12 abates, a bênção do príncipe cura 1 da base. |
-| Divindade do Vento | Vento | **Leque do Vento**: A cada 8 ataques, um vendaval deixa todos no alcance lentos e 5 rajadas acertam inimigos aleatórios. |
 | Naraku | Escuridão | **Miasma**: Cada ataque espalha miasma em todos no alcance (dano pequeno). Absorve os primeiros 30 abates: +1 de dano cada. |
 | Kuga | Neutro | **Ataque em Sequência**: Cada golpe seguido no mesmo alvo soma +20% de dano (até +100%). Trocar de alvo zera a sequência. |
 | Jotaro Kujo | Neutro | **Star Platinum: The World**: A cada 10 ataques para o tempo: todos no alcance ficam parados por 2,5s enquanto o Star Platinum dá 10 socos seguidos. |
@@ -231,7 +230,6 @@ Para trocar só um personagem, basta substituir o PNG e rodar o menu outra vez.
 | Kanade Tachibana | `Kanade.png` |
 | Hua Cheng | `HuaCheng.png` |
 | Xie Lian | `XieLian.png` |
-| Divindade do Vento | `DivindadeDoVento.png` |
 | Naraku | `Naraku.png` |
 | Kuga | `Kuga.png` |
 | Jotaro Kujo | `Jotaro.png` |

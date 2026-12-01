@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderKirito
   nomePoder: Starburst Stream
   descricao: "A cada 8 ataques, combo de 16 golpes com as duas espadas; se o alvo cair, passa para o pr\xF3ximo."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

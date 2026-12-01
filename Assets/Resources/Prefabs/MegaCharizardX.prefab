@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderMegaCharizardX
   nomePoder: Chama Azul
   descricao: Cada ataque queima o alvo por 2s. Se ele morrer queimando, explode e atinge quem estiver perto.
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderColumbina
   nomePoder: "Can\xE7\xE3o da Lua"
-  descricao: 'A cada 10 ataques canta: todos no alcance ficam bem lentos por 3s. A cada 15 abates, cura 1 da base.'
+  descricao: '[Upg 1] A cada 10 ataques deixa todos no alcance lentos por 3s. [Upg 3] A cada 15 abates, cura 1 da base.'
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

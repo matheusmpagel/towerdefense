@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderMusashi
   nomePoder: Niten Ichi-ryu
-  descricao: "Duas espadas: todo ataque golpeia o alvo uma segunda vez. Livro dos Cinco An\xE9is: +2 de dano a cada onda sobrevivida."
+  descricao: "[Upg 1] Duas espadas: todo ataque golpeia uma segunda vez. [Upg 3] Livro dos Cinco An\xE9is: +2 de dano a cada onda sobrevivida."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

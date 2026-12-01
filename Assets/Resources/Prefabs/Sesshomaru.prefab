@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderSesshomaru
   nomePoder: Bakusaiga
   descricao: "A cada 6 ataques, golpe de dano 3x que destr\xF3i em volta: quem estiver perto do alvo leva dano tamb\xE9m."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderMizuki
   nomePoder: Veneno da Serpente Branca
   descricao: Cada ataque envenena o alvo (5 ticks de dano) e o deixa um pouco lento.
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

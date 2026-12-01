@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderItadori
   nomePoder: Black Flash
   descricao: 12% de chance por golpe de acertar um Black Flash (dano 2,5x). Depois de um, entra na zona por 5s e a chance sobe para 35%.
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderVergil
   nomePoder: Judgment Cut End
   descricao: 'A cada 12 ataques, para por meio segundo e corta todos no alcance (dano 2x). Depois de cada uso fica mais forte: +2 de dano.'
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

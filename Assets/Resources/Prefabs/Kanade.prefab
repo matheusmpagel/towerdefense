@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderKanade
   nomePoder: Delay
   descricao: 'Hand Sonic com Delay: meio segundo depois de cada golpe, uma imagem repete o ataque no mesmo alvo.'
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

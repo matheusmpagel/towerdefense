@@ -175,5 +175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 35ce209a8f0e34045905834e399675bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderArtoria
-  nomePoder: Excalibur
-  descricao: "O primeiro ataque de cada onda \xE9 a Excalibur: dano 3x em todos no alcance. Avalon: uma vez por partida, quando a base \xE9 atingida, cura 2."
+  nomePoder: Excalibur & Avalon
+  descricao: "[Upg 1] Excalibur: 1\xBA ataque da onda causa 3x em todos no alcance. [Upg 3] Avalon: uma vez por partida, ao levar dano na base, cura 2."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

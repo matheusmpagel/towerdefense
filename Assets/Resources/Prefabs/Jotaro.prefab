@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderJotaro
   nomePoder: 'Star Platinum: The World'
   descricao: "A cada 10 ataques para o tempo: todos no alcance ficam parados por 2,5s enquanto o Star Platinum d\xE1 10 socos seguidos."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

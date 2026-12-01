@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderSailorMercury
   nomePoder: Shine Aqua Illusion
   descricao: "Cada ataque congela o alvo por 0,4s (o mesmo inimigo s\xF3 pode ser congelado de novo depois de 3s)."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

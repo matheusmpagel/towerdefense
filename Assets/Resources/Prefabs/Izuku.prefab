@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderIzuku
   nomePoder: Detroit Smash 100%
   descricao: "O One For All sobe 5% a cada ataque e d\xE1 esse tanto de dano extra. Em 100%, Detroit Smash: dano 5x no alvo e 1,5x em volta, e volta para 20%."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

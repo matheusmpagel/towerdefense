@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderRoyMustang
   nomePoder: Alquimia das Chamas
   descricao: "Cada estalo explode em volta do alvo. In\xFAtil na chuva: contra inimigos de \xC1gua a explos\xE3o quase n\xE3o faz efeito."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

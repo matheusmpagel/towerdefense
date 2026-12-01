@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderShigaraki
   nomePoder: "Decad\xEAncia"
   descricao: "Inimigo atingido come\xE7a a se desfazer: quando morre, a decad\xEAncia pula para o inimigo mais pr\xF3ximo, em cadeia."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

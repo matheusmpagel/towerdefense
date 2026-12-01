@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderNaraku
   nomePoder: Miasma
-  descricao: 'Cada ataque espalha miasma em todos no alcance (dano pequeno). Absorve os primeiros 30 abates: +1 de dano cada.'
+  descricao: '[Upg 1] Cada ataque espalha miasma em todos no alcance. [Upg 3] Absorve os primeiros 30 abates (+1 dano cada).'
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

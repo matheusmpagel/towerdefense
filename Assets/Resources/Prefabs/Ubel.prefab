@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderUbel
   nomePoder: "Corte Imagin\xE1rio"
   descricao: 'Corta o que acredita que pode cortar: dano 3x extra em inimigos comuns, nenhum dano extra em Boss e criaturas fortes.'
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

@@ -106,6 +106,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Projetil
   corVisual: {r: 0.98, g: 0.82, b: 0.14, a: 1}
-  estiloCorteEspada: 0
-  escalaInicial: 0.24
-  escalaFinal: 0.24
+  estiloCorteEspada: 1
+  escalaInicial: 0.72
+  escalaFinal: 1.28

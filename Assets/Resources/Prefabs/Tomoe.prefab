@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderTomoe
   nomePoder: Fogo de Raposa
   descricao: "Duas chamas de raposa giram em volta: a cada ataque, atingem 2 inimigos aleat\xF3rios e os deixam queimando."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

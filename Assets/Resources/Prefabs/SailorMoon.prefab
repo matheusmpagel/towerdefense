@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderSailorMoon
   nomePoder: Moon Healing Escalation
-  descricao: Purifica na hora inimigos comuns com menos de 30% de vida. A cada 5 purificados, ganha 10 de ouro.
+  descricao: '[Upg 1] Purifica inimigos comuns com <30% de vida. [Upg 3] A cada 5 purificados, ganha +10 de ouro.'
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

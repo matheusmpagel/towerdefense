@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderChara
   nomePoder: "Determina\xE7\xE3o"
   descricao: "A cada 20 ataques, teleporta atr\xE1s do inimigo comum com mais vida no alcance e causa 999999 de dano (n\xE3o afeta Bosses)."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

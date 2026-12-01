@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderAngelDevil
   nomePoder: Toque da Vida
-  descricao: 'Rouba anos de vida: cada abate guarda o ouro do inimigo como anos; com 60 anos, cura 1 da base. A cada 10 ataques, o toque deixa o alvo lento.'
+  descricao: '[Upg 1] A cada 10 ataques deixa o alvo lento. [Upg 3] Rouba anos por abate; a cada 60 anos cura 1 da base.'
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

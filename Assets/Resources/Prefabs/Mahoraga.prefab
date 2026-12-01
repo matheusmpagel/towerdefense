@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderMahoraga
   nomePoder: "Adapta\xE7\xE3o"
   descricao: "Se adapta a cada tipo de inimigo: +5% de dano contra aquele tipo a cada golpe, at\xE9 +100%."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

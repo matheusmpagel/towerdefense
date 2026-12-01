@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderSojourn
   nomePoder: Railgun
   descricao: Carrega 10% por ataque e 30% por abate; em 100%, disparo perfurante de dano 3x em todos no alcance.
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

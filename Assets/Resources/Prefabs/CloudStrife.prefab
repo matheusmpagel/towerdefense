@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 3094345764651017119}
   - component: {fileID: 2176154271847011660}
   - component: {fileID: 7902223156968410854}
+  - component: {fileID: 2153673099571754436}
   m_Layer: 0
   m_Name: CloudStrife
   m_TagString: Untagged
@@ -37,7 +38,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &4835173353615082824
 SpriteRenderer:
-  serializedVersion: 2
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -94,6 +95,7 @@ SpriteRenderer:
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!61 &3094345764651017119
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -155,6 +157,7 @@ MonoBehaviour:
   nomePersonagem: Cloud Strife
   elemento: 3
   custoOuro: 60
+  limitePorMapa: 2
   corBase: {r: 1, g: 1, b: 1, a: 1}
   corAtirando: {r: 1, g: 0.96, b: 0.72, a: 1}
   alcance: 3.6
@@ -180,3 +183,19 @@ MonoBehaviour:
   spriteOlhaParaEsquerda: 1
   forcaAvancoAtaque: 0.22
   velocidadeRetornoAtaque: 9
+--- !u!114 &2153673099571754436
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6591785973186935804}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16af30baeb5bc834b96019bb537f8a33, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderCloudStrife
+  nomePoder: Omnislash
+  descricao: "Limit Break: enche 10% por ataque e 25% quando a base \xE9 atingida. Em 100%, desfere 7 cortes r\xE1pidos (0,8x cada), saltando para o pr\xF3ximo inimigo se o alvo cair."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

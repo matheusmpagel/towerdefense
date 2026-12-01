@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderSemRosto
   nomePoder: Devorar
-  descricao: "Cada abate \xE9 devorado: +1 de dano (at\xE9 +30). A cada 5 abates, cospe 5 de ouro."
+  descricao: "[Upg 1] Cada abate soma +1 de dano (at\xE9 +30). [Upg 3] A cada 5 abates, cospe +5 de ouro."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderChrollo
   nomePoder: Indoor Fish
   descricao: "A cada 3 ataques solta um peixe de nen (at\xE9 3 ao mesmo tempo) que nada pela arena por 4s mordendo inimigos aleat\xF3rios."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

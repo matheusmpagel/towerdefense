@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderGuts
   nomePoder: Armadura Berserker
   descricao: "Quando a base \xE9 atingida (e a cada 5 ondas, no Eclipse) veste a armadura por 8s: dano dobrado e a Dragon Slayer acerta todos perto do alvo."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

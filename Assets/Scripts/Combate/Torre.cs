@@ -33,6 +33,7 @@ namespace TowerDefense.Combate
 
         [Header("Identidade (Personagem)")]
         [SerializeField] private string nomePersonagem = "Guardião";
+        [SerializeField] private string serie = "Original";
         [SerializeField] private Elemento elemento = Elemento.Terra;
         [SerializeField] private int custoOuro = 50;
         [SerializeField, Range(1, 3)] private int limitePorMapa = 3;
@@ -65,6 +66,7 @@ namespace TowerDefense.Combate
         private Inimigo _bossEmQte;
 
         public string NomePersonagem => nomePersonagem;
+        public string Serie => string.IsNullOrWhiteSpace(serie) ? "Original" : serie;
         public Elemento Elemento => elemento;
         public int CustoOuro => custoOuro;
         public int LimitePorMapa => Mathf.Clamp(limitePorMapa, 1, 3);

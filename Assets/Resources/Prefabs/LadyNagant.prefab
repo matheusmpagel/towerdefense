@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderLadyNagant
   nomePoder: Bala Teleguiada
-  descricao: "Cada tiro faz curva e tamb\xE9m acerta o inimigo com mais vida no alcance. A cada 8 tiros, disparo certeiro de dano 2x nele."
+  descricao: "[Upg 1] Cada tiro tamb\xE9m acerta o inimigo com mais vida. [Upg 3] A cada 8 tiros, disparo certeiro de 2x nele."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderJohnnyJoestar
   nomePoder: Tusk
-  descricao: "Evolui do Act 1 ao Act 4 a cada 10 abates: +25% de dano por Act. No Act 4, a rota\xE7\xE3o infinita deixa o alvo lento."
+  descricao: "[Upg 1] Evolui do Act 1 ao Act 3 (+25% dano por Act a cada 10 abates). [Upg 3] Libera Act 4: rota\xE7\xE3o infinita deixa o alvo lento."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

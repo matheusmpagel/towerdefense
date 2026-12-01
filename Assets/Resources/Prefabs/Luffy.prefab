@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderLuffy
   nomePoder: Gear 5
   descricao: "Quando a base \xE9 atingida (e a cada 3 ondas) ativa o Gear 5 por 8s: dano dobrado e cada golpe deixa o inimigo de borracha, parado por 0,5s."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

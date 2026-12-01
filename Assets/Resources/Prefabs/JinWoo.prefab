@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderJinWoo
   nomePoder: Arise
   descricao: "Cada abate levanta um soldado das sombras (at\xE9 10). A cada ataque, cada soldado golpeia um inimigo aleat\xF3rio."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

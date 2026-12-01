@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderRed
   nomePoder: "Time Pok\xE9mon"
   descricao: "Reveza os pok\xE9mons a cada ataque: Pikachu (choque que paralisa), Charizard (queimadura) e Blastoise (jato que deixa lentos em volta)."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

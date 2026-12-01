@@ -14,6 +14,7 @@ namespace TowerDefense.Visual
         private static Sprite _circulo;
         private static Sprite _anelAlcance;
         private static Sprite _corteEspada;
+        private static Sprite _iconeFiltro;
         private static readonly Dictionary<string, Sprite> _circulosBicolores = new Dictionary<string, Sprite>();
         private static readonly Dictionary<Elemento, Sprite> _simbolosElementos = new Dictionary<Elemento, Sprite>();
 
@@ -24,6 +25,7 @@ namespace TowerDefense.Visual
             _circulo = null;
             _anelAlcance = null;
             _corteEspada = null;
+            _iconeFiltro = null;
             _circulosBicolores.Clear();
             _simbolosElementos.Clear();
         }
@@ -65,6 +67,16 @@ namespace TowerDefense.Visual
                 if (_corteEspada == null)
                     _corteEspada = CriarCorteEspada(32);
                 return _corteEspada;
+            }
+        }
+
+        public static Sprite IconeFiltro
+        {
+            get
+            {
+                if (_iconeFiltro == null)
+                    _iconeFiltro = CriarIconeFiltro(48);
+                return _iconeFiltro;
             }
         }
 
@@ -474,6 +486,45 @@ namespace TowerDefense.Visual
         {
             float t = Mathf.Clamp01((x - edge0) / Mathf.Max(0.00001f, edge1 - edge0));
             return t * t * (3f - 2f * t);
+        }
+
+        /// <summary>
+        /// Gera um ícone branco nítido de funil (símbolo de filtro) para o botão de filtros na UI.
+        /// </summary>
+        private static Sprite CriarIconeFiltro(int tamanho)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var pixels = new Color[tamanho * tamanho];
+            float suav = 2.2f / tamanho;
+
+            for (int y = 0; y < tamanho; y++)
+            {
+                float v = ((y + 0.5f) / tamanho) * 2f - 1f;
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float u = ((x + 0.5f) / tamanho) * 2f - 1f;
+                    var p = new Vector2(u, v);
+
+                    // Copa superior do funil (trapézio invertido formado por 2 triângulos) + bico inferior chanfrado
+                    float t1 = SdTriangulo(p, new Vector2(-0.76f, 0.72f), new Vector2(0.76f, 0.72f), new Vector2(0.18f, -0.02f));
+                    float t2 = SdTriangulo(p, new Vector2(-0.76f, 0.72f), new Vector2(0.18f, -0.02f), new Vector2(-0.18f, -0.02f));
+                    float bico1 = SdTriangulo(p, new Vector2(-0.18f, 0.02f), new Vector2(0.18f, 0.02f), new Vector2(0.18f, -0.56f));
+                    float bico2 = SdTriangulo(p, new Vector2(-0.18f, 0.02f), new Vector2(0.18f, -0.56f), new Vector2(-0.18f, -0.76f));
+
+                    float d = Mathf.Min(Mathf.Min(t1, t2), Mathf.Min(bico1, bico2));
+                    float alpha = 1f - Smoothstep(-suav, suav, d);
+                    pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho);
         }
     }
 }

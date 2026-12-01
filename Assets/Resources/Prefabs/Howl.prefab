@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderHowl
   nomePoder: Calcifer
   descricao: "Quanto mais inimigos no alcance, mais forte o fogo: +15% de dano por inimigo al\xE9m do alvo."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderRockLee
   nomePoder: "Oito Port\xF5es"
-  descricao: "A cada 8 abates abre um port\xE3o (+10% de dano cada). No oitavo, Port\xE3o da Morte: dano 3x por 10s e depois os port\xF5es se fecham."
+  descricao: "[Upg 1] Abre port\xF5es 1\u20137 a cada 8 abates (+10% dano cada). [Upg 3] Libera 8\xBA Port\xE3o da Morte: dano 3x por 10s."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

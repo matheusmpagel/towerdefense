@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderByakuya
   nomePoder: Senbonzakura Kageyoshi
   descricao: "A cada 4 ataques, mil p\xE9talas cortam todos no alcance tr\xEAs vezes seguidas."
+  nivelDesbloqueio: 3
+  nivelSegundoPoder: 0

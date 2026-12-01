@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderCaveira
   nomePoder: "Interrogat\xF3rio"
-  descricao: "Passos Silenciosos: o primeiro ataque em cada inimigo causa dano dobrado. A cada 3 abates interroga: ouro triplo e o pr\xF3ximo inimigo a surgir entra lento."
+  descricao: "[Upg 1] Passos Silenciosos: 1\xBA ataque em cada inimigo causa 2x dano. [Upg 3] A cada 3 abates: ouro triplo e pr\xF3ximo inimigo nasce lento."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

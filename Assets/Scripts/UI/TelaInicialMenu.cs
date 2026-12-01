@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.Globalization;
+using System.Text;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -30,11 +32,30 @@ namespace TowerDefense.UI
 
         private Text _textoAvisoMenu;
         private Text _textoContadorEquipados;
+        private Text _textoContadorTime;
+        private Text _textoContadorFiltrados;
         private Transform _listaCardsContainer;
+        private ScrollRect _scrollListaPersonagens;
+
+        // Pesquisa e Filtros combináveis (Nome + Elementos + Séries)
+        private InputField _inputPesquisa;
+        private GameObject _painelFiltros;
+        private Image _fundoBotaoFiltros;
+        private Text _textoBotaoFiltros;
+        private Transform _containerFiltrosSeries;
+        private string _textoPesquisa = "";
+        private readonly HashSet<Elemento> _filtrosElementos = new HashSet<Elemento>();
+        private readonly HashSet<string> _filtrosSeries = new HashSet<string>();
+        private readonly List<BotaoFiltroElementoUI> _botoesFiltroElemento = new List<BotaoFiltroElementoUI>();
+        private readonly List<BotaoFiltroSerieUI> _botoesFiltroSerie = new List<BotaoFiltroSerieUI>();
+
+        // Barra "Meu Time" (5 slots equipados sempre visíveis)
+        private readonly List<SlotTimeUI> _slotsMeuTime = new List<SlotTimeUI>();
 
         // Painel de detalhes do personagem selecionado
         private Image _detalheSprite;
         private Text _detalheNome;
+        private Text _detalheSerie;
         private Text _detalheStatus;
         private BadgeElementoUI _badgeElementoDetalhe;
         private Text _detalheCusto;
@@ -52,12 +73,48 @@ namespace TowerDefense.UI
         private Torre _personagemEmFoco;
         private readonly List<CardPersonagemUI> _cards = new List<CardPersonagemUI>();
 
+        private static readonly Elemento[] TodosElementosFiltro =
+        {
+            Elemento.Fogo, Elemento.Agua, Elemento.Gelo, Elemento.Raio, Elemento.Luz,
+            Elemento.Escuridao, Elemento.Terra, Elemento.Vento, Elemento.Neutro
+        };
+
         private class CardPersonagemUI
         {
+            public GameObject Raiz;
             public Torre Prefab;
+            public string NomeNormalizado;
             public Image Borda;
             public Image Fundo;
             public Text Badge;
+        }
+
+        private class SlotTimeUI
+        {
+            public Image Borda;
+            public Image Fundo;
+            public GameObject ConteudoOcupado;
+            public GameObject ConteudoVazio;
+            public Image SpriteIcone;
+            public BadgeElementoUI BadgeElemento;
+            public Text Nome;
+            public Text SubInfo;
+            public Button Botao;
+            public Torre PrefabAtual;
+        }
+
+        private class BotaoFiltroElementoUI
+        {
+            public Elemento Elemento;
+            public Image Borda;
+            public Image Fundo;
+        }
+
+        private class BotaoFiltroSerieUI
+        {
+            public string Serie;
+            public Image Borda;
+            public Image Fundo;
         }
 
         private void Awake()
@@ -135,6 +192,9 @@ namespace TowerDefense.UI
 
         private void VoltarAoMenuPrincipal()
         {
+            if (_painelFiltros != null)
+                _painelFiltros.SetActive(false);
+
             _telaPersonagens.SetActive(false);
             _telaMenuPrincipal.SetActive(true);
             AtualizarResumoEquipeMenu();
@@ -410,10 +470,11 @@ namespace TowerDefense.UI
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
 
+            // Tela inteira para facilitar visualização de cards, textos, time e filtros
             var moldura = CriarPainelComBorda(_telaPersonagens.transform, "MolduraPersonagens",
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(1380f, 820f),
-                new Color(0.28f, 0.72f, 1.0f, 0.9f), new Color(0.09f, 0.12f, 0.18f, 0.97f), 6f);
+                Vector2.zero, new Vector2(1880f, 1040f),
+                new Color(0.28f, 0.72f, 1.0f, 0.9f), new Color(0.08f, 0.11f, 0.17f, 0.98f), 6f);
 
             // Cabeçalho pixel-art "PERSONAGENS"
             var tituloObj = new GameObject("TituloPersonagensPixel");
@@ -422,8 +483,8 @@ namespace TowerDefense.UI
             tituloRect.anchorMin = new Vector2(0f, 1f);
             tituloRect.anchorMax = new Vector2(0f, 1f);
             tituloRect.pivot = new Vector2(0f, 1f);
-            tituloRect.anchoredPosition = new Vector2(36f, -28f);
-            tituloRect.sizeDelta = new Vector2(520f, 76f);
+            tituloRect.anchoredPosition = new Vector2(28f, -12f);
+            tituloRect.sizeDelta = new Vector2(440f, 58f);
 
             var tituloImg = tituloObj.AddComponent<Image>();
             tituloImg.sprite = FabricaFontePixel.CriarSpriteTextoPixel(
@@ -436,29 +497,38 @@ namespace TowerDefense.UI
                 "EQUIPADOS: 1 / 5", 24, TextAnchor.MiddleRight,
                 new Color(1.0f, 0.86f, 0.30f, 1f),
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-230f, -44f), new Vector2(320f, 44f));
+                new Vector2(-268f, -20f), new Vector2(340f, 42f));
 
-            // Botão Voltar
+            // Botão Voltar (posicionado à esquerda do botão "?" do Guia do Jogo no canto superior direito)
             CriarBotaoRetro(moldura.transform, "BotaoVoltar", "VOLTAR",
                 new Color(0.24f, 0.28f, 0.38f, 1f), new Color(0.52f, 0.60f, 0.74f, 1f),
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-34f, -34f), new Vector2(170f, 60f), 22,
+                new Vector2(-92f, -14f), new Vector2(156f, 54f), 22,
                 VoltarAoMenuPrincipal);
 
             // Divisor horizontal
             CriarPainel(moldura.transform, "DivisorCabecalho",
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -120f), new Vector2(-60f, 4f), new Color(0.26f, 0.36f, 0.52f, 0.9f));
+                new Vector2(0f, -78f), new Vector2(-56f, 3f), new Color(0.26f, 0.36f, 0.52f, 0.9f));
 
-            // Coluna Esquerda: Lista rolável (ScrollRect) de Personagens
+            // Faixa "MEU TIME" sempre visível (5 slots equipados clicáveis)
+            ConstruirBarraMeuTime(moldura.transform);
+
+            // Coluna Esquerda: Barra de Pesquisa + Botão Filtros + Lista rolável em 5 colunas
             var painelLista = CriarPainel(moldura.transform, "PainelListaPersonagens",
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(36f, -52f), new Vector2(620f, -180f), new Color(0.07f, 0.09f, 0.14f, 0.95f));
+                Vector2.zero, Vector2.zero, new Color(0.06f, 0.08f, 0.13f, 0.96f));
+            var painelListaRect = painelLista.GetComponent<RectTransform>();
+            painelListaRect.offsetMin = new Vector2(28f, 18f);
+            painelListaRect.offsetMax = new Vector2(1178f, -200f);
 
-            CriarTextoRetro(painelLista.transform, "SubtituloLista", "ESCOLHA UM PERSONAGEM (ROLE A LISTA):", 19,
-                TextAnchor.UpperLeft, new Color(0.72f, 0.80f, 0.92f, 1f),
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -14f), new Vector2(-32f, 30f));
+            ConstruirBarraPesquisaEFiltros(painelLista.transform);
+
+            _textoContadorFiltrados = CriarTextoRetro(painelLista.transform, "ContadorFiltrados",
+                "EXIBINDO 0 / 0 PERSONAGENS", 17, TextAnchor.MiddleLeft,
+                new Color(0.70f, 0.80f, 0.92f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(16f, -70f), new Vector2(-32f, 26f));
 
             // Viewport com RectMask2D
             var viewportObj = new GameObject("ViewportPersonagens");
@@ -467,7 +537,7 @@ namespace TowerDefense.UI
             viewportRect.anchorMin = Vector2.zero;
             viewportRect.anchorMax = Vector2.one;
             viewportRect.offsetMin = new Vector2(14f, 14f);
-            viewportRect.offsetMax = new Vector2(-30f, -50f);
+            viewportRect.offsetMax = new Vector2(-30f, -100f);
             var viewportImg = viewportObj.AddComponent<Image>();
             viewportImg.color = new Color(0f, 0f, 0f, 0f);
             viewportObj.AddComponent<RectMask2D>();
@@ -482,11 +552,11 @@ namespace TowerDefense.UI
             gridRect.sizeDelta = Vector2.zero;
 
             var grid = gridObj.AddComponent<GridLayoutGroup>();
-            grid.cellSize = new Vector2(176f, 192f);
+            grid.cellSize = new Vector2(206f, 212f);
             grid.spacing = new Vector2(12f, 12f);
-            grid.padding = new RectOffset(4, 4, 4, 10);
+            grid.padding = new RectOffset(6, 6, 4, 12);
             grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            grid.constraintCount = 3;
+            grid.constraintCount = 5;
 
             var fitter = gridObj.AddComponent<ContentSizeFitter>();
             fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
@@ -495,7 +565,11 @@ namespace TowerDefense.UI
             // Barra de rolagem vertical
             var sbTrack = CriarPainel(painelLista.transform, "ScrollbarLista",
                 new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
-                new Vector2(-8f, -18f), new Vector2(14f, -64f), new Color(0.14f, 0.18f, 0.26f, 0.9f));
+                Vector2.zero, Vector2.zero, new Color(0.14f, 0.18f, 0.26f, 0.9f));
+            var sbTrackRect = sbTrack.GetComponent<RectTransform>();
+            sbTrackRect.offsetMin = new Vector2(-24f, 14f);
+            sbTrackRect.offsetMax = new Vector2(-8f, -100f);
+
             var sbArea = new GameObject("SlidingArea");
             sbArea.transform.SetParent(sbTrack.transform, false);
             var sbAreaRect = sbArea.AddComponent<RectTransform>();
@@ -511,27 +585,30 @@ namespace TowerDefense.UI
             scrollbar.handleRect = sbHandleObj.GetComponent<RectTransform>();
             scrollbar.targetGraphic = sbHandleObj.GetComponent<Image>();
 
-            var scrollRect = painelLista.AddComponent<ScrollRect>();
-            scrollRect.content = gridRect;
-            scrollRect.viewport = viewportRect;
-            scrollRect.horizontal = false;
-            scrollRect.vertical = true;
-            scrollRect.movementType = ScrollRect.MovementType.Clamped;
-            scrollRect.scrollSensitivity = 45f;
-            scrollRect.verticalScrollbar = scrollbar;
-            scrollRect.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+            _scrollListaPersonagens = painelLista.AddComponent<ScrollRect>();
+            _scrollListaPersonagens.content = gridRect;
+            _scrollListaPersonagens.viewport = viewportRect;
+            _scrollListaPersonagens.horizontal = false;
+            _scrollListaPersonagens.vertical = true;
+            _scrollListaPersonagens.movementType = ScrollRect.MovementType.Clamped;
+            _scrollListaPersonagens.scrollSensitivity = 52f;
+            _scrollListaPersonagens.verticalScrollbar = scrollbar;
+            _scrollListaPersonagens.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
 
             _listaCardsContainer = gridObj.transform;
 
-            // Coluna Direita: Ficha detalhada (Atributos, Limite, Poder) + Botão Equipar / Desequipar
+            // Coluna Direita: Ficha detalhada (Atributos, Série, Limite, Poder) + Botão Equipar / Desequipar
             var painelDetalhes = CriarPainel(moldura.transform, "PainelDetalhesPersonagem",
                 new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
-                new Vector2(-36f, -52f), new Vector2(660f, -180f), new Color(0.07f, 0.09f, 0.14f, 0.95f));
+                Vector2.zero, Vector2.zero, new Color(0.06f, 0.08f, 0.13f, 0.96f));
+            var painelDetalhesRect = painelDetalhes.GetComponent<RectTransform>();
+            painelDetalhesRect.offsetMin = new Vector2(-678f, 18f);
+            painelDetalhesRect.offsetMax = new Vector2(-28f, -200f);
 
             // Quadro do sprite
             var molduraSprite = CriarPainelComBorda(painelDetalhes.transform, "MolduraSpriteDetalhe",
                 new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(24f, -18f), new Vector2(114f, 114f),
+                new Vector2(24f, -18f), new Vector2(124f, 124f),
                 new Color(0.32f, 0.64f, 0.92f, 0.9f), new Color(0.12f, 0.16f, 0.24f, 1f), 4f);
 
             var spriteObj = new GameObject("SpritePersonagem");
@@ -539,29 +616,34 @@ namespace TowerDefense.UI
             var spRect = spriteObj.AddComponent<RectTransform>();
             spRect.anchorMin = new Vector2(0.5f, 0.5f);
             spRect.anchorMax = new Vector2(0.5f, 0.5f);
-            spRect.sizeDelta = new Vector2(82f, 82f);
+            spRect.sizeDelta = new Vector2(92f, 92f);
             _detalheSprite = spriteObj.AddComponent<Image>();
             _detalheSprite.preserveAspect = true;
 
             _detalheNome = CriarTextoRetro(painelDetalhes.transform, "NomeDetalhe", "PERSONAGEM", 28,
                 TextAnchor.MiddleLeft, Color.white,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(154f, -22f), new Vector2(-254f, 38f));
+                new Vector2(164f, -18f), new Vector2(-266f, 38f));
 
-            _detalheStatus = CriarTextoRetro(painelDetalhes.transform, "StatusDetalhe", "EQUIPADO", 20,
+            _detalheSerie = CriarTextoRetro(painelDetalhes.transform, "SerieDetalhe", "SÉRIE: -", 18,
+                TextAnchor.MiddleLeft, new Color(0.50f, 0.86f, 1.0f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(164f, -58f), new Vector2(-266f, 28f));
+
+            _detalheStatus = CriarTextoRetro(painelDetalhes.transform, "StatusDetalhe", "EQUIPADO", 19,
                 TextAnchor.MiddleLeft, new Color(0.32f, 0.92f, 0.52f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(154f, -66f), new Vector2(-254f, 30f));
+                new Vector2(164f, -92f), new Vector2(-266f, 28f));
 
             // Círculo colorido com o símbolo do respectivo elemento do personagem
             _badgeElementoDetalhe = PainelGuiaDoJogo.CriarBadgeElemento(
                 painelDetalhes.transform, "BadgeElementoDetalhe",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-24f, -26f), 62f, Elemento.Raio);
+                new Vector2(-24f, -24f), 68f, Elemento.Raio);
 
             // Categorias de atributos do personagem (inclui Limite por mapa)
-            float y = -146f;
-            float passo = 40f;
+            float y = -156f;
+            float passo = 46f;
             _detalheCusto = CriarLinhaInfo(painelDetalhes.transform, "CUSTO", new Color(1.0f, 0.85f, 0.30f, 1f), y);
             _detalheDano = CriarLinhaInfo(painelDetalhes.transform, "DANO", new Color(1.0f, 0.48f, 0.38f, 1f), y - passo * 1);
             _detalheAlcance = CriarLinhaInfo(painelDetalhes.transform, "ALCANCE", new Color(0.45f, 0.84f, 1.0f, 1f), y - passo * 2);
@@ -571,29 +653,475 @@ namespace TowerDefense.UI
             // Caixa do Poder Passivo na ficha
             var painelPoder = CriarPainel(painelDetalhes.transform, "PainelPoderDetalhe",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -352f), new Vector2(604f, 168f), new Color(0.10f, 0.14f, 0.22f, 0.96f));
+                new Vector2(0f, -394f), new Vector2(604f, 294f), new Color(0.10f, 0.14f, 0.22f, 0.96f));
 
             CriarPainel(painelPoder.transform, "FaixaPoder",
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 Vector2.zero, new Vector2(0f, 4f), new Color(0.32f, 0.78f, 1.0f, 0.9f));
 
-            _detalheNomePoder = CriarTextoRetro(painelPoder.transform, "NomePoderDetalhe", "PODER", 19,
+            _detalheNomePoder = CriarTextoRetro(painelPoder.transform, "NomePoderDetalhe", "PODER", 20,
                 TextAnchor.MiddleLeft, new Color(1.0f, 0.86f, 0.34f, 1f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(16f, -10f), new Vector2(-32f, 28f));
+                new Vector2(16f, -12f), new Vector2(-32f, 34f));
 
-            _detalheDescricaoPoder = CriarTextoRetro(painelPoder.transform, "DescricaoPoderDetalhe", "-", 16,
-                TextAnchor.UpperLeft, new Color(0.86f, 0.91f, 0.98f, 0.96f),
+            _detalheDescricaoPoder = CriarTextoRetro(painelPoder.transform, "DescricaoPoderDetalhe", "-", 18,
+                TextAnchor.UpperLeft, new Color(0.88f, 0.93f, 0.99f, 0.98f),
                 new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(0f, 1f),
-                new Vector2(16f, -42f), new Vector2(-32f, -50f));
+                new Vector2(16f, -52f), new Vector2(-32f, -64f));
 
             // Botão EQUIPAR (verde) / DESEQUIPAR (vermelho)
             (_botaoEquiparDesequipar, _fundoBotaoEquipar, _textoBotaoEquipar) = CriarBotaoRetroDetalhado(
                 painelDetalhes.transform, "BotaoEquiparDesequipar", "EQUIPAR",
                 CorBotaoEquipar, new Color(0.85f, 0.95f, 0.88f, 0.85f),
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 22f), new Vector2(560f, 74f), 28,
+                new Vector2(0f, 22f), new Vector2(580f, 78f), 28,
                 AoClicarEquiparOuDesequipar);
+
+            // Overlay da aba de Filtros (Elementos + Séries)
+            ConstruirPainelFiltros(_telaPersonagens.transform);
+        }
+
+        private void ConstruirBarraMeuTime(Transform pai)
+        {
+            _slotsMeuTime.Clear();
+
+            var faixa = CriarPainelComBorda(pai, "BarraMeuTime",
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -86f), new Vector2(-56f, 106f),
+                new Color(0.24f, 0.42f, 0.64f, 0.9f), new Color(0.06f, 0.09f, 0.15f, 0.98f), 3f);
+
+            // Coluna de título à esquerda
+            CriarTextoRetro(faixa.transform, "TituloMeuTime", "MEU TIME", 22, TextAnchor.MiddleLeft,
+                new Color(1.0f, 0.86f, 0.34f, 1f),
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(16f, -12f), new Vector2(170f, 28f));
+
+            _textoContadorTime = CriarTextoRetro(faixa.transform, "ContadorTime", "0 / 5 EQUIPADOS", 16,
+                TextAnchor.MiddleLeft, new Color(0.45f, 0.86f, 1.0f, 1f),
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(16f, -42f), new Vector2(170f, 24f));
+
+            CriarTextoRetro(faixa.transform, "DicaTime", "CLIQUE NO SLOT", 13,
+                TextAnchor.MiddleLeft, new Color(0.60f, 0.68f, 0.80f, 0.9f),
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(16f, -68f), new Vector2(170f, 20f));
+
+            // Contêiner dos 5 slots equipados
+            var containerObj = new GameObject("SlotsMeuTimeContainer");
+            containerObj.transform.SetParent(faixa.transform, false);
+            var containerRect = containerObj.AddComponent<RectTransform>();
+            containerRect.anchorMin = Vector2.zero;
+            containerRect.anchorMax = Vector2.one;
+            containerRect.offsetMin = new Vector2(192f, 8f);
+            containerRect.offsetMax = new Vector2(-10f, -8f);
+
+            var layout = containerObj.AddComponent<HorizontalLayoutGroup>();
+            layout.spacing = 12f;
+            layout.childAlignment = TextAnchor.MiddleCenter;
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = true;
+
+            for (int i = 0; i < GerenciadorDeEquipe.MaxEquipados; i++)
+            {
+                var slotObj = new GameObject($"SlotTime_{i + 1}");
+                slotObj.transform.SetParent(containerObj.transform, false);
+                var bordaImg = slotObj.AddComponent<Image>();
+                bordaImg.color = new Color(0.22f, 0.28f, 0.38f, 0.9f);
+
+                var fundoObj = new GameObject("Fundo");
+                fundoObj.transform.SetParent(slotObj.transform, false);
+                var fundoRect = fundoObj.AddComponent<RectTransform>();
+                fundoRect.anchorMin = Vector2.zero;
+                fundoRect.anchorMax = Vector2.one;
+                fundoRect.offsetMin = new Vector2(3f, 3f);
+                fundoRect.offsetMax = new Vector2(-3f, -3f);
+                var fundoImg = fundoObj.AddComponent<Image>();
+                fundoImg.color = new Color(0.10f, 0.13f, 0.20f, 1f);
+
+                // Estado vazio
+                var vazioObj = new GameObject("ConteudoVazio");
+                vazioObj.transform.SetParent(fundoObj.transform, false);
+                var vazioRect = vazioObj.AddComponent<RectTransform>();
+                vazioRect.anchorMin = Vector2.zero;
+                vazioRect.anchorMax = Vector2.one;
+                vazioRect.offsetMin = Vector2.zero;
+                vazioRect.offsetMax = Vector2.zero;
+                CriarTextoRetro(vazioObj.transform, "TextoVazio", $"SLOT {i + 1} — VAZIO", 16,
+                    TextAnchor.MiddleCenter, new Color(0.46f, 0.54f, 0.66f, 0.85f),
+                    Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                    Vector2.zero, Vector2.zero);
+
+                // Estado ocupado
+                var ocupadoObj = new GameObject("ConteudoOcupado");
+                ocupadoObj.transform.SetParent(fundoObj.transform, false);
+                var ocupadoRect = ocupadoObj.AddComponent<RectTransform>();
+                ocupadoRect.anchorMin = Vector2.zero;
+                ocupadoRect.anchorMax = Vector2.one;
+                ocupadoRect.offsetMin = Vector2.zero;
+                ocupadoRect.offsetMax = Vector2.zero;
+
+                CriarTextoRetro(ocupadoObj.transform, "NumeroSlot", $"{i + 1}", 15,
+                    TextAnchor.UpperLeft, new Color(1.0f, 0.86f, 0.32f, 1f),
+                    new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                    new Vector2(8f, -6f), new Vector2(22f, 22f));
+
+                var spObj = new GameObject("IconeSlot");
+                spObj.transform.SetParent(ocupadoObj.transform, false);
+                var spRect = spObj.AddComponent<RectTransform>();
+                spRect.anchorMin = new Vector2(0f, 0.5f);
+                spRect.anchorMax = new Vector2(0f, 0.5f);
+                spRect.pivot = new Vector2(0f, 0.5f);
+                spRect.anchoredPosition = new Vector2(26f, 0f);
+                spRect.sizeDelta = new Vector2(58f, 58f);
+                var spImg = spObj.AddComponent<Image>();
+                spImg.preserveAspect = true;
+
+                var nomeTxt = CriarTextoRetro(ocupadoObj.transform, "NomeSlot", "-", 18,
+                    TextAnchor.MiddleLeft, Color.white,
+                    new Vector2(0f, 0.5f), new Vector2(1f, 1f), new Vector2(0f, 0.5f),
+                    Vector2.zero, Vector2.zero);
+                var nomeRect = nomeTxt.GetComponent<RectTransform>();
+                nomeRect.offsetMin = new Vector2(92f, 2f);
+                nomeRect.offsetMax = new Vector2(-42f, -6f);
+
+                var subTxt = CriarTextoRetro(ocupadoObj.transform, "SubInfoSlot", "-", 15,
+                    TextAnchor.MiddleLeft, new Color(1.0f, 0.85f, 0.34f, 1f),
+                    new Vector2(0f, 0f), new Vector2(1f, 0.5f), new Vector2(0f, 0.5f),
+                    Vector2.zero, Vector2.zero);
+                var subRect = subTxt.GetComponent<RectTransform>();
+                subRect.offsetMin = new Vector2(92f, 6f);
+                subRect.offsetMax = new Vector2(-42f, -2f);
+
+                var badgeEl = PainelGuiaDoJogo.CriarBadgeElemento(ocupadoObj.transform, "BadgeElementoSlot",
+                    new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                    new Vector2(-8f, -8f), 30f, Elemento.Neutro);
+
+                var botao = slotObj.AddComponent<Button>();
+                botao.targetGraphic = fundoImg;
+
+                var slotUI = new SlotTimeUI
+                {
+                    Borda = bordaImg,
+                    Fundo = fundoImg,
+                    ConteudoOcupado = ocupadoObj,
+                    ConteudoVazio = vazioObj,
+                    SpriteIcone = spImg,
+                    BadgeElemento = badgeEl,
+                    Nome = nomeTxt,
+                    SubInfo = subTxt,
+                    Botao = botao
+                };
+
+                botao.onClick.AddListener(() =>
+                {
+                    if (slotUI.PrefabAtual != null)
+                        SelecionarPersonagem(slotUI.PrefabAtual);
+                });
+
+                _slotsMeuTime.Add(slotUI);
+            }
+        }
+
+        private void ConstruirBarraPesquisaEFiltros(Transform pai)
+        {
+            // Campo de pesquisa por nome logo acima do scroll de personagens
+            var bordaInput = CriarPainelComBorda(pai, "CampoPesquisaPersonagem",
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(14f, -12f), new Vector2(782f, 52f),
+                new Color(0.32f, 0.54f, 0.82f, 0.95f), new Color(0.10f, 0.14f, 0.22f, 1f), 3f);
+
+            var placeholderTxt = CriarTextoRetro(bordaInput.transform, "Placeholder",
+                "PESQUISAR PERSONAGEM POR NOME...", 19, TextAnchor.MiddleLeft,
+                new Color(0.52f, 0.62f, 0.76f, 0.85f),
+                Vector2.zero, Vector2.one, new Vector2(0f, 0.5f),
+                Vector2.zero, Vector2.zero);
+            var phRect = placeholderTxt.GetComponent<RectTransform>();
+            phRect.offsetMin = new Vector2(14f, 4f);
+            phRect.offsetMax = new Vector2(-14f, -4f);
+
+            var textoInput = CriarTextoRetro(bordaInput.transform, "TextoPesquisa", "", 21,
+                TextAnchor.MiddleLeft, Color.white,
+                Vector2.zero, Vector2.one, new Vector2(0f, 0.5f),
+                Vector2.zero, Vector2.zero);
+            textoInput.supportRichText = false;
+            textoInput.horizontalOverflow = HorizontalWrapMode.Overflow;
+            var txtRect = textoInput.GetComponent<RectTransform>();
+            txtRect.offsetMin = new Vector2(14f, 4f);
+            txtRect.offsetMax = new Vector2(-14f, -4f);
+
+            bordaInput.AddComponent<RectMask2D>();
+            _inputPesquisa = bordaInput.AddComponent<InputField>();
+            _inputPesquisa.targetGraphic = bordaInput.GetComponent<Image>();
+            _inputPesquisa.textComponent = textoInput;
+            _inputPesquisa.placeholder = placeholderTxt;
+            _inputPesquisa.lineType = InputField.LineType.SingleLine;
+            _inputPesquisa.caretColor = new Color(0.45f, 0.86f, 1.0f, 1f);
+            _inputPesquisa.selectionColor = new Color(0.24f, 0.54f, 0.88f, 0.5f);
+            _inputPesquisa.onValueChanged.AddListener(AoAlterarPesquisa);
+
+            // Botão "X" para limpar rapidamente o texto pesquisado
+            CriarBotaoRetro(pai, "BotaoLimparPesquisa", "X",
+                new Color(0.24f, 0.28f, 0.38f, 1f), new Color(0.46f, 0.54f, 0.68f, 1f),
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(804f, -12f), new Vector2(50f, 52f), 20,
+                () =>
+                {
+                    if (_inputPesquisa != null)
+                        _inputPesquisa.text = "";
+                });
+
+            // Botão de Filtros com ícone de funil
+            var botaoFiltroBorda = CriarPainel(pai, "BotaoFiltros",
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-14f, -12f), new Vector2(274f, 52f),
+                new Color(0.42f, 0.78f, 1.0f, 1f));
+
+            var fundoFiltroObj = new GameObject("Fundo");
+            fundoFiltroObj.transform.SetParent(botaoFiltroBorda.transform, false);
+            var fundoFiltroRect = fundoFiltroObj.AddComponent<RectTransform>();
+            fundoFiltroRect.anchorMin = Vector2.zero;
+            fundoFiltroRect.anchorMax = Vector2.one;
+            fundoFiltroRect.offsetMin = new Vector2(3f, 3f);
+            fundoFiltroRect.offsetMax = new Vector2(-3f, -3f);
+            _fundoBotaoFiltros = fundoFiltroObj.AddComponent<Image>();
+            _fundoBotaoFiltros.color = new Color(0.14f, 0.34f, 0.58f, 1f);
+
+            var iconeObj = new GameObject("IconeFiltro");
+            iconeObj.transform.SetParent(fundoFiltroObj.transform, false);
+            var iconeRect = iconeObj.AddComponent<RectTransform>();
+            iconeRect.anchorMin = new Vector2(0f, 0.5f);
+            iconeRect.anchorMax = new Vector2(0f, 0.5f);
+            iconeRect.pivot = new Vector2(0f, 0.5f);
+            iconeRect.anchoredPosition = new Vector2(18f, 0f);
+            iconeRect.sizeDelta = new Vector2(28f, 28f);
+            var iconeImg = iconeObj.AddComponent<Image>();
+            iconeImg.sprite = FabricaSprites.IconeFiltro;
+            iconeImg.color = Color.white;
+            iconeImg.preserveAspect = true;
+
+            _textoBotaoFiltros = CriarTextoRetro(fundoFiltroObj.transform, "RotuloFiltros",
+                "FILTROS", 20, TextAnchor.MiddleCenter, Color.white,
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                new Vector2(18f, 0f), new Vector2(-36f, 0f));
+
+            var botaoFiltros = botaoFiltroBorda.AddComponent<Button>();
+            botaoFiltros.targetGraphic = _fundoBotaoFiltros;
+            botaoFiltros.onClick.AddListener(AlternarPainelFiltros);
+        }
+
+        private void ConstruirPainelFiltros(Transform pai)
+        {
+            _botoesFiltroElemento.Clear();
+
+            _painelFiltros = new GameObject("PainelFiltrosOverlay");
+            _painelFiltros.transform.SetParent(pai, false);
+            var overlayRect = _painelFiltros.AddComponent<RectTransform>();
+            overlayRect.anchorMin = Vector2.zero;
+            overlayRect.anchorMax = Vector2.one;
+            overlayRect.offsetMin = Vector2.zero;
+            overlayRect.offsetMax = Vector2.zero;
+
+            // Fundo escuro clicável (irmão ANTES da janela para não capturar cliques dentro da janela)
+            var fundoEscuro = CriarPainel(_painelFiltros.transform, "FundoEscuroFiltros",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.72f));
+            var btnFecharFundo = fundoEscuro.AddComponent<Button>();
+            btnFecharFundo.transition = Selectable.Transition.None;
+            btnFecharFundo.onClick.AddListener(FecharPainelFiltros);
+
+            // Janela principal de Filtros
+            var janela = CriarPainelComBorda(_painelFiltros.transform, "JanelaFiltros",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(1480f, 860f),
+                new Color(0.32f, 0.78f, 1.0f, 1f), new Color(0.08f, 0.11f, 0.18f, 0.99f), 6f);
+
+            // Cabeçalho da janela de filtros
+            var iconeObj = new GameObject("IconeFiltroTitulo");
+            iconeObj.transform.SetParent(janela.transform, false);
+            var iconeRect = iconeObj.AddComponent<RectTransform>();
+            iconeRect.anchorMin = new Vector2(0f, 1f);
+            iconeRect.anchorMax = new Vector2(0f, 1f);
+            iconeRect.pivot = new Vector2(0f, 1f);
+            iconeRect.anchoredPosition = new Vector2(28f, -22f);
+            iconeRect.sizeDelta = new Vector2(34f, 34f);
+            var iconeImg = iconeObj.AddComponent<Image>();
+            iconeImg.sprite = FabricaSprites.IconeFiltro;
+            iconeImg.color = new Color(0.45f, 0.86f, 1.0f, 1f);
+            iconeImg.preserveAspect = true;
+
+            CriarTextoRetro(janela.transform, "TituloFiltros", "FILTROS DE PERSONAGENS", 26,
+                TextAnchor.MiddleLeft, new Color(0.45f, 0.86f, 1.0f, 1f),
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(72f, -16f), new Vector2(560f, 34f));
+
+            CriarTextoRetro(janela.transform, "SubtituloFiltros",
+                "COMBINE QUANTOS ELEMENTOS E SÉRIES QUISER — ATUALIZAÇÃO EM TEMPO REAL", 15,
+                TextAnchor.MiddleLeft, new Color(0.68f, 0.78f, 0.90f, 0.95f),
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(72f, -50f), new Vector2(820f, 24f));
+
+            CriarBotaoRetro(janela.transform, "BotaoLimparFiltros", "LIMPAR FILTROS",
+                new Color(0.64f, 0.22f, 0.22f, 1f), new Color(0.95f, 0.54f, 0.54f, 1f),
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-204f, -18f), new Vector2(220f, 48f), 18,
+                LimparTodosFiltros);
+
+            CriarBotaoRetro(janela.transform, "BotaoFecharFiltros", "FECHAR",
+                new Color(0.18f, 0.44f, 0.74f, 1f), new Color(0.48f, 0.82f, 1.0f, 1f),
+                new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-26f, -18f), new Vector2(160f, 48f), 19,
+                FecharPainelFiltros);
+
+            CriarPainel(janela.transform, "DivisorFiltros",
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -84f), new Vector2(-52f, 3f), new Color(0.26f, 0.38f, 0.56f, 0.9f));
+
+            // Seção 1: ELEMENTOS
+            CriarTextoRetro(janela.transform, "SecaoElementos",
+                "ELEMENTOS (CLIQUE PARA ATIVAR/DESATIVAR):", 18, TextAnchor.MiddleLeft,
+                new Color(1.0f, 0.86f, 0.34f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -96f), new Vector2(-56f, 28f));
+
+            var barraElementos = new GameObject("LinhaFiltrosElementos");
+            barraElementos.transform.SetParent(janela.transform, false);
+            var elRect = barraElementos.AddComponent<RectTransform>();
+            elRect.anchorMin = new Vector2(0f, 1f);
+            elRect.anchorMax = new Vector2(1f, 1f);
+            elRect.pivot = new Vector2(0.5f, 1f);
+            elRect.anchoredPosition = new Vector2(0f, -130f);
+            elRect.sizeDelta = new Vector2(-56f, 108f);
+
+            var elLayout = barraElementos.AddComponent<HorizontalLayoutGroup>();
+            elLayout.spacing = 10f;
+            elLayout.childAlignment = TextAnchor.MiddleCenter;
+            elLayout.childControlWidth = true;
+            elLayout.childControlHeight = true;
+            elLayout.childForceExpandWidth = true;
+            elLayout.childForceExpandHeight = true;
+
+            for (int i = 0; i < TodosElementosFiltro.Length; i++)
+            {
+                Elemento elemento = TodosElementosFiltro[i];
+
+                var btnObj = new GameObject($"FiltroElemento_{elemento}");
+                btnObj.transform.SetParent(barraElementos.transform, false);
+                var bordaImg = btnObj.AddComponent<Image>();
+                bordaImg.color = new Color(0.28f, 0.34f, 0.46f, 1f);
+
+                var fundoObj = new GameObject("Fundo");
+                fundoObj.transform.SetParent(btnObj.transform, false);
+                var fundoRect = fundoObj.AddComponent<RectTransform>();
+                fundoRect.anchorMin = Vector2.zero;
+                fundoRect.anchorMax = Vector2.one;
+                fundoRect.offsetMin = new Vector2(4f, 4f);
+                fundoRect.offsetMax = new Vector2(-4f, -4f);
+                var fundoImg = fundoObj.AddComponent<Image>();
+                fundoImg.color = new Color(0.11f, 0.15f, 0.22f, 1f);
+
+                PainelGuiaDoJogo.CriarBadgeElemento(fundoObj.transform, "Icone",
+                    new Vector2(0.5f, 0.65f), new Vector2(0.5f, 0.65f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, 46f, elemento);
+
+                CriarTextoRetro(fundoObj.transform, "Nome", elemento.ObterNome().ToUpperInvariant(), 15,
+                    TextAnchor.MiddleCenter, Color.white,
+                    new Vector2(0f, 0.06f), new Vector2(1f, 0.36f), new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(-8f, 0f));
+
+                var btn = btnObj.AddComponent<Button>();
+                btn.targetGraphic = fundoImg;
+                Elemento capturado = elemento;
+                btn.onClick.AddListener(() => AlternarFiltroElemento(capturado));
+
+                _botoesFiltroElemento.Add(new BotaoFiltroElementoUI
+                {
+                    Elemento = elemento,
+                    Borda = bordaImg,
+                    Fundo = fundoImg
+                });
+            }
+
+            // Seção 2: SÉRIES (lista rolável em 4 colunas)
+            CriarTextoRetro(janela.transform, "SecaoSeries",
+                "SÉRIES (COMBINA COM OS ELEMENTOS ACIMA — EX.: CHAINSAW MAN + VENTO):", 18,
+                TextAnchor.MiddleLeft, new Color(0.45f, 0.86f, 1.0f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, 1f),
+                new Vector2(28f, -254f), new Vector2(-56f, 28f));
+
+            var painelSeries = CriarPainel(janela.transform, "PainelScrollSeries",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.06f, 0.08f, 0.14f, 0.96f));
+            var painelSeriesRect = painelSeries.GetComponent<RectTransform>();
+            painelSeriesRect.offsetMin = new Vector2(28f, 22f);
+            painelSeriesRect.offsetMax = new Vector2(-28f, -290f);
+
+            var vpSeriesObj = new GameObject("ViewportSeries");
+            vpSeriesObj.transform.SetParent(painelSeries.transform, false);
+            var vpSeriesRect = vpSeriesObj.AddComponent<RectTransform>();
+            vpSeriesRect.anchorMin = Vector2.zero;
+            vpSeriesRect.anchorMax = Vector2.one;
+            vpSeriesRect.offsetMin = new Vector2(10f, 10f);
+            vpSeriesRect.offsetMax = new Vector2(-28f, -10f);
+            var vpSeriesImg = vpSeriesObj.AddComponent<Image>();
+            vpSeriesImg.color = new Color(0f, 0f, 0f, 0f);
+            vpSeriesObj.AddComponent<RectMask2D>();
+
+            var gridSeriesObj = new GameObject("GridSeries");
+            gridSeriesObj.transform.SetParent(vpSeriesObj.transform, false);
+            var gridSeriesRect = gridSeriesObj.AddComponent<RectTransform>();
+            gridSeriesRect.anchorMin = new Vector2(0f, 1f);
+            gridSeriesRect.anchorMax = new Vector2(1f, 1f);
+            gridSeriesRect.pivot = new Vector2(0.5f, 1f);
+            gridSeriesRect.anchoredPosition = Vector2.zero;
+            gridSeriesRect.sizeDelta = Vector2.zero;
+
+            var gridSeries = gridSeriesObj.AddComponent<GridLayoutGroup>();
+            gridSeries.cellSize = new Vector2(328f, 54f);
+            gridSeries.spacing = new Vector2(12f, 10f);
+            gridSeries.padding = new RectOffset(4, 4, 4, 10);
+            gridSeries.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+            gridSeries.constraintCount = 4;
+
+            var seriesFitter = gridSeriesObj.AddComponent<ContentSizeFitter>();
+            seriesFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            seriesFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var sbSeriesTrack = CriarPainel(painelSeries.transform, "ScrollbarSeries",
+                new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.14f, 0.18f, 0.26f, 0.9f));
+            var sbSeriesRect = sbSeriesTrack.GetComponent<RectTransform>();
+            sbSeriesRect.offsetMin = new Vector2(-22f, 10f);
+            sbSeriesRect.offsetMax = new Vector2(-8f, -10f);
+
+            var sbSeriesArea = new GameObject("SlidingArea");
+            sbSeriesArea.transform.SetParent(sbSeriesTrack.transform, false);
+            var sbSeriesAreaRect = sbSeriesArea.AddComponent<RectTransform>();
+            sbSeriesAreaRect.anchorMin = Vector2.zero;
+            sbSeriesAreaRect.anchorMax = Vector2.one;
+            sbSeriesAreaRect.offsetMin = new Vector2(2f, 2f);
+            sbSeriesAreaRect.offsetMax = new Vector2(-2f, -2f);
+            var sbSeriesHandle = CriarPainel(sbSeriesArea.transform, "Handle",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.36f, 0.72f, 1.0f, 0.92f));
+            var scrollbarSeries = sbSeriesTrack.AddComponent<Scrollbar>();
+            scrollbarSeries.direction = Scrollbar.Direction.BottomToTop;
+            scrollbarSeries.handleRect = sbSeriesHandle.GetComponent<RectTransform>();
+            scrollbarSeries.targetGraphic = sbSeriesHandle.GetComponent<Image>();
+
+            var scrollSeries = painelSeries.AddComponent<ScrollRect>();
+            scrollSeries.content = gridSeriesRect;
+            scrollSeries.viewport = vpSeriesRect;
+            scrollSeries.horizontal = false;
+            scrollSeries.vertical = true;
+            scrollSeries.movementType = ScrollRect.MovementType.Clamped;
+            scrollSeries.scrollSensitivity = 48f;
+            scrollSeries.verticalScrollbar = scrollbarSeries;
+            scrollSeries.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
+
+            _containerFiltrosSeries = gridSeriesObj.transform;
+            _painelFiltros.SetActive(false);
         }
 
         private void PopularListaPersonagens()
@@ -613,6 +1141,212 @@ namespace TowerDefense.UI
 
             if (_personagemEmFoco == null && disponiveis.Count > 0)
                 _personagemEmFoco = disponiveis[0];
+
+            PopularFiltrosSeries();
+            AplicarFiltros();
+        }
+
+        private void PopularFiltrosSeries()
+        {
+            if (_containerFiltrosSeries == null) return;
+
+            for (int i = _containerFiltrosSeries.childCount - 1; i >= 0; i--)
+                Destroy(_containerFiltrosSeries.GetChild(i).gameObject);
+            _botoesFiltroSerie.Clear();
+
+            var contagemPorSerie = new Dictionary<string, int>();
+            var disponiveis = GerenciadorDeEquipe.Disponiveis;
+            for (int i = 0; i < disponiveis.Count; i++)
+            {
+                string serie = disponiveis[i].Serie;
+                if (contagemPorSerie.ContainsKey(serie))
+                    contagemPorSerie[serie]++;
+                else
+                    contagemPorSerie[serie] = 1;
+            }
+
+            var seriesOrdenadas = new List<string>(contagemPorSerie.Keys);
+            seriesOrdenadas.Sort((a, b) => string.Compare(a, b, System.StringComparison.OrdinalIgnoreCase));
+
+            for (int i = 0; i < seriesOrdenadas.Count; i++)
+            {
+                string serie = seriesOrdenadas[i];
+                int quantidade = contagemPorSerie[serie];
+
+                var btnObj = new GameObject($"FiltroSerie_{serie}");
+                btnObj.transform.SetParent(_containerFiltrosSeries, false);
+                var bordaImg = btnObj.AddComponent<Image>();
+                bordaImg.color = new Color(0.28f, 0.34f, 0.46f, 1f);
+
+                var fundoObj = new GameObject("Fundo");
+                fundoObj.transform.SetParent(btnObj.transform, false);
+                var fundoRect = fundoObj.AddComponent<RectTransform>();
+                fundoRect.anchorMin = Vector2.zero;
+                fundoRect.anchorMax = Vector2.one;
+                fundoRect.offsetMin = new Vector2(3f, 3f);
+                fundoRect.offsetMax = new Vector2(-3f, -3f);
+                var fundoImg = fundoObj.AddComponent<Image>();
+                fundoImg.color = new Color(0.11f, 0.15f, 0.22f, 1f);
+
+                CriarTextoRetro(fundoObj.transform, "NomeSerie",
+                    $"{serie.ToUpperInvariant()} ({quantidade})", 16, TextAnchor.MiddleCenter,
+                    Color.white,
+                    Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                    Vector2.zero, new Vector2(-14f, 0f));
+
+                var btn = btnObj.AddComponent<Button>();
+                btn.targetGraphic = fundoImg;
+                string serieCapturada = serie;
+                btn.onClick.AddListener(() => AlternarFiltroSerie(serieCapturada));
+
+                _botoesFiltroSerie.Add(new BotaoFiltroSerieUI
+                {
+                    Serie = serie,
+                    Borda = bordaImg,
+                    Fundo = fundoImg
+                });
+            }
+
+            AtualizarVisualBotoesFiltro();
+        }
+
+        private void AlternarPainelFiltros()
+        {
+            if (_painelFiltros == null) return;
+            _painelFiltros.SetActive(!_painelFiltros.activeSelf);
+        }
+
+        private void FecharPainelFiltros()
+        {
+            if (_painelFiltros != null)
+                _painelFiltros.SetActive(false);
+        }
+
+        private void AlternarFiltroElemento(Elemento elemento)
+        {
+            if (!_filtrosElementos.Remove(elemento))
+                _filtrosElementos.Add(elemento);
+
+            AtualizarVisualBotoesFiltro();
+            AplicarFiltros();
+        }
+
+        private void AlternarFiltroSerie(string serie)
+        {
+            if (!_filtrosSeries.Remove(serie))
+                _filtrosSeries.Add(serie);
+
+            AtualizarVisualBotoesFiltro();
+            AplicarFiltros();
+        }
+
+        private void LimparTodosFiltros()
+        {
+            _filtrosElementos.Clear();
+            _filtrosSeries.Clear();
+            _textoPesquisa = "";
+            if (_inputPesquisa != null && !string.IsNullOrEmpty(_inputPesquisa.text))
+                _inputPesquisa.SetTextWithoutNotify("");
+
+            AtualizarVisualBotoesFiltro();
+            AplicarFiltros();
+        }
+
+        private void AoAlterarPesquisa(string novoTexto)
+        {
+            _textoPesquisa = novoTexto ?? "";
+            AplicarFiltros();
+        }
+
+        private void AtualizarVisualBotoesFiltro()
+        {
+            for (int i = 0; i < _botoesFiltroElemento.Count; i++)
+            {
+                var item = _botoesFiltroElemento[i];
+                bool ativo = _filtrosElementos.Contains(item.Elemento);
+                item.Borda.color = ativo
+                    ? new Color(1.0f, 0.86f, 0.30f, 1f)
+                    : new Color(0.26f, 0.33f, 0.45f, 1f);
+                item.Fundo.color = ativo
+                    ? new Color(0.18f, 0.34f, 0.56f, 1f)
+                    : new Color(0.11f, 0.15f, 0.22f, 1f);
+            }
+
+            for (int i = 0; i < _botoesFiltroSerie.Count; i++)
+            {
+                var item = _botoesFiltroSerie[i];
+                bool ativo = _filtrosSeries.Contains(item.Serie);
+                item.Borda.color = ativo
+                    ? new Color(1.0f, 0.86f, 0.30f, 1f)
+                    : new Color(0.26f, 0.33f, 0.45f, 1f);
+                item.Fundo.color = ativo
+                    ? new Color(0.18f, 0.38f, 0.62f, 1f)
+                    : new Color(0.11f, 0.15f, 0.22f, 1f);
+            }
+
+            int totalFiltrosAtivos = _filtrosElementos.Count + _filtrosSeries.Count;
+            if (_textoBotaoFiltros != null)
+                _textoBotaoFiltros.text = totalFiltrosAtivos > 0 ? $"FILTROS ({totalFiltrosAtivos})" : "FILTROS";
+            if (_fundoBotaoFiltros != null)
+                _fundoBotaoFiltros.color = totalFiltrosAtivos > 0
+                    ? new Color(0.16f, 0.54f, 0.84f, 1f)
+                    : new Color(0.14f, 0.34f, 0.58f, 1f);
+        }
+
+        private void AplicarFiltros()
+        {
+            string termoNormalizado = NormalizarTexto(_textoPesquisa);
+            bool filtrarNome = termoNormalizado.Length > 0;
+            bool filtrarElemento = _filtrosElementos.Count > 0;
+            bool filtrarSerie = _filtrosSeries.Count > 0;
+
+            int visiveis = 0;
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                var card = _cards[i];
+                bool passaNome = !filtrarNome || card.NomeNormalizado.Contains(termoNormalizado);
+                bool passaElemento = !filtrarElemento || _filtrosElementos.Contains(card.Prefab.Elemento);
+                bool passaSerie = !filtrarSerie || _filtrosSeries.Contains(card.Prefab.Serie);
+                bool exibir = passaNome && passaElemento && passaSerie;
+
+                if (card.Raiz != null && card.Raiz.activeSelf != exibir)
+                    card.Raiz.SetActive(exibir);
+
+                if (exibir)
+                    visiveis++;
+            }
+
+            if (_textoContadorFiltrados != null)
+            {
+                bool temFiltro = filtrarNome || filtrarElemento || filtrarSerie;
+                string sufixo = temFiltro ? " (FILTRO ATIVO)" : "";
+                _textoContadorFiltrados.text = $"EXIBINDO {visiveis} / {_cards.Count} PERSONAGENS{sufixo}";
+                _textoContadorFiltrados.color = visiveis == 0
+                    ? new Color(1.0f, 0.45f, 0.45f, 1f)
+                    : (temFiltro ? new Color(1.0f, 0.86f, 0.34f, 1f) : new Color(0.70f, 0.80f, 0.92f, 1f));
+            }
+
+            if (_listaCardsContainer != null)
+                LayoutRebuilder.ForceRebuildLayoutImmediate(_listaCardsContainer as RectTransform);
+
+            if (_scrollListaPersonagens != null)
+                _scrollListaPersonagens.verticalNormalizedPosition = 1f;
+        }
+
+        private static string NormalizarTexto(string texto)
+        {
+            if (string.IsNullOrWhiteSpace(texto))
+                return string.Empty;
+
+            string decomposto = texto.Trim().Normalize(NormalizationForm.FormD);
+            var sb = new StringBuilder(decomposto.Length);
+            for (int i = 0; i < decomposto.Length; i++)
+            {
+                char c = decomposto[i];
+                if (CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark)
+                    sb.Append(char.ToLowerInvariant(c));
+            }
+            return sb.ToString();
         }
 
         private void CriarCardPersonagem(Torre prefab)
@@ -636,9 +1370,9 @@ namespace TowerDefense.UI
             var iconeObj = new GameObject("Icone");
             iconeObj.transform.SetParent(fundoObj.transform, false);
             var iconeRect = iconeObj.AddComponent<RectTransform>();
-            iconeRect.anchorMin = new Vector2(0.5f, 0.65f);
-            iconeRect.anchorMax = new Vector2(0.5f, 0.65f);
-            iconeRect.sizeDelta = new Vector2(64f, 64f);
+            iconeRect.anchorMin = new Vector2(0.5f, 0.66f);
+            iconeRect.anchorMax = new Vector2(0.5f, 0.66f);
+            iconeRect.sizeDelta = new Vector2(76f, 76f);
             var iconeImg = iconeObj.AddComponent<Image>();
             iconeImg.sprite = prefab.SpriteVisual;
             iconeImg.color = prefab.CorBase;
@@ -647,16 +1381,16 @@ namespace TowerDefense.UI
             // Mini círculo com o símbolo do elemento no canto superior direito do card
             PainelGuiaDoJogo.CriarBadgeElemento(fundoObj.transform, "BadgeElementoCard",
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-8f, -8f), 28f, prefab.Elemento);
+                new Vector2(-8f, -8f), 32f, prefab.Elemento);
 
-            CriarTextoRetro(fundoObj.transform, "Nome", prefab.NomePersonagem, 18, TextAnchor.MiddleCenter,
+            CriarTextoRetro(fundoObj.transform, "Nome", prefab.NomePersonagem, 19, TextAnchor.MiddleCenter,
                 Color.white,
-                new Vector2(0f, 0.24f), new Vector2(1f, 0.44f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(-10f, 0f));
+                new Vector2(0f, 0.23f), new Vector2(1f, 0.45f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(-12f, 0f));
 
-            var badge = CriarTextoRetro(fundoObj.transform, "Badge", "", 15, TextAnchor.MiddleCenter,
+            var badge = CriarTextoRetro(fundoObj.transform, "Badge", "", 16, TextAnchor.MiddleCenter,
                 new Color(0.32f, 0.92f, 0.52f, 1f),
-                new Vector2(0f, 0.04f), new Vector2(1f, 0.24f), new Vector2(0.5f, 0.5f),
+                new Vector2(0f, 0.04f), new Vector2(1f, 0.22f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero);
 
             var botao = bordaObj.AddComponent<Button>();
@@ -666,7 +1400,9 @@ namespace TowerDefense.UI
 
             _cards.Add(new CardPersonagemUI
             {
+                Raiz = bordaObj,
                 Prefab = prefab,
+                NomeNormalizado = NormalizarTexto(prefab.NomePersonagem),
                 Borda = bordaImg,
                 Fundo = fundoImg,
                 Badge = badge
@@ -698,8 +1434,49 @@ namespace TowerDefense.UI
                     : new Color(1.0f, 0.84f, 0.30f, 1f);
             }
 
+            AtualizarBarraMeuTime();
             AtualizarPainelDetalhes();
             AtualizarResumoEquipeMenu();
+        }
+
+        private void AtualizarBarraMeuTime()
+        {
+            var equipados = GerenciadorDeEquipe.Equipados;
+            if (_textoContadorTime != null)
+                _textoContadorTime.text = $"{equipados.Count} / {GerenciadorDeEquipe.MaxEquipados} EQUIPADOS";
+
+            for (int i = 0; i < _slotsMeuTime.Count; i++)
+            {
+                var slot = _slotsMeuTime[i];
+                bool temPersonagem = i < equipados.Count && equipados[i] != null;
+                slot.PrefabAtual = temPersonagem ? equipados[i] : null;
+                slot.ConteudoOcupado.SetActive(temPersonagem);
+                slot.ConteudoVazio.SetActive(!temPersonagem);
+                slot.Botao.interactable = temPersonagem;
+
+                if (temPersonagem)
+                {
+                    Torre p = slot.PrefabAtual;
+                    bool emFoco = p == _personagemEmFoco;
+                    slot.SpriteIcone.sprite = p.SpriteVisual;
+                    slot.SpriteIcone.color = p.CorBase;
+                    slot.BadgeElemento.DefinirVisivel(true);
+                    slot.BadgeElemento.DefinirElemento(p.Elemento);
+                    slot.Nome.text = p.NomePersonagem;
+                    slot.SubInfo.text = $"${p.CustoOuro} • MÁX. {p.LimitePorMapa}";
+                    slot.Borda.color = emFoco
+                        ? new Color(1.0f, 0.86f, 0.30f, 1f)
+                        : new Color(0.24f, 0.78f, 0.42f, 1f);
+                    slot.Fundo.color = emFoco
+                        ? new Color(0.16f, 0.24f, 0.36f, 1f)
+                        : new Color(0.11f, 0.16f, 0.24f, 1f);
+                }
+                else
+                {
+                    slot.Borda.color = new Color(0.22f, 0.28f, 0.38f, 0.85f);
+                    slot.Fundo.color = new Color(0.08f, 0.11f, 0.17f, 0.95f);
+                }
+            }
         }
 
         private void AtualizarPainelDetalhes()
@@ -707,6 +1484,8 @@ namespace TowerDefense.UI
             if (_personagemEmFoco == null)
             {
                 _detalheNome.text = "NENHUM PERSONAGEM";
+                if (_detalheSerie != null)
+                    _detalheSerie.text = "SÉRIE: -";
                 _detalheStatus.text = "Crie Prefabs em Resources/Prefabs";
                 _badgeElementoDetalhe.DefinirVisivel(false);
                 _detalheLimite.text = "-";
@@ -723,6 +1502,8 @@ namespace TowerDefense.UI
             _detalheSprite.sprite = _personagemEmFoco.SpriteVisual;
             _detalheSprite.color = _personagemEmFoco.CorBase;
             _detalheNome.text = _personagemEmFoco.NomePersonagem.ToUpperInvariant();
+            if (_detalheSerie != null)
+                _detalheSerie.text = $"SÉRIE: {_personagemEmFoco.Serie.ToUpperInvariant()}";
             _detalheStatus.text = equipado ? "STATUS: EQUIPADO" : "STATUS: DISPONÍVEL";
             _detalheStatus.color = equipado
                 ? new Color(0.32f, 0.92f, 0.52f, 1f)
@@ -796,14 +1577,14 @@ namespace TowerDefense.UI
         {
             var linha = CriarPainel(pai, $"Linha_{rotulo}",
                 new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, posY), new Vector2(604f, 36f), new Color(0.11f, 0.15f, 0.22f, 0.95f));
+                new Vector2(0f, posY), new Vector2(604f, 40f), new Color(0.11f, 0.15f, 0.22f, 0.95f));
 
-            CriarTextoRetro(linha.transform, "Rotulo", rotulo, 18, TextAnchor.MiddleLeft,
+            CriarTextoRetro(linha.transform, "Rotulo", rotulo, 19, TextAnchor.MiddleLeft,
                 new Color(0.76f, 0.84f, 0.92f, 1f),
                 new Vector2(0f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 0.5f),
                 new Vector2(16f, 0f), Vector2.zero);
 
-            return CriarTextoRetro(linha.transform, "Valor", "-", 20, TextAnchor.MiddleRight,
+            return CriarTextoRetro(linha.transform, "Valor", "-", 21, TextAnchor.MiddleRight,
                 corValor,
                 new Vector2(0.5f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f),
                 new Vector2(-16f, 0f), Vector2.zero);

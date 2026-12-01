@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderRanpo
   nomePoder: "Super Dedu\xE7\xE3o"
-  descricao: "Detetive: no in\xEDcio de cada onda revela quantos inimigos v\xEAm. Quase n\xE3o causa dano, mas cada inimigo que ele examina fica exposto e leva +50% de dano de TODAS as torres."
+  descricao: "[Upg 1] Revela quantos inimigos v\xEAm na onda. [Upg 3] Inimigos examinados ficam expostos e levam +50% de dano de TODAS as torres."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

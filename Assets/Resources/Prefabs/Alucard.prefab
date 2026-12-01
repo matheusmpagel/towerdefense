@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderAlucard
   nomePoder: "Restri\xE7\xE3o N\xEDvel Zero"
-  descricao: "Quando a base \xE9 atingida, libera o selo por 8s: dispara as duas pistolas (dano dobrado) e cada abate absorve a alma (+1 de dano permanente)."
+  descricao: "[Upg 1] Quando a base \xE9 atingida, 8s de dano dobrado. [Upg 3] Cada abate durante o selo d\xE1 +1 de dano permanente."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

@@ -12,7 +12,6 @@ namespace TowerDefense.Visual
     public class AnimacaoPortal : MonoBehaviour
     {
         public const string CaminhoRecursoSheet = "Sprites/PortalSpawnSheet";
-        private const int TotalQuadros = 8;
 
         [SerializeField] private float quadrosPorSegundo = 10f;
 
@@ -63,13 +62,14 @@ namespace TowerDefense.Visual
             textura.filterMode = FilterMode.Point;
             textura.wrapMode = TextureWrapMode.Clamp;
 
-            int larguraQuadro = textura.width / TotalQuadros;
             int alturaQuadro = textura.height;
+            int totalQuadros = alturaQuadro > 0 ? Mathf.Max(1, textura.width / alturaQuadro) : 1;
+            int larguraQuadro = textura.width / totalQuadros;
             if (larguraQuadro <= 0 || alturaQuadro <= 0)
                 return;
 
-            _quadrosCache = new Sprite[TotalQuadros];
-            for (int i = 0; i < TotalQuadros; i++)
+            _quadrosCache = new Sprite[totalQuadros];
+            for (int i = 0; i < totalQuadros; i++)
             {
                 var rect = new Rect(i * larguraQuadro, 0f, larguraQuadro, alturaQuadro);
                 _quadrosCache[i] = Sprite.Create(textura, rect, new Vector2(0.5f, 0.5f), alturaQuadro);

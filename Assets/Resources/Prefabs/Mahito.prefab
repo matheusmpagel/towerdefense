@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderMahito
   nomePoder: "Expans\xE3o de Dom\xEDnio"
-  descricao: "A cada 20 ataques, Autoencarna\xE7\xE3o da Perfei\xE7\xE3o: todos os inimigos comuns no alcance perdem 15% da vida m\xE1xima. A cada 4 abates, +1 de dano."
+  descricao: "[Upg 1] A cada 4 abates ganha +1 de dano. [Upg 3] A cada 20 ataques, comuns no alcance perdem 15% da vida m\xE1xima."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderKirishima
   nomePoder: Red Riot Unbreakable
-  descricao: "Quando a base \xE9 atingida, endurece e devolve a vida perdida (recarga de 30s). Depois disso, +50% de dano por 5s."
+  descricao: "[Upg 1] Quando a base \xE9 atingida, +50% de dano por 5s (recarga 30s). [Upg 3] Tamb\xE9m devolve a vida perdida pela base."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3

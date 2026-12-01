@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderSailorVenus
   nomePoder: Love-Me Chain
   descricao: "A corrente salta do alvo para o inimigo mais pr\xF3ximo, at\xE9 3 saltos, perdendo for\xE7a a cada salto."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

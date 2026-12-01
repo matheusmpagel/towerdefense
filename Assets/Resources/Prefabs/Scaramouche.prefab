@@ -177,3 +177,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderScaramouche
   nomePoder: "Kyougen: Cinco Cerim\xF4nias"
   descricao: "A cada 4 ataques, 5 rajadas de vento caem em inimigos aleat\xF3rios do alcance e os deixam lentos."
+  nivelDesbloqueio: 2
+  nivelSegundoPoder: 0

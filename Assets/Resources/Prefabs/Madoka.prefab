@@ -176,4 +176,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Poderes.PoderMadoka
   nomePoder: Lei dos Ciclos
-  descricao: "Flechas que tamb\xE9m acertam um segundo inimigo. Uma vez por partida, depois de a base ser atingida 3 vezes, cura 3 e purifica todos os inimigos comuns no alcance."
+  descricao: "[Upg 1] Flechas acertam um segundo inimigo. [Upg 3] Ap\xF3s a base sofrer 3 golpes (1x/partida), cura 3 e purifica comuns no alcance."
+  nivelDesbloqueio: 1
+  nivelSegundoPoder: 3
