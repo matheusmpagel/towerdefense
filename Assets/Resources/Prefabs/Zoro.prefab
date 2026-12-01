@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Roronoa Zoro
+  serie: One Piece
   elemento: 7
   custoOuro: 75
   limitePorMapa: 2

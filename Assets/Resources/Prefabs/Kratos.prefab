@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Kratos
+  serie: God of War
   elemento: 0
   custoOuro: 85
   limitePorMapa: 1

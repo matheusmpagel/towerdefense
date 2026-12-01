@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Mahoraga
+  serie: Jujutsu Kaisen
   elemento: 8
   custoOuro: 90
   limitePorMapa: 1

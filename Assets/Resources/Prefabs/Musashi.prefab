@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Miyamoto Musashi
+  serie: Vagabond
   elemento: 7
   custoOuro: 70
   limitePorMapa: 2

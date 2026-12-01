@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Xie Lian
+  serie: Heaven Official's Blessing
   elemento: 4
   custoOuro: 70
   limitePorMapa: 2

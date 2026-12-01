@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Izuku Midoriya
+  serie: My Hero Academia
   elemento: 3
   custoOuro: 75
   limitePorMapa: 2

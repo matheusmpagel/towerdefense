@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Rock Lee
+  serie: Naruto
   elemento: 6
   custoOuro: 60
   limitePorMapa: 2

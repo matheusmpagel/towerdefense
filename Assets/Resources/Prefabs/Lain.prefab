@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Lain
+  serie: Serial Experiments Lain
   elemento: 3
   custoOuro: 90
   limitePorMapa: 1

@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: All Might
+  serie: My Hero Academia
   elemento: 7
   custoOuro: 95
   limitePorMapa: 1

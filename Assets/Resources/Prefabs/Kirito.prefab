@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Kirito
+  serie: Sword Art Online
   elemento: 5
   custoOuro: 70
   limitePorMapa: 2

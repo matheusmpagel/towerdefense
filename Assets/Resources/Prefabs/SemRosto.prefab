@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Sem Rosto
+  serie: Studio Ghibli
   elemento: 8
   custoOuro: 40
   limitePorMapa: 3

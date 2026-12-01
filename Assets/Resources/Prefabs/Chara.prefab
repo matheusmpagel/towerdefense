@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Chara
+  serie: Undertale
   elemento: 5
   custoOuro: 100
   limitePorMapa: 1

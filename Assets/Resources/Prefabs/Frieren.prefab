@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Frieren
+  serie: Frieren
   elemento: 4
   custoOuro: 80
   limitePorMapa: 1

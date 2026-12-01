@@ -155,6 +155,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Cloud Strife
+  serie: Final Fantasy VII
   elemento: 3
   custoOuro: 60
   limitePorMapa: 2

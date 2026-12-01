@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Lady Nagant
+  serie: My Hero Academia
   elemento: 8
   custoOuro: 70
   limitePorMapa: 3

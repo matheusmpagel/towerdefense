@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Charlotte Katakuri
+  serie: One Piece
   elemento: 6
   custoOuro: 80
   limitePorMapa: 2

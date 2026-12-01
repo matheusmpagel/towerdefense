@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Gilgamesh
+  serie: Fate
   elemento: 4
   custoOuro: 95
   limitePorMapa: 1

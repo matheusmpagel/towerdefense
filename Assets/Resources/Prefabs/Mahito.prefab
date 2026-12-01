@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Mahito
+  serie: Jujutsu Kaisen
   elemento: 5
   custoOuro: 75
   limitePorMapa: 2

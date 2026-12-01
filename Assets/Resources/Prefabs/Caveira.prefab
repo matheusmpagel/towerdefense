@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Caveira
+  serie: Rainbow Six
   elemento: 6
   custoOuro: 55
   limitePorMapa: 3

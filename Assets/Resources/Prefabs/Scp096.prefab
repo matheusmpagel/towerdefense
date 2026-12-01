@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: SCP-096
+  serie: SCP Foundation
   elemento: 5
   custoOuro: 85
   limitePorMapa: 1

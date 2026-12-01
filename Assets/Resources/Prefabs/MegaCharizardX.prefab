@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Mega Charizard X
+  serie: "Pok\xE9mon"
   elemento: 0
   custoOuro: 90
   limitePorMapa: 2

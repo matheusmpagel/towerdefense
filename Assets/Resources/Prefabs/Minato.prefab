@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Minato Namikaze
+  serie: Naruto
   elemento: 3
   custoOuro: 85
   limitePorMapa: 2

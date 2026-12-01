@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Tomoe
+  serie: Kamisama Kiss
   elemento: 0
   custoOuro: 75
   limitePorMapa: 2

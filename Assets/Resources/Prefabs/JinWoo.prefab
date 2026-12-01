@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Sung Jin-Woo
+  serie: Solo Leveling
   elemento: 5
   custoOuro: 80
   limitePorMapa: 1

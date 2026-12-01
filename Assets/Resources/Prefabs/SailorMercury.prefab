@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Sailor Mercury
+  serie: Sailor Moon
   elemento: 2
   custoOuro: 65
   limitePorMapa: 3

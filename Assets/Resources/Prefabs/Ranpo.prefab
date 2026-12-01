@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Ranpo Edogawa
+  serie: Bungo Stray Dogs
   elemento: 4
   custoOuro: 60
   limitePorMapa: 1

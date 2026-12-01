@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Eijiro Kirishima
+  serie: My Hero Academia
   elemento: 6
   custoOuro: 60
   limitePorMapa: 1

@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Monkey D. Luffy
+  serie: One Piece
   elemento: 8
   custoOuro: 80
   limitePorMapa: 1

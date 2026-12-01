@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Helldiver
+  serie: Helldivers 2
   elemento: 0
   custoOuro: 80
   limitePorMapa: 1

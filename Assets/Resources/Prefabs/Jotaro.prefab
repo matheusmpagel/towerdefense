@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Jotaro Kujo
+  serie: JoJo's Bizarre Adventure
   elemento: 8
   custoOuro: 90
   limitePorMapa: 1

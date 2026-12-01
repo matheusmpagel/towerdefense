@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Byakuya Kuchiki
+  serie: Bleach
   elemento: 7
   custoOuro: 80
   limitePorMapa: 1

@@ -154,6 +154,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Combate.Torre
   nomePersonagem: Roy Mustang
+  serie: Fullmetal Alchemist
   elemento: 0
   custoOuro: 85
   limitePorMapa: 2
