@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
+using TowerDefense.Sistemas;
 
 namespace TowerDefense.UI
 {
@@ -155,8 +156,18 @@ namespace TowerDefense.UI
                 return;
             }
 
-            // Códigos secretos serão registrados aqui assim que os personagens secretos forem definidos
-            DefinirFeedback("Código inválido ou não reconhecido.", new Color(1.0f, 0.38f, 0.40f, 1f));
+            if (GerenciadorDeEquipe.TentarResgatarCodigoSecreto(codigo, out string nomeLiberado, out bool jaEstava))
+            {
+                string msg = jaEstava
+                    ? $"Personagem secreto '{nomeLiberado}' já está liberado na loja!"
+                    : $"PERSONAGEM SECRETO LIBERADO: {nomeLiberado}! (Filtro: PERSONAGEM SECRETA)";
+                DefinirFeedback(msg, new Color(0.28f, 0.96f, 0.50f, 1f));
+                _campoCodigo.text = "";
+            }
+            else
+            {
+                DefinirFeedback("Código inválido ou não reconhecido.", new Color(1.0f, 0.38f, 0.40f, 1f));
+            }
         }
 
         private void DefinirFeedback(string mensagem, Color cor)

@@ -519,15 +519,15 @@ namespace TowerDefense.UI
             layout.childForceExpandWidth = true;
             layout.childForceExpandHeight = true;
 
-            CriarCardBoss(listaObj.transform, "CHEFES EXCLUSIVOS (100x VIDA • 25% VELOCIDADE • AURA ELEMENTAL)",
+            CriarCardBoss(listaObj.transform, "CHEFES EXCLUSIVOS (150x VIDA • 25% VELOCIDADE • AURA ELEMENTAL)",
                 new Color(1.0f, 0.42f, 0.42f, 1f),
                 "Cada fase possui um Chefe exclusivo com 3s de Alerta, aura na cor do elemento e derrota imediata na base. " +
-                "Derrotá-lo libera sua versão jogável na loja de Personagens!");
+                "Derrotá-lo desbloqueia sua versão jogável imediatamente na aba Personagens!");
 
             CriarCardBoss(listaObj.transform, "FASE 1: SUGURU GETO (ESCURIDÃO)  |  FASE 2: KILLUA ZOLDYCK (RAIO)",
                 new Color(0.68f, 0.52f, 1.0f, 1f),
                 "Geto: Summoner a cada 15s + QTE de bolinhas verdes (5/7/10 com UZUMAKI em 25% que destrói 2 torres). " +
-                "Killua: Stun (2s) no mais próximo a cada 5s + QTE de setas (10/10 em 8s → teleporte 20%; 20 em 15s → destrói 2 mais próximos).");
+                "Killua: Stun (2s) no mais próximo a cada 5s + QTE de setas (10/15 em 8s → teleporte 20%; 20 em 15s → destrói 2 mais próximos).");
 
             CriarCardBoss(listaObj.transform, "FASE 3: AKAINU (FOGO)  |  FASE 4: TOSHIRO HITSUGAYA (GELO)",
                 new Color(1.0f, 0.52f, 0.24f, 1f),
@@ -537,12 +537,12 @@ namespace TowerDefense.UI
             CriarCardBoss(listaObj.transform, "FASE 5: SEPHIROTH (LUZ ↔ ESCURIDÃO)",
                 new Color(1.0f, 0.90f, 0.44f, 1f),
                 "Alterna Luz (imune a lentidão, cura 8%, cega 2 torres) e Trevas (2 portais com modificadores garantidos) a cada 15s; " +
-                "Distorção troca 2 torres a cada 25% HP. Em 35% HP: SUPERNOVA (4 fendas no mapa + 4 letras em 10s).");
+                "Distorção faz 2 torres aleatórias curarem o Boss a cada ataque por 5s (75%/50%/25%). Em 35% HP: SUPERNOVA (4 fendas + 4 letras em 10s).");
 
             CriarLinhaExplicacao(listaObj.transform, "CONTROLES DA PARTIDA",
                 new Color(1.0f, 0.86f, 0.34f, 1f),
                 "[1 - 5] Personagem   |   [Clique] Construir/Upgrade   |   [Espaço] Iniciar / QTE Akainu   |   " +
-                "[Setas / Letras] QTEs   |   [>>] 2x   |   [R] Reiniciar   |   [ESC / Botão Direito] Cancelar.");
+                "[Setas / Letras] QTEs   |   [>>] 2x   |   [Botão Reiniciar] Reiniciar Fase   |   [ESC / Botão Direito] Cancelar.");
 
             return aba;
         }

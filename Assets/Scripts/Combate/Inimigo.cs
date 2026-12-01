@@ -25,7 +25,7 @@ namespace TowerDefense.Combate
         private const float EscalaModificadorDuplicado = 1.42f;
         private const float EscalaCriaturaForte = 1.22f;
         private const float EscalaBoss = 1.45f;
-        private const int MultiplicadorVidaBoss = 100;
+        private const int MultiplicadorVidaBoss = 150;
         private const float FatorVelocidadeBoss = 0.25f;
 
         private const float RaioExplosaoPadrao = 2.6f;
@@ -336,7 +336,7 @@ namespace TowerDefense.Combate
 
             float multTotal = Mathf.Max(0.1f, multiplicadorVidaFase) * SelecaoDeMapa.MultiplicadorVidaDificuldade;
             int vidaBaseNormal = Mathf.Max(1, Mathf.RoundToInt((vidaMaxima + bonusVida) * multTotal));
-            _vidaMaximaEfetiva = Mathf.Max(1, vidaBaseNormal * 10);
+            _vidaMaximaEfetiva = Mathf.Max(1, vidaBaseNormal * 5);
             _vidaAtual = _vidaMaximaEfetiva;
             _velocidadeBaseEfetiva = Mathf.Max(0.1f, velocidade + bonusVelocidade) * 0.60f;
             _recompensaOuroEfetiva = 60;
@@ -505,6 +505,15 @@ namespace TowerDefense.Combate
             _vidaAtual = Mathf.Min(_vidaMaximaEfetiva, _vidaAtual + cura);
             AtualizarBarraDeVida();
             CriarEfeitoOndaVisual(transform.position, 1.35f, new Color(0.24f, 0.94f, 0.50f, 0.85f), 0.32f);
+        }
+
+        public void CurarValorFixo(int quantidade)
+        {
+            if (_encerrado || _vidaAtual <= 0 || quantidade <= 0)
+                return;
+
+            _vidaAtual = Mathf.Min(_vidaMaximaEfetiva, _vidaAtual + quantidade);
+            AtualizarBarraDeVida();
         }
 
         private void ConfigurarBaseComModificadores(IReadOnlyList<Vector3> pontosCaminho, int bonusVida, float bonusVelocidade,
@@ -1248,10 +1257,10 @@ namespace TowerDefense.Combate
                             Boss = this,
                             Tipo = TipoQteBoss.Setas,
                             Titulo = "KILLUA ZOLDYCK — KANMURU!",
-                            Subtitulo = "APERTE AS 10 SETAS EM 8s PARA EVITAR O TELEPORTE!",
+                            Subtitulo = "APERTE AS 15 SETAS EM 8s PARA EVITAR O TELEPORTE!",
                             CorTema = new Color(0.40f, 0.90f, 1.0f, 1f),
-                            Setas = GerarSequenciaSetasAleatorias(10),
-                            QuantidadeAlvo = 10,
+                            Setas = GerarSequenciaSetasAleatorias(15),
+                            QuantidadeAlvo = 15,
                             DuracaoSegundos = 8.0f
                         });
                     }
@@ -1434,15 +1443,21 @@ namespace TowerDefense.Combate
 
         private void ExecutarDistorcaoDoVazioSephiroth()
         {
-            var par = SortearTorresAleatorias(2);
-            if (par.Count < 2)
+            var alvos = SortearTorresAleatorias(2);
+            if (alvos.Count == 0)
                 return;
 
-            CriarEfeitoRaioVisual(par[0].transform.position, par[1].transform.position, new Color(0.76f, 0.34f, 1.0f, 1f), 0.22f);
-            CriarEfeitoOndaVisual(par[0].transform.position, 1.4f, new Color(0.76f, 0.34f, 1.0f, 0.90f), 0.35f);
-            CriarEfeitoOndaVisual(par[1].transform.position, 1.4f, new Color(0.76f, 0.34f, 1.0f, 0.90f), 0.35f);
-            Torre.TrocarPosicoes(par[0], par[1]);
-            CentralDeAvisos.PublicarLog($"[Sephiroth] Distorção do Vazio! Trocou as posições de {par[0].NomePersonagem} e {par[1].NomePersonagem}!");
+            var nomes = new List<string>(alvos.Count);
+            for (int i = 0; i < alvos.Count; i++)
+            {
+                Torre t = alvos[i];
+                nomes.Add(t.NomePersonagem);
+                CriarEfeitoRaioVisual(transform.position, t.transform.position, new Color(0.54f, 1.0f, 0.52f, 1f), 0.20f);
+                CriarEfeitoOndaVisual(t.transform.position, 1.4f, new Color(0.68f, 0.34f, 1.0f, 0.90f), 0.38f);
+                CentralDeAvisos.AvisarTorreCorrompidaCuraBoss(t, this, 5.0f);
+            }
+
+            CentralDeAvisos.PublicarLog($"[Sephiroth] Distorção do Vazio! {string.Join(" e ", nomes)} agora curam o Boss a cada ataque por 5s!");
         }
 
         private void IniciarQteBoss(int etapa, DadosQteBoss dados)

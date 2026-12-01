@@ -56,6 +56,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnTorreSelecionada += AoTorreSelecionada;
             CentralDeAvisos.OnQteIniciado += AoQteIniciado;
             CentralDeAvisos.OnQteOrbesIniciado += AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteSolicitado += AoQteSolicitado;
             CentralDeAvisos.OnQteConcluido += AoQteConcluido;
         }
 
@@ -66,6 +67,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnTorreSelecionada -= AoTorreSelecionada;
             CentralDeAvisos.OnQteIniciado -= AoQteIniciado;
             CentralDeAvisos.OnQteOrbesIniciado -= AoQteOrbesIniciado;
+            CentralDeAvisos.OnQteSolicitado -= AoQteSolicitado;
             CentralDeAvisos.OnQteConcluido -= AoQteConcluido;
         }
 
@@ -175,6 +177,16 @@ namespace TowerDefense.Sistemas
             LimparDestaqueSlot();
         }
 
+        private void AoQteSolicitado(DadosQteBoss dados)
+        {
+            if (dados == null) return;
+            _qteAtivo = true;
+            _qteOrbesAtivo = dados.Tipo == TipoQteBoss.OrbesVerdes
+                || dados.Tipo == TipoQteBoss.CristaisGelo
+                || dados.Tipo == TipoQteBoss.FendasELetras;
+            LimparDestaqueSlot();
+        }
+
         private void AoQteConcluido(Inimigo boss, bool sucesso)
         {
             _qteAtivo = false;
@@ -204,13 +216,6 @@ namespace TowerDefense.Sistemas
                 if (gerenciadorDeOndas == null)
                     gerenciadorDeOndas = FindAnyObjectByType<GerenciadorDeOndas>();
                 gerenciadorDeOndas?.IniciarProximaOnda();
-            }
-
-            if (teclado.rKey.wasPressedThisFrame)
-            {
-                Time.timeScale = 1f;
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-                return;
             }
 
             if (_jogoEncerrado)

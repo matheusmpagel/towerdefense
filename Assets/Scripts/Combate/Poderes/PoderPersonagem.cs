@@ -171,6 +171,12 @@ namespace TowerDefense.Combate.Poderes
         {
             if (inimigo != null && inimigo.EstaVivo && !inimigo.InvulneravelPorQte && dano > 0)
             {
+                if (torre != null && torre.EstaCorrompidaCurandoBoss)
+                {
+                    torre.BossCorrupcaoCura?.CurarValorFixo(dano);
+                    return;
+                }
+
                 _atingidos.Add(inimigo);
                 CentralDeAvisos.AvisarPoderAtingiu(torre, inimigo);
                 inimigo.ReceberDano(dano, torre.Elemento, torre.TemElementoSecundario, torre.ElementoSecundario);

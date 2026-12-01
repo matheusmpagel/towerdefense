@@ -32,6 +32,7 @@ namespace TowerDefense.Core
         public delegate void AlertaBossHandler(TipoBoss tipoBoss, Action aoSpawnar);
         public delegate void BossDerrotadoHandler(TipoBoss tipoBoss);
         public delegate void TorreLentidaoCadenciaHandler(Torre torre, float reducaoFracao, float duracaoSegundos);
+        public delegate void TorreCorrupcaoCuraHandler(Torre torre, Inimigo bossAlvo, float duracaoSegundos);
         public delegate void InimigosEspeciaisBossHandler(Inimigo boss, Vector3 origem, int quantidade, ModificadorInimigo modForcado, bool garantirModificadoresAleatorios);
         public delegate void TorreConstruidaHandler(Torre torre, int custo);
         public delegate void TorreAtualizadaHandler(Torre torre, int custoUpgrade);
@@ -79,6 +80,7 @@ namespace TowerDefense.Core
         public static event AlertaBossHandler OnAlertaBossSolicitado;
         public static event BossDerrotadoHandler OnBossDerrotado;
         public static event TorreLentidaoCadenciaHandler OnTorreLentidaoCadencia;
+        public static event TorreCorrupcaoCuraHandler OnTorreCorrompidaCuraBoss;
         public static event Action OnTorresDescongeladas;
         public static event InimigosEspeciaisBossHandler OnInimigosEspeciaisBossSolicitados;
         public static event TorreConstruidaHandler OnTorreConstruida;
@@ -180,7 +182,7 @@ namespace TowerDefense.Core
         public static void AvisarCriaturaForteBoss(Inimigo boss)
         {
             OnCriaturaForteBoss?.Invoke(boss);
-            PublicarLog("[Boss Invocador] QTE falhou! Invocou uma criatura muito forte (10x vida)!");
+            PublicarLog("[Suguru Geto] QTE falhou! Invocou uma criatura forte (5x vida)!");
         }
 
         public static void AvisarRaioAtordoarTorre(Inimigo boss, Torre torreAlvo, float duracaoStun)
@@ -241,6 +243,12 @@ namespace TowerDefense.Core
         {
             if (torre == null || duracaoSegundos <= 0f) return;
             OnTorreLentidaoCadencia?.Invoke(torre, reducaoFracao, duracaoSegundos);
+        }
+
+        public static void AvisarTorreCorrompidaCuraBoss(Torre torre, Inimigo bossAlvo, float duracaoSegundos)
+        {
+            if (torre == null || bossAlvo == null || duracaoSegundos <= 0f) return;
+            OnTorreCorrompidaCuraBoss?.Invoke(torre, bossAlvo, duracaoSegundos);
         }
 
         public static void AvisarTorresDescongeladas()
@@ -419,6 +427,7 @@ namespace TowerDefense.Core
             OnAlertaBossSolicitado = null;
             OnBossDerrotado = null;
             OnTorreLentidaoCadencia = null;
+            OnTorreCorrompidaCuraBoss = null;
             OnTorresDescongeladas = null;
             OnInimigosEspeciaisBossSolicitados = null;
             OnTorreConstruida = null;

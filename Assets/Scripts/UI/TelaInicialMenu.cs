@@ -158,7 +158,24 @@ namespace TowerDefense.UI
 
         private void AoEquipeAlterada()
         {
+            if (ListaDisponiveisMudou())
+                PopularListaPersonagens();
+
             AtualizarEstadoPersonagens();
+        }
+
+        private bool ListaDisponiveisMudou()
+        {
+            var disponiveis = GerenciadorDeEquipe.Disponiveis;
+            if (disponiveis.Count != _cards.Count)
+                return true;
+
+            for (int i = 0; i < disponiveis.Count; i++)
+            {
+                if (_cards[i].Prefab != disponiveis[i])
+                    return true;
+            }
+            return false;
         }
 
         private void AoEstrelasAlteradas(int estrelasAtuais, int variacao)
@@ -255,6 +272,8 @@ namespace TowerDefense.UI
             _telaMenuPrincipal.SetActive(false);
             _telaMapas.SetActive(false);
             _telaPersonagens.SetActive(true);
+            if (ListaDisponiveisMudou())
+                PopularListaPersonagens();
             AtualizarEstadoPersonagens();
 
             // Primeira vez abrindo a aba de Personagens: avisa que o jogador pode escolher 2 iniciais grátis
@@ -1371,7 +1390,12 @@ namespace TowerDefense.UI
             if (_listaCardsContainer == null) return;
 
             for (int i = _listaCardsContainer.childCount - 1; i >= 0; i--)
-                Destroy(_listaCardsContainer.GetChild(i).gameObject);
+            {
+                var filho = _listaCardsContainer.GetChild(i).gameObject;
+                filho.SetActive(false);
+                filho.transform.SetParent(null, false);
+                Destroy(filho);
+            }
             _cards.Clear();
 
             var disponiveis = GerenciadorDeEquipe.Disponiveis;
@@ -1381,7 +1405,17 @@ namespace TowerDefense.UI
                 CriarCardPersonagem(prefab);
             }
 
-            if (_personagemEmFoco == null && disponiveis.Count > 0)
+            bool focoAindaExiste = false;
+            for (int i = 0; i < disponiveis.Count; i++)
+            {
+                if (disponiveis[i] == _personagemEmFoco)
+                {
+                    focoAindaExiste = true;
+                    break;
+                }
+            }
+
+            if ((!focoAindaExiste || _personagemEmFoco == null) && disponiveis.Count > 0)
                 _personagemEmFoco = disponiveis[0];
 
             PopularFiltrosSeries();
@@ -1393,7 +1427,12 @@ namespace TowerDefense.UI
             if (_containerFiltrosSeries == null) return;
 
             for (int i = _containerFiltrosSeries.childCount - 1; i >= 0; i--)
-                Destroy(_containerFiltrosSeries.GetChild(i).gameObject);
+            {
+                var filho = _containerFiltrosSeries.GetChild(i).gameObject;
+                filho.SetActive(false);
+                filho.transform.SetParent(null, false);
+                Destroy(filho);
+            }
             _botoesFiltroSerie.Clear();
 
             var contagemPorSerie = new Dictionary<string, int>();

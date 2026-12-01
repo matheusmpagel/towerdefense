@@ -26,6 +26,7 @@ namespace TowerDefense.Combate
         private Elemento _elemento;
         private bool _temElementoSecundario;
         private Elemento _elementoSecundario;
+        private bool _curarAlvo;
 
         private void Awake()
         {
@@ -55,7 +56,8 @@ namespace TowerDefense.Combate
         }
 
         public void Configurar(Inimigo alvo, int dano, float velocidade, Elemento? elemento = null,
-            bool temElementoSecundario = false, Elemento elementoSecundario = Elemento.Neutro)
+            bool temElementoSecundario = false, Elemento elementoSecundario = Elemento.Neutro,
+            bool curarAlvo = false)
         {
             _alvo = alvo;
             _dano = dano;
@@ -64,7 +66,15 @@ namespace TowerDefense.Combate
             _elemento = elemento ?? Elemento.Neutro;
             _temElementoSecundario = _temElemento && temElementoSecundario;
             _elementoSecundario = elementoSecundario;
+            _curarAlvo = curarAlvo;
             _encerrado = false;
+
+            if (_curarAlvo)
+            {
+                var sr = GetComponent<SpriteRenderer>();
+                if (sr != null)
+                    sr.color = new Color(0.45f, 1.0f, 0.52f, 1f);
+            }
 
             if (_alvo != null)
             {
@@ -99,7 +109,9 @@ namespace TowerDefense.Combate
 
             if (Vector3.SqrMagnitude(transform.position - destino) <= 0.06f)
             {
-                if (_temElemento)
+                if (_curarAlvo)
+                    _alvo.CurarValorFixo(_dano);
+                else if (_temElemento)
                     _alvo.ReceberDano(_dano, _elemento, _temElementoSecundario, _elementoSecundario);
                 else
                     _alvo.ReceberDano(_dano);

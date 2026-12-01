@@ -105,6 +105,7 @@ namespace TowerDefense.Sistemas
 
             GerenciadorDeEstrelas.GarantirInicializado();
             CarregarSecretosLiberados();
+            CarregarBossesLiberados();
 
             var porNome = new Dictionary<string, Torre>(System.StringComparer.Ordinal);
             Torre[] carregados = Resources.LoadAll<Torre>("Prefabs");
@@ -120,8 +121,18 @@ namespace TowerDefense.Sistemas
                     _todosPrefabsCarregados.Add(t);
                     porNome[t.name] = t;
 
-                    if (!EhPersonagemSecreto(t) || _secretosLiberados.Contains(t.name))
+                    bool secretoOculto = EhPersonagemSecreto(t) && !_secretosLiberados.Contains(t.name);
+                    bool bossOculto = EhPersonagemDeBoss(t, out TipoBoss tipoBoss) && !_bossesLiberados.Contains(tipoBoss);
+
+                    if (!secretoOculto && !bossOculto)
                         _disponiveis.Add(t);
+
+                    // Bosses já derrotados e personagens secretos resgatados já ficam desbloqueados gratuitamente
+                    if ((EhPersonagemSecreto(t) && _secretosLiberados.Contains(t.name))
+                        || (EhPersonagemDeBoss(t, out TipoBoss tb) && _bossesLiberados.Contains(tb)))
+                    {
+                        _desbloqueados.Add(t);
+                    }
                 }
             }
 
@@ -131,13 +142,92 @@ namespace TowerDefense.Sistemas
                 0,
                 MaxEscolhasIniciais);
 
-            CarregarBossesLiberados();
             CarregarListaSalva(ChaveDesbloqueados, porNome, t => _desbloqueados.Add(t));
             CarregarListaSalva(ChaveEquipados, porNome, t =>
             {
                 if (_desbloqueados.Contains(t) && !_equipados.Contains(t) && _equipados.Count < MaxEquipados)
                     _equipados.Add(t);
             });
+        }
+
+        public static bool EhPersonagemSecreto(Torre prefab)
+        {
+            return prefab != null && string.Equals(prefab.Serie, SeriePersonagemSecreta, System.StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static bool TentarResgatarCodigoSecreto(string codigo, out string nomePersonagemLiberado, out bool jaEstavaLiberado)
+        {
+            GarantirInicializado();
+            nomePersonagemLiberado = string.Empty;
+            jaEstavaLiberado = false;
+
+            string norm = codigo != null ? codigo.Trim().ToUpperInvariant() : string.Empty;
+            string nomePrefabAlvo;
+            switch (norm)
+            {
+                case "REPROVADO":
+                    nomePrefabAlvo = "Fernanda";
+                    break;
+                case "MAJORA":
+                    nomePrefabAlvo = "SkullKid";
+                    break;
+                case "DANIEL67AURA":
+                    nomePrefabAlvo = "TungTungTungSahur";
+                    break;
+                default:
+                    return false;
+            }
+
+            Torre prefab = null;
+            for (int i = 0; i < _todosPrefabsCarregados.Count; i++)
+            {
+                if (_todosPrefabsCarregados[i] != null &&
+                    string.Equals(_todosPrefabsCarregados[i].name, nomePrefabAlvo, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    prefab = _todosPrefabsCarregados[i];
+                    break;
+                }
+            }
+
+            if (prefab == null)
+                return false;
+
+            nomePersonagemLiberado = prefab.NomePersonagem;
+            jaEstavaLiberado = !_secretosLiberados.Add(prefab.name);
+
+            if (!_disponiveis.Contains(prefab))
+            {
+                _disponiveis.Add(prefab);
+                _disponiveis.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+            }
+
+            // Também já deixa desbloqueada para o jogador poder equipar direto na loja
+            _desbloqueados.Add(prefab);
+
+            SalvarSecretosLiberados();
+            SalvarProgresso();
+            CentralDeAvisos.AvisarEquipeAlterada();
+            return true;
+        }
+
+        private static void CarregarSecretosLiberados()
+        {
+            string salvo = PlayerPrefs.GetString(ChaveSecretosLiberados, string.Empty);
+            if (string.IsNullOrEmpty(salvo))
+                return;
+
+            string[] partes = salvo.Split('|');
+            for (int i = 0; i < partes.Length; i++)
+            {
+                if (!string.IsNullOrWhiteSpace(partes[i]))
+                    _secretosLiberados.Add(partes[i].Trim());
+            }
+        }
+
+        private static void SalvarSecretosLiberados()
+        {
+            PlayerPrefs.SetString(ChaveSecretosLiberados, string.Join("|", _secretosLiberados));
+            PlayerPrefs.Save();
         }
 
         public static bool EhPersonagemDeBoss(Torre prefab, out TipoBoss tipoBoss)
@@ -163,7 +253,8 @@ namespace TowerDefense.Sistemas
         }
 
         /// <summary>
-        /// Libera o personagem de um Boss na loja após o jogador derrotá-lo na fase correspondente.
+        /// Libera o personagem de um Boss na loja e já o desbloqueia gratuitamente (sem precisar pagar estrelas)
+        /// após o jogador derrotá-lo na fase correspondente.
         /// </summary>
         public static void LiberarBossNaLoja(TipoBoss tipoBoss)
         {
@@ -171,7 +262,34 @@ namespace TowerDefense.Sistemas
             if (tipoBoss == TipoBoss.Nenhum)
                 return;
 
-            if (_bossesLiberados.Add(tipoBoss))
+            bool mudou = _bossesLiberados.Add(tipoBoss);
+
+            string nomePrefab = tipoBoss.ObterNomePrefab();
+            Torre prefabBoss = null;
+            for (int i = 0; i < _todosPrefabsCarregados.Count; i++)
+            {
+                if (_todosPrefabsCarregados[i] != null &&
+                    string.Equals(_todosPrefabsCarregados[i].name, nomePrefab, System.StringComparison.OrdinalIgnoreCase))
+                {
+                    prefabBoss = _todosPrefabsCarregados[i];
+                    break;
+                }
+            }
+
+            if (prefabBoss != null)
+            {
+                if (!_disponiveis.Contains(prefabBoss))
+                {
+                    _disponiveis.Add(prefabBoss);
+                    _disponiveis.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+                    mudou = true;
+                }
+
+                if (_desbloqueados.Add(prefabBoss))
+                    mudou = true;
+            }
+
+            if (mudou)
             {
                 SalvarProgresso();
                 CentralDeAvisos.AvisarEquipeAlterada();
@@ -276,12 +394,23 @@ namespace TowerDefense.Sistemas
             _desbloqueados.Clear();
             _equipados.Clear();
             _bossesLiberados.Clear();
+            _secretosLiberados.Clear();
             _escolhasIniciaisUsadas = 0;
+
+            _disponiveis.Clear();
+            for (int i = 0; i < _todosPrefabsCarregados.Count; i++)
+            {
+                Torre t = _todosPrefabsCarregados[i];
+                if (t == null) continue;
+                if (!EhPersonagemSecreto(t) && !EhPersonagemDeBoss(t, out _))
+                    _disponiveis.Add(t);
+            }
 
             PlayerPrefs.DeleteKey(ChaveDesbloqueados);
             PlayerPrefs.DeleteKey(ChaveEquipados);
             PlayerPrefs.DeleteKey(ChaveEscolhasIniciaisUsadas);
             PlayerPrefs.DeleteKey(ChaveBossesLiberados);
+            PlayerPrefs.DeleteKey(ChaveSecretosLiberados);
             PlayerPrefs.Save();
 
             GerenciadorDeEstrelas.ResetarProgresso();

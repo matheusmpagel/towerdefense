@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6174187906094236108}
   - component: {fileID: 6588014115381320570}
   - component: {fileID: 5758923631707322967}
+  - component: {fileID: 4071964936759524486}
   m_Layer: 0
   m_Name: Zoro
   m_TagString: Untagged
@@ -84,7 +85,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: f4a63a7a3a5d4bd4bbff3503af4474a5, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -92,7 +93,7 @@ SpriteRenderer:
   m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!61 &6174187906094236108
@@ -132,10 +133,10 @@ BoxCollider2D:
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
@@ -158,7 +159,7 @@ MonoBehaviour:
   elemento: 7
   custoOuro: 75
   limitePorMapa: 2
-  corBase: {r: 0.16, g: 0.84, b: 0.72, a: 1}
+  corBase: {r: 1, g: 1, b: 1, a: 1}
   corAtirando: {r: 0.58, g: 0.91999996, b: 0.86, a: 1}
   alcance: 2.8
   intervaloDisparo: 0.6
@@ -180,3 +181,22 @@ MonoBehaviour:
   descricao: "[Upg 1] Santoryu: cada ataque corta mais 2 inimigos. [Upg 3] Asura: a cada 15 ataques, tr\xEAs cortes em todos no alcance."
   nivelDesbloqueio: 1
   nivelSegundoPoder: 3
+--- !u!114 &4071964936759524486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6928119648449284043}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abd23b91767622840b7bcb5e855fc17a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Visual.AnimacaoIdlePersonagem
+  animarIdle: 0
+  velocidadeRespiracao: 3.4
+  amplitudeVertical: 0.045
+  amplitudeBalancoGraus: 2.8
+  spriteOlhaParaEsquerda: 1
+  forcaAvancoAtaque: 0.22
+  velocidadeRetornoAtaque: 9

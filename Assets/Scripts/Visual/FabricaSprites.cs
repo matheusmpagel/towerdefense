@@ -17,6 +17,7 @@ namespace TowerDefense.Visual
         private static Sprite _iconeFiltro;
         private static Sprite _iconeEstrela;
         private static Sprite _iconeCadeado;
+        private static Sprite _iconeReiniciar;
         private static Sprite _bordaAuraQuadrada;
         private static readonly Dictionary<string, Sprite> _circulosBicolores = new Dictionary<string, Sprite>();
         private static readonly Dictionary<Elemento, Sprite> _simbolosElementos = new Dictionary<Elemento, Sprite>();
@@ -32,6 +33,7 @@ namespace TowerDefense.Visual
             _iconeFiltro = null;
             _iconeEstrela = null;
             _iconeCadeado = null;
+            _iconeReiniciar = null;
             _bordaAuraQuadrada = null;
             _circulosBicolores.Clear();
             _simbolosElementos.Clear();
@@ -105,6 +107,19 @@ namespace TowerDefense.Visual
                 if (_iconeCadeado == null)
                     _iconeCadeado = CriarIconeCadeado(48);
                 return _iconeCadeado;
+            }
+        }
+
+        /// <summary>
+        /// Ícone padrão de reiniciar (círculo aberto com seta circular).
+        /// </summary>
+        public static Sprite IconeReiniciar
+        {
+            get
+            {
+                if (_iconeReiniciar == null)
+                    _iconeReiniciar = CriarIconeReiniciar(48);
+                return _iconeReiniciar;
             }
         }
 
@@ -764,14 +779,61 @@ namespace TowerDefense.Visual
                     {
                         // Mapeia metade esquerda para [-0.95..0.95] reduzido
                         var pEsq = new Vector2((u + 0.48f) * 1.95f, v * 1.65f);
-                        d = CalcularSdfSimbolo(esquerdo, pEsq, pontosEspiral);
+                        d = CalcularDistanciaSimbolo(esquerdo, pEsq, pontosEspiral);
                     }
                     else
                     {
                         var pDir = new Vector2((u - 0.48f) * 1.95f, v * 1.65f);
-                        d = CalcularSdfSimbolo(direito, pDir, pontosEspiral);
+                        d = CalcularDistanciaSimbolo(direito, pDir, pontosEspiral);
                     }
 
+                    float alpha = 1f - Smoothstep(-suav, suav, d);
+                    pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho);
+        }
+
+        /// <summary>
+        /// Gera um ícone branco nítido de reiniciar (arco circular ~285° com seta na ponta).
+        /// </summary>
+        private static Sprite CriarIconeReiniciar(int tamanho)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var pixels = new Color[tamanho * tamanho];
+            float suav = 2.4f / tamanho;
+
+            for (int y = 0; y < tamanho; y++)
+            {
+                float v = ((y + 0.5f) / tamanho) * 2f - 1f;
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float u = ((x + 0.5f) / tamanho) * 2f - 1f;
+                    var p = new Vector2(u, v);
+
+                    // Arco circular com abertura no quadrante superior direito (entre 10° e 80°)
+                    float ang = Mathf.Atan2(v, u) * Mathf.Rad2Deg;
+                    if (ang < 0f) ang += 360f;
+                    bool naAbertura = ang > 12f && ang < 72f;
+
+                    float distAnel = Mathf.Abs(p.magnitude - 0.58f) - 0.115f;
+                    float dArco = naAbertura ? 10f : distAnel;
+
+                    // Ponta de seta triangular apontando no sentido horário no topo direito (~72°)
+                    float dSeta = SdTriangulo(p,
+                        new Vector2(0.46f, 0.42f),
+                        new Vector2(0.08f, 0.86f),
+                        new Vector2(0.08f, 0.30f));
+
+                    float d = Mathf.Min(dArco, dSeta);
                     float alpha = 1f - Smoothstep(-suav, suav, d);
                     pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
                 }

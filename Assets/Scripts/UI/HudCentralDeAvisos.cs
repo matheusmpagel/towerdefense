@@ -446,34 +446,65 @@ namespace TowerDefense.UI
                 new Vector2(652f, 0f), new Vector2(212f, 0f));
 
             CriarTexto(barraTopo.transform, "TextoDica",
-                "Clique na torre: Range/Upgrade | [1-5] | [R] Reiniciar",
-                15, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
+                "Clique na torre: Upgrade | [1-5] Personagem",
+                14, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(128f, 0f), new Vector2(420f, 0f));
+                new Vector2(71f, 0f), new Vector2(320f, 0f));
 
             CriarBotao(barraTopo.transform, "BotaoGuiaHud", "?",
                 new Color(0.18f, 0.44f, 0.74f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-554f, 0f), new Vector2(54f, 54f),
+                new Vector2(-666f, 0f), new Vector2(52f, 54f),
                 () => _painelGuia?.Alternar());
+
+            // Botão REINICIAR com ícone padrão de círculo com seta
+            var (botaoReiniciar, textoReiniciar) = CriarBotao(barraTopo.transform, "BotaoReiniciarHud", "Reiniciar",
+                new Color(0.24f, 0.44f, 0.36f, 1f),
+                new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-514f, 0f), new Vector2(142f, 54f),
+                () =>
+                {
+                    Time.timeScale = 1f;
+                    SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+                });
+            if (textoReiniciar != null)
+            {
+                textoReiniciar.fontSize = 19;
+                var txtRect = textoReiniciar.GetComponent<RectTransform>();
+                txtRect.offsetMin = new Vector2(36f, 0f);
+                txtRect.offsetMax = new Vector2(-6f, 0f);
+            }
+            var iconeReiniciarObj = new GameObject("IconeReiniciar");
+            iconeReiniciarObj.transform.SetParent(botaoReiniciar.transform, false);
+            var iconeReiniciarRect = iconeReiniciarObj.AddComponent<RectTransform>();
+            iconeReiniciarRect.anchorMin = new Vector2(0f, 0.5f);
+            iconeReiniciarRect.anchorMax = new Vector2(0f, 0.5f);
+            iconeReiniciarRect.pivot = new Vector2(0f, 0.5f);
+            iconeReiniciarRect.anchoredPosition = new Vector2(10f, 0f);
+            iconeReiniciarRect.sizeDelta = new Vector2(26f, 26f);
+            var iconeReiniciarImg = iconeReiniciarObj.AddComponent<Image>();
+            iconeReiniciarImg.sprite = FabricaSprites.IconeReiniciar;
+            iconeReiniciarImg.color = Color.white;
+            iconeReiniciarImg.preserveAspect = true;
+            iconeReiniciarImg.raycastTarget = false;
 
             CriarBotao(barraTopo.transform, "BotaoMenu", "Menu",
                 new Color(0.26f, 0.30f, 0.40f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-446f, 0f), new Vector2(96f, 54f),
+                new Vector2(-416f, 0f), new Vector2(88f, 54f),
                 () => _painelConfirmarMenu?.SetActive(true));
 
             (_botaoVelocidade, _textoBotaoVelocidade) = CriarBotao(barraTopo.transform, "BotaoVelocidade2x", ">>",
                 new Color(0.24f, 0.30f, 0.42f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-342f, 0f), new Vector2(92f, 54f),
+                new Vector2(-320f, 0f), new Vector2(86f, 54f),
                 AlternarVelocidade2x);
             _fundoBotaoVelocidade = _botaoVelocidade.GetComponent<Image>();
 
             (_botaoIniciarOnda, _textoBotaoOnda) = CriarBotao(barraTopo.transform, "BotaoIniciarOnda",
                 "Iniciar Partida [Espaço]", new Color(0.18f, 0.52f, 0.86f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-20f, 0f), new Vector2(310f, 54f),
+                new Vector2(-20f, 0f), new Vector2(290f, 54f),
                 () => gerenciadorDeOndas?.IniciarProximaOnda());
 
             // Banner de Countdown (5 segundos) entre ondas
@@ -578,7 +609,7 @@ namespace TowerDefense.UI
                     SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
                 });
 
-            CriarBotao(botoesFimObj.transform, "BotaoReiniciar", "Jogar Novamente [R]",
+            CriarBotao(botoesFimObj.transform, "BotaoReiniciar", "Jogar Novamente",
                 new Color(0.22f, 0.65f, 0.45f, 1f),
                 Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero,

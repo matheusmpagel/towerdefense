@@ -62,12 +62,16 @@ namespace TowerDefense.Combate
         private SensorDeAlcance _sensorDeAlcance;
         private GameObject _indicadorAlcanceObj;
         private GameObject _indicadorStunObj;
+        private GameObject _indicadorCorrupcaoObj;
         private bool _estaAtordoada;
         private float _atordoadaAte;
         private Coroutine _rotinaAtordoamento;
         private float _reducaoCadenciaFracao;
         private float _lentidaoCadenciaAte;
         private Coroutine _rotinaLentidaoCadencia;
+        private Inimigo _bossCorrupcaoCura;
+        private float _corrupcaoCuraAte;
+        private Coroutine _rotinaCorrupcaoCura;
         private Inimigo _bossEmQte;
 
         public string NomePersonagem => nomePersonagem;
@@ -76,6 +80,8 @@ namespace TowerDefense.Combate
         public bool TemElementoSecundario => temElementoSecundario;
         public Elemento ElementoSecundario => elementoSecundario;
         public bool ContemElemento(Elemento el) => elemento == el || (temElementoSecundario && elementoSecundario == el);
+        public bool EstaCorrompidaCurandoBoss => _bossCorrupcaoCura != null && _bossCorrupcaoCura.EstaVivo && Time.time < _corrupcaoCuraAte;
+        public Inimigo BossCorrupcaoCura => EstaCorrompidaCurandoBoss ? _bossCorrupcaoCura : null;
         public float IntervaloDisparoEfetivo => _reducaoCadenciaFracao > 0.001f
             ? intervaloDisparo / Mathf.Max(0.20f, 1f - _reducaoCadenciaFracao)
             : intervaloDisparo;
@@ -139,6 +145,7 @@ namespace TowerDefense.Combate
 
             GarantirVisualAlcance();
             GarantirVisualStun();
+            GarantirVisualCorrupcao();
             GarantirSensorDeAlcance();
         }
 
@@ -161,6 +168,7 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnQteSolicitado += AoQteSolicitado;
             CentralDeAvisos.OnQteConcluido += AoQteConcluido;
             CentralDeAvisos.OnTorreLentidaoCadencia += AoTorreLentidaoCadencia;
+            CentralDeAvisos.OnTorreCorrompidaCuraBoss += AoTorreCorrompidaCuraBoss;
             CentralDeAvisos.OnTorresDescongeladas += AoTorresDescongeladas;
             CentralDeAvisos.OnJogoEncerrado += AoJogoEncerrado;
         }
@@ -183,43 +191,19 @@ namespace TowerDefense.Combate
             CentralDeAvisos.OnQteSolicitado -= AoQteSolicitado;
             CentralDeAvisos.OnQteConcluido -= AoQteConcluido;
             CentralDeAvisos.OnTorreLentidaoCadencia -= AoTorreLentidaoCadencia;
+            CentralDeAvisos.OnTorreCorrompidaCuraBoss -= AoTorreCorrompidaCuraBoss;
             CentralDeAvisos.OnTorresDescongeladas -= AoTorresDescongeladas;
             CentralDeAvisos.OnJogoEncerrado -= AoJogoEncerrado;
             _bossEmQte = null;
             PararAtordoamentoSeNecessario();
             PararLentidaoCadenciaSeNecessario();
+            PararCorrupcaoCuraSeNecessario();
             PararCicloSeNecessario();
         }
 
         public void VincularSlot(SlotConstrucao slot)
         {
             _slotOcupado = slot;
-        }
-
-        /// <summary>
-        /// Troca as posições e slots ocupados entre duas torres (usado pela Distorção do Vazio do Sephiroth).
-        /// </summary>
-        public static void TrocarPosicoes(Torre a, Torre b)
-        {
-            if (a == null || b == null || a == b)
-                return;
-
-            Vector3 posA = a.transform.position;
-            Vector3 posB = b.transform.position;
-            SlotConstrucao slotA = a._slotOcupado;
-            SlotConstrucao slotB = b._slotOcupado;
-
-            a.transform.position = posB;
-            b.transform.position = posA;
-            a._slotOcupado = slotB;
-            b._slotOcupado = slotA;
-
-            a._alvosNoAlcance.Clear();
-            b._alvosNoAlcance.Clear();
-            a.PararCicloSeNecessario();
-            b.PararCicloSeNecessario();
-
-            Physics2D.SyncTransforms();
         }
 
         /// <summary>
@@ -457,6 +441,66 @@ namespace TowerDefense.Combate
             _lentidaoCadenciaAte = 0f;
         }
 
+        private void GarantirVisualCorrupcao()
+        {
+            Transform existente = transform.Find("IndicadorCorrupcaoCura");
+            _indicadorCorrupcaoObj = existente != null ? existente.gameObject : new GameObject("IndicadorCorrupcaoCura");
+            _indicadorCorrupcaoObj.transform.SetParent(transform, false);
+            _indicadorCorrupcaoObj.transform.localPosition = Vector3.zero;
+            _indicadorCorrupcaoObj.transform.localScale = new Vector3(0.84f, 0.84f, 1f);
+
+            var sr = _indicadorCorrupcaoObj.GetComponent<SpriteRenderer>();
+            if (sr == null)
+                sr = _indicadorCorrupcaoObj.AddComponent<SpriteRenderer>();
+            sr.sprite = FabricaSprites.AnelAlcance;
+            sr.color = new Color(0.56f, 1.0f, 0.42f, 0.94f);
+            sr.sortingOrder = 13;
+
+            _indicadorCorrupcaoObj.SetActive(false);
+        }
+
+        private void AoTorreCorrompidaCuraBoss(Torre torre, Inimigo bossAlvo, float duracao)
+        {
+            if (!_jogoAtivo || torre != this || bossAlvo == null || !bossAlvo.EstaVivo || duracao <= 0f)
+                return;
+
+            _bossCorrupcaoCura = bossAlvo;
+            _corrupcaoCuraAte = Mathf.Max(_corrupcaoCuraAte, Time.time + duracao);
+            if (_indicadorCorrupcaoObj != null)
+                _indicadorCorrupcaoObj.SetActive(true);
+
+            if (_rotinaCorrupcaoCura == null)
+                _rotinaCorrupcaoCura = StartCoroutine(RotinaCorrupcaoCura());
+        }
+
+        private void PararCorrupcaoCuraSeNecessario()
+        {
+            if (_rotinaCorrupcaoCura != null)
+            {
+                StopCoroutine(_rotinaCorrupcaoCura);
+                _rotinaCorrupcaoCura = null;
+            }
+            _bossCorrupcaoCura = null;
+            _corrupcaoCuraAte = 0f;
+            if (_indicadorCorrupcaoObj != null)
+                _indicadorCorrupcaoObj.SetActive(false);
+        }
+
+        private IEnumerator RotinaCorrupcaoCura()
+        {
+            while (_jogoAtivo && _bossCorrupcaoCura != null && _bossCorrupcaoCura.EstaVivo && Time.time < _corrupcaoCuraAte)
+            {
+                float restante = _corrupcaoCuraAte - Time.time;
+                yield return new WaitForSeconds(Mathf.Min(restante, 0.5f));
+            }
+
+            _rotinaCorrupcaoCura = null;
+            _bossCorrupcaoCura = null;
+            _corrupcaoCuraAte = 0f;
+            if (_indicadorCorrupcaoObj != null)
+                _indicadorCorrupcaoObj.SetActive(false);
+        }
+
         private void AoQteConcluido(Inimigo boss, bool sucesso)
         {
             if (_bossEmQte == boss)
@@ -479,6 +523,8 @@ namespace TowerDefense.Combate
             _bossEmQte = null;
             _alvosNoAlcance.Clear();
             PararAtordoamentoSeNecessario();
+            PararLentidaoCadenciaSeNecessario();
+            PararCorrupcaoCuraSeNecessario();
             PararCicloSeNecessario();
         }
 
@@ -652,7 +698,16 @@ namespace TowerDefense.Combate
                 projetil = projObj.AddComponent<Projetil>();
             }
 
-            projetil.Configurar(alvo, danoPorTiro, VelocidadeProjetilPadrao, elemento, temElementoSecundario, elementoSecundario);
+            if (EstaCorrompidaCurandoBoss)
+            {
+                projetil.Configurar(_bossCorrupcaoCura, danoPorTiro, VelocidadeProjetilPadrao, elemento,
+                    temElementoSecundario, elementoSecundario, curarAlvo: true);
+            }
+            else
+            {
+                projetil.Configurar(alvo, danoPorTiro, VelocidadeProjetilPadrao, elemento,
+                    temElementoSecundario, elementoSecundario, curarAlvo: false);
+            }
             CentralDeAvisos.AvisarTorreDisparou(this, alvo);
         }
     }

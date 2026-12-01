@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 6888791642165938985}
   - component: {fileID: 7117597947026900483}
   - component: {fileID: 6243058590602704648}
+  - component: {fileID: 2272544480165284449}
   m_Layer: 0
   m_Name: JohnnyJoestar
   m_TagString: Untagged
@@ -84,7 +85,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: d1c602d4fe5edbd40ac662d49d717493, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -92,7 +93,7 @@ SpriteRenderer:
   m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!61 &6888791642165938985
@@ -132,10 +133,10 @@ BoxCollider2D:
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
@@ -180,3 +181,22 @@ MonoBehaviour:
   descricao: "[Upg 1] Evolui do Act 1 ao Act 3 (+25% dano por Act a cada 10 abates). [Upg 3] Libera Act 4: rota\xE7\xE3o infinita deixa o alvo lento."
   nivelDesbloqueio: 1
   nivelSegundoPoder: 3
+--- !u!114 &2272544480165284449
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 126778789201358125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abd23b91767622840b7bcb5e855fc17a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Visual.AnimacaoIdlePersonagem
+  animarIdle: 0
+  velocidadeRespiracao: 3.4
+  amplitudeVertical: 0.045
+  amplitudeBalancoGraus: 2.8
+  spriteOlhaParaEsquerda: 1
+  forcaAvancoAtaque: 0.22
+  velocidadeRetornoAtaque: 9

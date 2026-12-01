@@ -10,8 +10,7 @@ namespace TowerDefense.Sistemas
     /// </summary>
     public class GerenciadorDeEconomia : MonoBehaviour
     {
-        // TEMPORÁRIO PARA TESTE: 1 milhão de ouro inicial (reverter para 100 depois)
-        [SerializeField] private int ouroInicial = 1000000;
+        [SerializeField] private int ouroInicial = 100;
 
         private int _ouroAtual;
 

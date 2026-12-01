@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 7989174808219396107}
   - component: {fileID: 9032875732332580309}
   - component: {fileID: 6423481346114915231}
+  - component: {fileID: 988742292393376177}
   m_Layer: 0
   m_Name: XieLian
   m_TagString: Untagged
@@ -84,7 +85,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 21300000, guid: fc2486bfd6e3c494eab2ceb0336e3dea, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -92,7 +93,7 @@ SpriteRenderer:
   m_Size: {x: 1, y: 1}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 0
+  m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!61 &7989174808219396107
@@ -132,10 +133,10 @@ BoxCollider2D:
   m_Offset: {x: 0, y: 0}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0, y: 0}
-    oldSize: {x: 0, y: 0}
-    newSize: {x: 0, y: 0}
-    adaptiveTilingThreshold: 0
+    pivot: {x: 0.5, y: 0.5}
+    oldSize: {x: 1, y: 1}
+    newSize: {x: 1, y: 1}
+    adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
@@ -158,7 +159,7 @@ MonoBehaviour:
   elemento: 4
   custoOuro: 70
   limitePorMapa: 2
-  corBase: {r: 1, g: 0.97, b: 0.72, a: 1}
+  corBase: {r: 1, g: 1, b: 1, a: 1}
   corAtirando: {r: 1, g: 0.985, b: 0.86, a: 1}
   alcance: 3.4
   intervaloDisparo: 0.8
@@ -180,3 +181,22 @@ MonoBehaviour:
   descricao: '[Upg 1] A cada 6 ataques, a faixa Ruoye amarra o alvo por 1s. [Upg 3] A cada 12 abates, cura 1 da base.'
   nivelDesbloqueio: 1
   nivelSegundoPoder: 3
+--- !u!114 &988742292393376177
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2809566250170887177}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abd23b91767622840b7bcb5e855fc17a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TowerDefense.Visual.AnimacaoIdlePersonagem
+  animarIdle: 0
+  velocidadeRespiracao: 3.4
+  amplitudeVertical: 0.045
+  amplitudeBalancoGraus: 2.8
+  spriteOlhaParaEsquerda: 1
+  forcaAvancoAtaque: 0.22
+  velocidadeRetornoAtaque: 9
