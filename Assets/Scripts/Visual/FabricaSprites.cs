@@ -15,6 +15,8 @@ namespace TowerDefense.Visual
         private static Sprite _anelAlcance;
         private static Sprite _corteEspada;
         private static Sprite _iconeFiltro;
+        private static Sprite _iconeEstrela;
+        private static Sprite _iconeCadeado;
         private static readonly Dictionary<string, Sprite> _circulosBicolores = new Dictionary<string, Sprite>();
         private static readonly Dictionary<Elemento, Sprite> _simbolosElementos = new Dictionary<Elemento, Sprite>();
 
@@ -26,6 +28,8 @@ namespace TowerDefense.Visual
             _anelAlcance = null;
             _corteEspada = null;
             _iconeFiltro = null;
+            _iconeEstrela = null;
+            _iconeCadeado = null;
             _circulosBicolores.Clear();
             _simbolosElementos.Clear();
         }
@@ -77,6 +81,26 @@ namespace TowerDefense.Visual
                 if (_iconeFiltro == null)
                     _iconeFiltro = CriarIconeFiltro(48);
                 return _iconeFiltro;
+            }
+        }
+
+        public static Sprite IconeEstrela
+        {
+            get
+            {
+                if (_iconeEstrela == null)
+                    _iconeEstrela = CriarIconeEstrela(48);
+                return _iconeEstrela;
+            }
+        }
+
+        public static Sprite IconeCadeado
+        {
+            get
+            {
+                if (_iconeCadeado == null)
+                    _iconeCadeado = CriarIconeCadeado(48);
+                return _iconeCadeado;
             }
         }
 
@@ -517,6 +541,110 @@ namespace TowerDefense.Visual
                     float bico2 = SdTriangulo(p, new Vector2(-0.18f, 0.02f), new Vector2(0.18f, -0.56f), new Vector2(-0.18f, -0.76f));
 
                     float d = Mathf.Min(Mathf.Min(t1, t2), Mathf.Min(bico1, bico2));
+                    float alpha = 1f - Smoothstep(-suav, suav, d);
+                    pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho);
+        }
+
+        /// <summary>
+        /// Gera um ícone branco nítido de estrela de 5 pontas (pode ser colorido via Image.color).
+        /// </summary>
+        private static Sprite CriarIconeEstrela(int tamanho)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var externas = new Vector2[5];
+            var internas = new Vector2[5];
+            for (int i = 0; i < 5; i++)
+            {
+                float angExt = Mathf.PI * 0.5f + i * Mathf.PI * 2f / 5f;
+                float angInt = angExt + Mathf.PI / 5f;
+                externas[i] = new Vector2(Mathf.Cos(angExt), Mathf.Sin(angExt)) * 0.86f;
+                internas[i] = new Vector2(Mathf.Cos(angInt), Mathf.Sin(angInt)) * 0.36f;
+            }
+
+            var pixels = new Color[tamanho * tamanho];
+            float suav = 2.2f / tamanho;
+
+            for (int y = 0; y < tamanho; y++)
+            {
+                float v = ((y + 0.5f) / tamanho) * 2f - 1f;
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float u = ((x + 0.5f) / tamanho) * 2f - 1f;
+                    var p = new Vector2(u, v);
+
+                    float d = 10f;
+                    for (int i = 0; i < 5; i++)
+                    {
+                        Vector2 intAnterior = internas[(i + 4) % 5];
+                        d = Mathf.Min(d, SdTriangulo(p, Vector2.zero, externas[i], internas[i]));
+                        d = Mathf.Min(d, SdTriangulo(p, Vector2.zero, intAnterior, externas[i]));
+                    }
+
+                    float alpha = 1f - Smoothstep(-suav, suav, d);
+                    pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+
+            tex.SetPixels(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, tamanho, tamanho), new Vector2(0.5f, 0.5f), tamanho);
+        }
+
+        /// <summary>
+        /// Gera um ícone branco nítido de cadeado para personagens trancados na loja.
+        /// </summary>
+        private static Sprite CriarIconeCadeado(int tamanho)
+        {
+            var tex = new Texture2D(tamanho, tamanho, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear,
+                wrapMode = TextureWrapMode.Clamp
+            };
+
+            var pixels = new Color[tamanho * tamanho];
+            float suav = 2.2f / tamanho;
+
+            for (int y = 0; y < tamanho; y++)
+            {
+                float v = ((y + 0.5f) / tamanho) * 2f - 1f;
+                for (int x = 0; x < tamanho; x++)
+                {
+                    float u = ((x + 0.5f) / tamanho) * 2f - 1f;
+                    var p = new Vector2(u, v);
+
+                    // Corpo do cadeado (retângulo arredondado)
+                    Vector2 qCorpo = new Vector2(Mathf.Abs(p.x), Mathf.Abs(p.y + 0.36f)) - new Vector2(0.46f, 0.32f);
+                    float corpo = new Vector2(Mathf.Max(qCorpo.x, 0f), Mathf.Max(qCorpo.y, 0f)).magnitude
+                                  + Mathf.Min(Mathf.Max(qCorpo.x, qCorpo.y), 0f) - 0.10f;
+
+                    // Arco superior do cadeado
+                    Vector2 pArco = p - new Vector2(0f, 0.24f);
+                    float arco = pArco.y >= 0f
+                        ? Mathf.Abs(pArco.magnitude - 0.34f) - 0.10f
+                        : 10f;
+                    float hasteEsq = SdSegmento(p, new Vector2(-0.34f, -0.02f), new Vector2(-0.34f, 0.24f)) - 0.10f;
+                    float hasteDir = SdSegmento(p, new Vector2(0.34f, -0.02f), new Vector2(0.34f, 0.24f)) - 0.10f;
+                    float haste = Mathf.Min(arco, Mathf.Min(hasteEsq, hasteDir));
+
+                    float cadeado = Mathf.Min(corpo, haste);
+
+                    // Buraco da fechadura vazado
+                    float furoTopo = (p - new Vector2(0f, -0.26f)).magnitude - 0.12f;
+                    float furoBase = SdSegmento(p, new Vector2(0f, -0.28f), new Vector2(0f, -0.50f)) - 0.065f;
+                    float fechadura = Mathf.Min(furoTopo, furoBase);
+
+                    float d = Mathf.Max(cadeado, -fechadura);
                     float alpha = 1f - Smoothstep(-suav, suav, d);
                     pixels[y * tamanho + x] = new Color(1f, 1f, 1f, alpha);
                 }

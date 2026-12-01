@@ -23,15 +23,23 @@ namespace TowerDefense.UI
     {
         private static readonly Color CorBotaoEquipar = new Color(0.15f, 0.66f, 0.30f, 1f);
         private static readonly Color CorBotaoDesequipar = new Color(0.80f, 0.18f, 0.22f, 1f);
+        private static readonly Color CorBotaoInicialGratis = new Color(0.12f, 0.58f, 0.78f, 1f);
+        private static readonly Color CorBotaoComprar = new Color(0.84f, 0.56f, 0.10f, 1f);
         private static readonly Color CorBotaoDesabilitado = new Color(0.28f, 0.30f, 0.36f, 0.9f);
 
         private Font _fonteRetro;
         private GameObject _telaMenuPrincipal;
         private GameObject _telaPersonagens;
         private GameObject _telaMapas;
+        private GameObject _painelAvisoSemEquipe;
+        private Text _textoCorpoAvisoSemEquipe;
+        private GameObject _painelAvisoIniciais;
 
         private Text _textoAvisoMenu;
         private Text _textoContadorEquipados;
+        private Text _textoEstrelasPersonagens;
+        private GameObject _badgeEscolhasIniciais;
+        private Text _textoEscolhasIniciais;
         private Image _bordaBotaoDificuldade;
         private Image _fundoBotaoDificuldade;
         private Text _textoBotaoDificuldade;
@@ -89,6 +97,8 @@ namespace TowerDefense.UI
             public string NomeNormalizado;
             public Image Borda;
             public Image Fundo;
+            public Image IconeSprite;
+            public GameObject OverlayCadeado;
             public Text Badge;
         }
 
@@ -131,11 +141,13 @@ namespace TowerDefense.UI
         private void OnEnable()
         {
             CentralDeAvisos.OnEquipeAlterada += AoEquipeAlterada;
+            CentralDeAvisos.OnEstrelasAlteradas += AoEstrelasAlteradas;
         }
 
         private void OnDisable()
         {
             CentralDeAvisos.OnEquipeAlterada -= AoEquipeAlterada;
+            CentralDeAvisos.OnEstrelasAlteradas -= AoEstrelasAlteradas;
         }
 
         private void Start()
@@ -149,14 +161,18 @@ namespace TowerDefense.UI
             AtualizarEstadoPersonagens();
         }
 
+        private void AoEstrelasAlteradas(int estrelasAtuais, int variacao)
+        {
+            AtualizarEstadoPersonagens();
+        }
+
         // --- Navegação e Ações ---
 
         private void AoClicarJogar()
         {
             if (GerenciadorDeEquipe.Equipados.Count == 0)
             {
-                if (_textoAvisoMenu != null)
-                    _textoAvisoMenu.text = "EQUIPE PELO MENOS 1 PERSONAGEM ANTES DE JOGAR!";
+                MostrarAvisoSemEquipe();
                 return;
             }
 
@@ -167,8 +183,38 @@ namespace TowerDefense.UI
             _telaMapas.SetActive(true);
         }
 
+        private void MostrarAvisoSemEquipe()
+        {
+            bool semNenhum = GerenciadorDeEquipe.TotalDesbloqueados == 0;
+            if (_textoAvisoMenu != null)
+            {
+                _textoAvisoMenu.color = new Color(1.0f, 0.42f, 0.42f, 1f);
+                _textoAvisoMenu.text = semNenhum
+                    ? "ESCOLHA SEUS 2 PERSONAGENS INICIAIS EM 'PERSONAGENS' ANTES DE JOGAR!"
+                    : "EQUIPE PELO MENOS 1 PERSONAGEM ANTES DE JOGAR!";
+            }
+
+            if (_textoCorpoAvisoSemEquipe != null)
+            {
+                _textoCorpoAvisoSemEquipe.text = semNenhum
+                    ? "Você não tem personagens equipados!\n\nAbra a aba PERSONAGENS para escolher seus 2 personagens iniciais gratuitamente antes de iniciar uma fase."
+                    : "Você não tem personagens equipados no time!\n\nAbra a aba PERSONAGENS e equipe pelo menos 1 personagem antes de iniciar uma fase.";
+            }
+
+            if (_painelAvisoSemEquipe != null)
+                _painelAvisoSemEquipe.SetActive(true);
+        }
+
         private void IniciarNaFase(int numeroFase)
         {
+            if (GerenciadorDeEquipe.Equipados.Count == 0)
+            {
+                _telaMapas.SetActive(false);
+                _telaMenuPrincipal.SetActive(true);
+                MostrarAvisoSemEquipe();
+                return;
+            }
+
             SelecaoDeMapa.EscolherFase(numeroFase);
             Destroy(gameObject);
             InicializadorDoJogo.IniciarPartida();
@@ -203,16 +249,29 @@ namespace TowerDefense.UI
         {
             if (_textoAvisoMenu != null)
                 _textoAvisoMenu.text = "";
+            if (_painelAvisoSemEquipe != null)
+                _painelAvisoSemEquipe.SetActive(false);
 
             _telaMenuPrincipal.SetActive(false);
+            _telaMapas.SetActive(false);
             _telaPersonagens.SetActive(true);
             AtualizarEstadoPersonagens();
+
+            // Primeira vez abrindo a aba de Personagens: avisa que o jogador pode escolher 2 iniciais grátis
+            if (!GerenciadorDeEstrelas.AvisoIniciaisExibido && GerenciadorDeEquipe.TemEscolhaInicialDisponivel)
+            {
+                GerenciadorDeEstrelas.MarcarAvisoIniciaisExibido();
+                if (_painelAvisoIniciais != null)
+                    _painelAvisoIniciais.SetActive(true);
+            }
         }
 
         private void VoltarAoMenuPrincipal()
         {
             if (_painelFiltros != null)
                 _painelFiltros.SetActive(false);
+            if (_painelAvisoIniciais != null)
+                _painelAvisoIniciais.SetActive(false);
 
             _telaPersonagens.SetActive(false);
             _telaMenuPrincipal.SetActive(true);
@@ -238,6 +297,12 @@ namespace TowerDefense.UI
         {
             if (_personagemEmFoco == null)
                 return;
+
+            if (!GerenciadorDeEquipe.EstaDesbloqueado(_personagemEmFoco))
+            {
+                GerenciadorDeEquipe.TentarDesbloquear(_personagemEmFoco, out _);
+                return;
+            }
 
             GerenciadorDeEquipe.AlternarEquipamento(_personagemEmFoco);
         }
@@ -278,6 +343,7 @@ namespace TowerDefense.UI
             ConstruirMenuPrincipal(canvasObj.transform);
             ConstruirTelaPersonagens(canvasObj.transform);
             ConstruirTelaMapas(canvasObj.transform);
+            ConstruirModalAvisoSemEquipe(canvasObj.transform);
 
             // Botão "?" (Guia do Jogo) acessível em qualquer tela do menu
             CriarBotaoRetro(canvasObj.transform, "BotaoGuiaMenu", "?",
@@ -541,8 +607,48 @@ namespace TowerDefense.UI
                 new Color(0.06f, 0.12f, 0.22f, 1f));
             tituloImg.preserveAspect = true;
 
+            // Indicador de Estrelas (moeda persistente da loja)
+            var painelEstrelas = CriarPainelComBorda(moldura.transform, "PainelEstrelasPersonagens",
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(490f, -15f), new Vector2(280f, 52f),
+                new Color(1.0f, 0.84f, 0.28f, 1f), new Color(0.14f, 0.12f, 0.08f, 0.96f), 3f);
+
+            var estrelaIconeObj = new GameObject("IconeEstrelaPersonagens");
+            estrelaIconeObj.transform.SetParent(painelEstrelas.transform, false);
+            var estrelaIconeRect = estrelaIconeObj.AddComponent<RectTransform>();
+            estrelaIconeRect.anchorMin = new Vector2(0f, 0.5f);
+            estrelaIconeRect.anchorMax = new Vector2(0f, 0.5f);
+            estrelaIconeRect.pivot = new Vector2(0f, 0.5f);
+            estrelaIconeRect.anchoredPosition = new Vector2(14f, 0f);
+            estrelaIconeRect.sizeDelta = new Vector2(30f, 30f);
+            var estrelaIconeImg = estrelaIconeObj.AddComponent<Image>();
+            estrelaIconeImg.sprite = FabricaSprites.IconeEstrela;
+            estrelaIconeImg.color = new Color(1.0f, 0.88f, 0.28f, 1f);
+            estrelaIconeImg.preserveAspect = true;
+
+            _textoEstrelasPersonagens = CriarTextoRetro(painelEstrelas.transform, "TextoEstrelasPersonagens",
+                "ESTRELAS: 0", 22, TextAnchor.MiddleLeft,
+                new Color(1.0f, 0.90f, 0.34f, 1f),
+                Vector2.zero, Vector2.one, new Vector2(0f, 0.5f),
+                Vector2.zero, Vector2.zero);
+            var estTxtRect = _textoEstrelasPersonagens.GetComponent<RectTransform>();
+            estTxtRect.offsetMin = new Vector2(52f, 0f);
+            estTxtRect.offsetMax = new Vector2(-10f, 0f);
+
+            // Faixa de escolhas iniciais grátis (visível enquanto restar alguma escolha gratuita)
+            _badgeEscolhasIniciais = CriarPainelComBorda(moldura.transform, "BadgeEscolhasIniciais",
+                new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(786f, -15f), new Vector2(440f, 52f),
+                new Color(0.28f, 0.92f, 0.78f, 1f), new Color(0.08f, 0.20f, 0.24f, 0.96f), 3f);
+
+            _textoEscolhasIniciais = CriarTextoRetro(_badgeEscolhasIniciais.transform, "TextoEscolhasIniciais",
+                "INICIAIS GRÁTIS: 2 / 2", 20, TextAnchor.MiddleCenter,
+                new Color(0.56f, 1.0f, 0.90f, 1f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(-16f, 0f));
+
             _textoContadorEquipados = CriarTextoRetro(moldura.transform, "ContadorEquipados",
-                "EQUIPADOS: 1 / 5", 24, TextAnchor.MiddleRight,
+                "EQUIPADOS: 0 / 5", 24, TextAnchor.MiddleRight,
                 new Color(1.0f, 0.86f, 0.30f, 1f),
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-268f, -20f), new Vector2(340f, 42f));
@@ -727,6 +833,92 @@ namespace TowerDefense.UI
 
             // Overlay da aba de Filtros (Elementos + Séries)
             ConstruirPainelFiltros(_telaPersonagens.transform);
+
+            // Modal exibido na primeira vez que o jogador abre a aba de Personagens
+            ConstruirModalAvisoIniciais(_telaPersonagens.transform);
+        }
+
+        private void ConstruirModalAvisoSemEquipe(Transform pai)
+        {
+            _painelAvisoSemEquipe = CriarPainel(pai, "PainelAvisoSemEquipe",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.72f));
+
+            var caixa = CriarPainelComBorda(_painelAvisoSemEquipe.transform, "CaixaAvisoSemEquipe",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(780f, 360f),
+                new Color(1.0f, 0.42f, 0.42f, 1f), new Color(0.09f, 0.11f, 0.18f, 0.99f), 5f);
+
+            CriarTextoRetro(caixa.transform, "TituloAvisoSemEquipe",
+                "EQUIPE VAZIA!", 32, TextAnchor.MiddleCenter,
+                new Color(1.0f, 0.45f, 0.45f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -26f), new Vector2(-40f, 44f));
+
+            _textoCorpoAvisoSemEquipe = CriarTextoRetro(caixa.transform, "CorpoAvisoSemEquipe",
+                "Você não tem personagens equipados!\n\nAbra a aba PERSONAGENS para escolher seus 2 personagens iniciais gratuitamente antes de iniciar uma fase.",
+                21, TextAnchor.MiddleCenter, new Color(0.90f, 0.94f, 1.0f, 1f),
+                new Vector2(0f, 0.30f), new Vector2(1f, 0.80f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(-56f, 0f));
+
+            CriarBotaoRetro(caixa.transform, "BotaoIrPersonagens", "ABRIR PERSONAGENS",
+                new Color(0.16f, 0.54f, 0.84f, 1f), new Color(0.45f, 0.84f, 1.0f, 1f),
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(-140f, 28f), new Vector2(310f, 64f), 21,
+                AbrirTelaPersonagens);
+
+            CriarBotaoRetro(caixa.transform, "BotaoFecharAvisoEquipe", "FECHAR",
+                new Color(0.26f, 0.30f, 0.40f, 1f), new Color(0.56f, 0.64f, 0.78f, 1f),
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(175f, 28f), new Vector2(220f, 64f), 21,
+                () => _painelAvisoSemEquipe.SetActive(false));
+
+            _painelAvisoSemEquipe.SetActive(false);
+        }
+
+        private void ConstruirModalAvisoIniciais(Transform pai)
+        {
+            _painelAvisoIniciais = CriarPainel(pai, "PainelAvisoIniciais",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.74f));
+
+            var caixa = CriarPainelComBorda(_painelAvisoIniciais.transform, "CaixaAvisoIniciais",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(860f, 430f),
+                new Color(1.0f, 0.84f, 0.28f, 1f), new Color(0.08f, 0.11f, 0.19f, 0.99f), 6f);
+
+            var estrelaObj = new GameObject("IconeEstrelaBoasVindas");
+            estrelaObj.transform.SetParent(caixa.transform, false);
+            var estrelaRect = estrelaObj.AddComponent<RectTransform>();
+            estrelaRect.anchorMin = new Vector2(0.5f, 1f);
+            estrelaRect.anchorMax = new Vector2(0.5f, 1f);
+            estrelaRect.pivot = new Vector2(0.5f, 1f);
+            estrelaRect.anchoredPosition = new Vector2(0f, -24f);
+            estrelaRect.sizeDelta = new Vector2(54f, 54f);
+            var estrelaImg = estrelaObj.AddComponent<Image>();
+            estrelaImg.sprite = FabricaSprites.IconeEstrela;
+            estrelaImg.color = new Color(1.0f, 0.88f, 0.28f, 1f);
+            estrelaImg.preserveAspect = true;
+
+            CriarTextoRetro(caixa.transform, "TituloAvisoIniciais",
+                "ESCOLHA 2 PERSONAGENS INICIAIS!", 30, TextAnchor.MiddleCenter,
+                new Color(1.0f, 0.88f, 0.34f, 1f),
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -86f), new Vector2(-48f, 42f));
+
+            CriarTextoRetro(caixa.transform, "CorpoAvisoIniciais",
+                "Você começa sem personagens.\nEscolha gratuitamente 2 PERSONAGENS INICIAIS de qualquer um da loja para montar seu time!\n\nDepois disso, cada novo personagem da loja custa 50 ESTRELAS.\nCada onda concluída nas fases concede +5 ESTRELAS!",
+                21, TextAnchor.MiddleCenter, new Color(0.90f, 0.95f, 1.0f, 1f),
+                new Vector2(0f, 0.26f), new Vector2(1f, 0.68f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(-64f, 0f));
+
+            CriarBotaoRetro(caixa.transform, "BotaoEntendiIniciais", "ESCOLHER MEUS INICIAIS",
+                new Color(0.15f, 0.66f, 0.32f, 1f), new Color(0.42f, 0.96f, 0.58f, 1f),
+                new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+                new Vector2(0f, 28f), new Vector2(400f, 66f), 22,
+                () => _painelAvisoIniciais.SetActive(false));
+
+            _painelAvisoIniciais.SetActive(false);
         }
 
         private void ConstruirBarraMeuTime(Transform pai)
@@ -1368,7 +1560,7 @@ namespace TowerDefense.UI
             {
                 bool temFiltro = filtrarNome || filtrarElemento || filtrarSerie;
                 string sufixo = temFiltro ? " (FILTRO ATIVO)" : "";
-                _textoContadorFiltrados.text = $"EXIBINDO {visiveis} / {_cards.Count} PERSONAGENS{sufixo}";
+                _textoContadorFiltrados.text = $"EXIBINDO {visiveis} / {_cards.Count} PERSONAGENS • DESBLOQUEADOS: {GerenciadorDeEquipe.TotalDesbloqueados}{sufixo}";
                 _textoContadorFiltrados.color = visiveis == 0
                     ? new Color(1.0f, 0.45f, 0.45f, 1f)
                     : (temFiltro ? new Color(1.0f, 0.86f, 0.34f, 1f) : new Color(0.70f, 0.80f, 0.92f, 1f));
@@ -1431,15 +1623,30 @@ namespace TowerDefense.UI
                 new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(1f, 1f),
                 new Vector2(-8f, -8f), 32f, prefab.Elemento);
 
+            // Cadeado no canto superior esquerdo (visível enquanto o personagem estiver trancado)
+            var cadeadoObj = new GameObject("IconeCadeadoCard");
+            cadeadoObj.transform.SetParent(fundoObj.transform, false);
+            var cadeadoRect = cadeadoObj.AddComponent<RectTransform>();
+            cadeadoRect.anchorMin = new Vector2(0f, 1f);
+            cadeadoRect.anchorMax = new Vector2(0f, 1f);
+            cadeadoRect.pivot = new Vector2(0f, 1f);
+            cadeadoRect.anchoredPosition = new Vector2(8f, -8f);
+            cadeadoRect.sizeDelta = new Vector2(26f, 26f);
+            var cadeadoImg = cadeadoObj.AddComponent<Image>();
+            cadeadoImg.sprite = FabricaSprites.IconeCadeado;
+            cadeadoImg.color = new Color(1.0f, 0.84f, 0.34f, 0.95f);
+            cadeadoImg.preserveAspect = true;
+            cadeadoImg.raycastTarget = false;
+
             CriarTextoRetro(fundoObj.transform, "Nome", prefab.NomePersonagem, 19, TextAnchor.MiddleCenter,
                 Color.white,
                 new Vector2(0f, 0.23f), new Vector2(1f, 0.45f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(-12f, 0f));
 
-            var badge = CriarTextoRetro(fundoObj.transform, "Badge", "", 16, TextAnchor.MiddleCenter,
+            var badge = CriarTextoRetro(fundoObj.transform, "Badge", "", 15, TextAnchor.MiddleCenter,
                 new Color(0.32f, 0.92f, 0.52f, 1f),
                 new Vector2(0f, 0.04f), new Vector2(1f, 0.22f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero);
+                Vector2.zero, new Vector2(-8f, 0f));
 
             var botao = bordaObj.AddComponent<Button>();
             botao.targetGraphic = fundoImg;
@@ -1453,38 +1660,104 @@ namespace TowerDefense.UI
                 NomeNormalizado = NormalizarTexto(prefab.NomePersonagem),
                 Borda = bordaImg,
                 Fundo = fundoImg,
+                IconeSprite = iconeImg,
+                OverlayCadeado = cadeadoObj,
                 Badge = badge
             });
         }
 
         private void AtualizarEstadoPersonagens()
         {
+            int estrelasAtuais = GerenciadorDeEstrelas.Estrelas;
+            bool temInicial = GerenciadorDeEquipe.TemEscolhaInicialDisponivel;
+
             if (_textoContadorEquipados != null)
                 _textoContadorEquipados.text = $"EQUIPADOS: {GerenciadorDeEquipe.Equipados.Count} / {GerenciadorDeEquipe.MaxEquipados}";
+
+            if (_textoEstrelasPersonagens != null)
+                _textoEstrelasPersonagens.text = $"ESTRELAS: {estrelasAtuais}";
+
+            if (_badgeEscolhasIniciais != null)
+                _badgeEscolhasIniciais.SetActive(temInicial);
+
+            if (_textoEscolhasIniciais != null && temInicial)
+                _textoEscolhasIniciais.text = $"INICIAIS GRÁTIS: {GerenciadorDeEquipe.EscolhasIniciaisRestantes} / {GerenciadorDeEquipe.MaxEscolhasIniciais}";
 
             for (int i = 0; i < _cards.Count; i++)
             {
                 var card = _cards[i];
                 bool selecionado = card.Prefab == _personagemEmFoco;
+                bool desbloqueado = GerenciadorDeEquipe.EstaDesbloqueado(card.Prefab);
                 bool equipado = GerenciadorDeEquipe.EstaEquipado(card.Prefab);
+
+                if (card.OverlayCadeado != null)
+                    card.OverlayCadeado.SetActive(!desbloqueado);
+
+                if (card.IconeSprite != null)
+                {
+                    card.IconeSprite.color = desbloqueado
+                        ? card.Prefab.CorBase
+                        : Color.Lerp(card.Prefab.CorBase, new Color(0.14f, 0.16f, 0.22f, 1f), 0.52f);
+                }
 
                 card.Borda.color = selecionado
                     ? new Color(1.0f, 0.86f, 0.30f, 1f)
-                    : (equipado ? new Color(0.24f, 0.78f, 0.42f, 1f) : new Color(0.26f, 0.32f, 0.42f, 1f));
+                    : (equipado
+                        ? new Color(0.24f, 0.78f, 0.42f, 1f)
+                        : (desbloqueado
+                            ? new Color(0.32f, 0.54f, 0.78f, 1f)
+                            : new Color(0.22f, 0.26f, 0.34f, 1f)));
 
                 card.Fundo.color = selecionado
                     ? new Color(0.16f, 0.24f, 0.36f, 1f)
-                    : new Color(0.11f, 0.14f, 0.21f, 1f);
+                    : (desbloqueado
+                        ? new Color(0.11f, 0.15f, 0.23f, 1f)
+                        : new Color(0.08f, 0.10f, 0.15f, 1f));
 
-                card.Badge.text = equipado ? "[EQUIPADO]" : $"${card.Prefab.CustoOuro}";
-                card.Badge.color = equipado
-                    ? new Color(0.32f, 0.92f, 0.52f, 1f)
-                    : new Color(1.0f, 0.84f, 0.30f, 1f);
+                if (equipado)
+                {
+                    card.Badge.text = "[EQUIPADO]";
+                    card.Badge.color = new Color(0.32f, 0.92f, 0.52f, 1f);
+                }
+                else if (desbloqueado)
+                {
+                    card.Badge.text = $"${card.Prefab.CustoOuro} • LIVRE";
+                    card.Badge.color = new Color(0.55f, 0.88f, 1.0f, 1f);
+                }
+                else if (temInicial)
+                {
+                    card.Badge.text = "GRÁTIS (INICIAL)";
+                    card.Badge.color = new Color(0.45f, 1.0f, 0.84f, 1f);
+                }
+                else
+                {
+                    card.Badge.text = $"{GerenciadorDeEquipe.CustoDesbloqueio} ESTRELAS";
+                    card.Badge.color = estrelasAtuais >= GerenciadorDeEquipe.CustoDesbloqueio
+                        ? new Color(1.0f, 0.86f, 0.30f, 1f)
+                        : new Color(0.72f, 0.62f, 0.46f, 0.92f);
+                }
             }
 
+            AtualizarContadorFiltradosSemResetScroll();
             AtualizarBarraMeuTime();
             AtualizarPainelDetalhes();
             AtualizarResumoEquipeMenu();
+        }
+
+        private void AtualizarContadorFiltradosSemResetScroll()
+        {
+            if (_textoContadorFiltrados == null) return;
+
+            int visiveis = 0;
+            for (int i = 0; i < _cards.Count; i++)
+            {
+                if (_cards[i].Raiz != null && _cards[i].Raiz.activeSelf)
+                    visiveis++;
+            }
+
+            bool temFiltro = !string.IsNullOrWhiteSpace(_textoPesquisa) || _filtrosElementos.Count > 0 || _filtrosSeries.Count > 0;
+            string sufixo = temFiltro ? " (FILTRO ATIVO)" : "";
+            _textoContadorFiltrados.text = $"EXIBINDO {visiveis} / {_cards.Count} PERSONAGENS • DESBLOQUEADOS: {GerenciadorDeEquipe.TotalDesbloqueados}{sufixo}";
         }
 
         private void AtualizarBarraMeuTime()
@@ -1544,18 +1817,40 @@ namespace TowerDefense.UI
                 return;
             }
 
+            bool desbloqueado = GerenciadorDeEquipe.EstaDesbloqueado(_personagemEmFoco);
             bool equipado = GerenciadorDeEquipe.EstaEquipado(_personagemEmFoco);
             bool equipeCheia = !equipado && GerenciadorDeEquipe.Equipados.Count >= GerenciadorDeEquipe.MaxEquipados;
+            bool temInicial = GerenciadorDeEquipe.TemEscolhaInicialDisponivel;
+            int estrelasAtuais = GerenciadorDeEstrelas.Estrelas;
 
             _detalheSprite.sprite = _personagemEmFoco.SpriteVisual;
-            _detalheSprite.color = _personagemEmFoco.CorBase;
+            _detalheSprite.color = desbloqueado
+                ? _personagemEmFoco.CorBase
+                : Color.Lerp(_personagemEmFoco.CorBase, new Color(0.14f, 0.16f, 0.22f, 1f), 0.45f);
             _detalheNome.text = _personagemEmFoco.NomePersonagem.ToUpperInvariant();
             if (_detalheSerie != null)
                 _detalheSerie.text = $"SÉRIE: {_personagemEmFoco.Serie.ToUpperInvariant()}";
-            _detalheStatus.text = equipado ? "STATUS: EQUIPADO" : "STATUS: DISPONÍVEL";
-            _detalheStatus.color = equipado
-                ? new Color(0.32f, 0.92f, 0.52f, 1f)
-                : new Color(0.70f, 0.78f, 0.88f, 1f);
+
+            if (equipado)
+            {
+                _detalheStatus.text = "STATUS: EQUIPADO";
+                _detalheStatus.color = new Color(0.32f, 0.92f, 0.52f, 1f);
+            }
+            else if (desbloqueado)
+            {
+                _detalheStatus.text = "STATUS: DESBLOQUEADO";
+                _detalheStatus.color = new Color(0.55f, 0.88f, 1.0f, 1f);
+            }
+            else if (temInicial)
+            {
+                _detalheStatus.text = "STATUS: INICIAL GRÁTIS";
+                _detalheStatus.color = new Color(0.45f, 1.0f, 0.84f, 1f);
+            }
+            else
+            {
+                _detalheStatus.text = $"STATUS: TRANCADO ({GerenciadorDeEquipe.CustoDesbloqueio} ESTRELAS)";
+                _detalheStatus.color = new Color(1.0f, 0.72f, 0.30f, 1f);
+            }
 
             _badgeElementoDetalhe.DefinirVisivel(true);
             _badgeElementoDetalhe.DefinirElemento(_personagemEmFoco.Elemento);
@@ -1582,7 +1877,28 @@ namespace TowerDefense.UI
                 _detalheDescricaoPoder.text = "Personagem sem habilidade passiva adicional.";
             }
 
-            if (equipado)
+            if (!desbloqueado)
+            {
+                if (temInicial)
+                {
+                    _botaoEquiparDesequipar.interactable = true;
+                    _fundoBotaoEquipar.color = CorBotaoInicialGratis;
+                    _textoBotaoEquipar.text = $"ESCOLHER INICIAL GRÁTIS ({GerenciadorDeEquipe.EscolhasIniciaisRestantes} REST.)";
+                }
+                else if (estrelasAtuais >= GerenciadorDeEquipe.CustoDesbloqueio)
+                {
+                    _botaoEquiparDesequipar.interactable = true;
+                    _fundoBotaoEquipar.color = CorBotaoComprar;
+                    _textoBotaoEquipar.text = $"COMPRAR ({GerenciadorDeEquipe.CustoDesbloqueio} ESTRELAS)";
+                }
+                else
+                {
+                    _botaoEquiparDesequipar.interactable = false;
+                    _fundoBotaoEquipar.color = CorBotaoDesabilitado;
+                    _textoBotaoEquipar.text = $"TRANCADO ({estrelasAtuais}/{GerenciadorDeEquipe.CustoDesbloqueio} ESTRELAS)";
+                }
+            }
+            else if (equipado)
             {
                 _botaoEquiparDesequipar.interactable = true;
                 _fundoBotaoEquipar.color = CorBotaoDesequipar;
@@ -1610,7 +1926,12 @@ namespace TowerDefense.UI
             if (qtd > 0)
             {
                 _textoAvisoMenu.color = new Color(0.68f, 0.80f, 0.94f, 0.95f);
-                _textoAvisoMenu.text = $"EQUIPE PRONTA: {qtd} / {GerenciadorDeEquipe.MaxEquipados} PERSONAGEM(NS) EQUIPADO(S)";
+                _textoAvisoMenu.text = $"EQUIPE PRONTA: {qtd} / {GerenciadorDeEquipe.MaxEquipados} PERSONAGEM(NS) • ESTRELAS: {GerenciadorDeEstrelas.Estrelas}";
+            }
+            else if (GerenciadorDeEquipe.TotalDesbloqueados == 0)
+            {
+                _textoAvisoMenu.color = new Color(1.0f, 0.80f, 0.34f, 1f);
+                _textoAvisoMenu.text = "SEM PERSONAGENS — ABRA 'PERSONAGENS' PARA ESCOLHER 2 INICIAIS GRÁTIS!";
             }
             else
             {

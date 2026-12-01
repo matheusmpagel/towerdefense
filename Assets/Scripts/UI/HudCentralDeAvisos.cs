@@ -8,6 +8,7 @@ using TowerDefense.Combate;
 using TowerDefense.Core;
 using TowerDefense.Mapa;
 using TowerDefense.Sistemas;
+using TowerDefense.Visual;
 
 namespace TowerDefense.UI
 {
@@ -32,6 +33,7 @@ namespace TowerDefense.UI
         private Text _textoOuro;
         private Text _textoVida;
         private Text _textoOnda;
+        private Text _textoEstrelas;
         private Text _textoFeedAvisos;
         private Button _botaoIniciarOnda;
         private Text _textoBotaoOnda;
@@ -75,6 +77,7 @@ namespace TowerDefense.UI
         private void OnEnable()
         {
             CentralDeAvisos.OnOuroAlterado += AoOuroAlterado;
+            CentralDeAvisos.OnEstrelasAlteradas += AoEstrelasAlteradas;
             CentralDeAvisos.OnVidaBaseAlterada += AoVidaBaseAlterada;
             CentralDeAvisos.OnOndaIniciada += AoOndaIniciada;
             CentralDeAvisos.OnOndaConcluida += AoOndaConcluida;
@@ -93,6 +96,7 @@ namespace TowerDefense.UI
         private void OnDisable()
         {
             CentralDeAvisos.OnOuroAlterado -= AoOuroAlterado;
+            CentralDeAvisos.OnEstrelasAlteradas -= AoEstrelasAlteradas;
             CentralDeAvisos.OnVidaBaseAlterada -= AoVidaBaseAlterada;
             CentralDeAvisos.OnOndaIniciada -= AoOndaIniciada;
             CentralDeAvisos.OnOndaConcluida -= AoOndaConcluida;
@@ -118,11 +122,18 @@ namespace TowerDefense.UI
 
             DefinirVelocidade2x(false, publicarEvento: false);
             PopularBarraPersonagens();
+            AoEstrelasAlteradas(GerenciadorDeEstrelas.Estrelas, 0);
             AtualizarRotuloOnda(gerenciadorDeOndas != null ? gerenciadorDeOndas.OndaAtual : 0, false);
             AoAvisoLogado("[Sistema] Selecione um personagem na barra inferior [1] e clique em um slot.");
         }
 
         // --- Reações aos eventos ---
+
+        private void AoEstrelasAlteradas(int estrelasAtuais, int variacao)
+        {
+            if (_textoEstrelas != null)
+                _textoEstrelas.text = $"ESTRELAS: {estrelasAtuais}";
+        }
 
         private void AoOuroAlterado(int ouroAtual)
         {
@@ -382,26 +393,44 @@ namespace TowerDefense.UI
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
                 Vector2.zero, new Vector2(0f, 84f), new Color(0.08f, 0.10f, 0.14f, 0.88f));
 
-            _textoOuro = CriarTexto(barraTopo.transform, "TextoOuro", "OURO: 100", 28, TextAnchor.MiddleLeft,
+            _textoOuro = CriarTexto(barraTopo.transform, "TextoOuro", "OURO: 100", 25, TextAnchor.MiddleLeft,
                 new Color(1.0f, 0.84f, 0.28f, 1f),
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(24f, 0f), new Vector2(220f, 0f));
+                new Vector2(20f, 0f), new Vector2(185f, 0f));
 
-            _textoVida = CriarTexto(barraTopo.transform, "TextoVida", "BASE: 10/10", 28, TextAnchor.MiddleLeft,
+            _textoVida = CriarTexto(barraTopo.transform, "TextoVida", "BASE: 10/10", 25, TextAnchor.MiddleLeft,
                 new Color(0.32f, 0.88f, 0.58f, 1f),
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(250f, 0f), new Vector2(240f, 0f));
+                new Vector2(212f, 0f), new Vector2(200f, 0f));
 
-            _textoOnda = CriarTexto(barraTopo.transform, "TextoOnda", "ONDA: 0/15", 28, TextAnchor.MiddleLeft,
+            _textoOnda = CriarTexto(barraTopo.transform, "TextoOnda", "ONDA: 0/15", 25, TextAnchor.MiddleLeft,
                 new Color(0.75f, 0.86f, 1.0f, 1f),
                 new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(495f, 0f), new Vector2(220f, 0f));
+                new Vector2(418f, 0f), new Vector2(192f, 0f));
+
+            var iconeEstrelaObj = new GameObject("IconeEstrelaHud");
+            iconeEstrelaObj.transform.SetParent(barraTopo.transform, false);
+            var iconeEstrelaRect = iconeEstrelaObj.AddComponent<RectTransform>();
+            iconeEstrelaRect.anchorMin = new Vector2(0f, 0.5f);
+            iconeEstrelaRect.anchorMax = new Vector2(0f, 0.5f);
+            iconeEstrelaRect.pivot = new Vector2(0f, 0.5f);
+            iconeEstrelaRect.anchoredPosition = new Vector2(618f, 0f);
+            iconeEstrelaRect.sizeDelta = new Vector2(28f, 28f);
+            var iconeEstrelaImg = iconeEstrelaObj.AddComponent<Image>();
+            iconeEstrelaImg.sprite = FabricaSprites.IconeEstrela;
+            iconeEstrelaImg.color = new Color(1.0f, 0.88f, 0.28f, 1f);
+            iconeEstrelaImg.preserveAspect = true;
+
+            _textoEstrelas = CriarTexto(barraTopo.transform, "TextoEstrelas", "ESTRELAS: 0", 25, TextAnchor.MiddleLeft,
+                new Color(1.0f, 0.90f, 0.34f, 1f),
+                new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f),
+                new Vector2(652f, 0f), new Vector2(212f, 0f));
 
             CriarTexto(barraTopo.transform, "TextoDica",
-                "Clique na torre para Range/Upgrade | [1-5] Personagem | [R] Reiniciar",
-                17, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
+                "Clique na torre: Range/Upgrade | [1-5] | [R] Reiniciar",
+                15, TextAnchor.MiddleCenter, new Color(0.78f, 0.82f, 0.88f, 0.9f),
                 new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0.5f, 0.5f),
-                new Vector2(-18f, 0f), new Vector2(540f, 0f));
+                new Vector2(128f, 0f), new Vector2(420f, 0f));
 
             CriarBotao(barraTopo.transform, "BotaoGuiaHud", "?",
                 new Color(0.18f, 0.44f, 0.74f, 1f),

@@ -56,6 +56,22 @@ namespace TowerDefense.EditorTools
             Selection.activeGameObject = raiz;
             EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         }
+
+        [MenuItem("Tower Defense/Resetar Progresso (Estrelas e Personagens)")]
+        public static void ResetarProgressoMeta()
+        {
+            if (!EditorUtility.DisplayDialog(
+                "Resetar Progresso",
+                "Deseja zerar Estrelas, personagens desbloqueados, equipe equipada e o aviso inicial?",
+                "Resetar",
+                "Cancelar"))
+            {
+                return;
+            }
+
+            GerenciadorDeEquipe.ResetarProgresso();
+            Debug.Log("[Tower Defense] Progresso de Estrelas e Personagens resetado.");
+        }
     }
 }
 #endif

@@ -28,6 +28,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnTorreAtualizada += AoTorreAtualizada;
             CentralDeAvisos.OnTorreVendida += AoTorreVendida;
             CentralDeAvisos.OnOuroBonus += AoOuroBonus;
+            CentralDeAvisos.OnOndaConcluida += AoOndaConcluida;
         }
 
         private void OnDisable()
@@ -37,6 +38,7 @@ namespace TowerDefense.Sistemas
             CentralDeAvisos.OnTorreAtualizada -= AoTorreAtualizada;
             CentralDeAvisos.OnTorreVendida -= AoTorreVendida;
             CentralDeAvisos.OnOuroBonus -= AoOuroBonus;
+            CentralDeAvisos.OnOndaConcluida -= AoOndaConcluida;
         }
 
         private void Start()
@@ -72,6 +74,11 @@ namespace TowerDefense.Sistemas
         {
             _ouroAtual += valorReembolso;
             CentralDeAvisos.AvisarOuroAlterado(_ouroAtual);
+        }
+
+        private void AoOndaConcluida(int numeroOnda)
+        {
+            GerenciadorDeEstrelas.AdicionarEstrelas(GerenciadorDeEstrelas.EstrelasPorOndaConcluida);
         }
     }
 }

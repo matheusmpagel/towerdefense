@@ -35,6 +35,7 @@ namespace TowerDefense.Core
         public delegate void TorreSelecionadaHandler(Torre torreSelecionada);
         public delegate void PersonagemSelecionadoHandler(Torre prefabPersonagem);
         public delegate void EquipeAlteradaHandler();
+        public delegate void EstrelasAlteradasHandler(int estrelasAtuais, int variacao);
         public delegate void OuroAlteradoHandler(int ouroAtual);
         public delegate void VidaBaseAlteradaHandler(int vidaAtual, int vidaMaxima);
         public delegate void OndaIniciadaHandler(int numeroOnda, int totalInimigos);
@@ -76,6 +77,7 @@ namespace TowerDefense.Core
         public static event TorreSelecionadaHandler OnTorreSelecionada;
         public static event PersonagemSelecionadoHandler OnPersonagemSelecionado;
         public static event EquipeAlteradaHandler OnEquipeAlterada;
+        public static event EstrelasAlteradasHandler OnEstrelasAlteradas;
         public static event OuroAlteradoHandler OnOuroAlterado;
         public static event VidaBaseAlteradaHandler OnVidaBaseAlterada;
         public static event OndaIniciadaHandler OnOndaIniciada;
@@ -239,6 +241,13 @@ namespace TowerDefense.Core
             OnEquipeAlterada?.Invoke();
         }
 
+        public static void AvisarEstrelasAlteradas(int estrelasAtuais, int variacao = 0)
+        {
+            OnEstrelasAlteradas?.Invoke(estrelasAtuais, variacao);
+            if (variacao > 0)
+                PublicarLog($"[Estrelas] +{variacao} estrelas! (Total: {estrelasAtuais})");
+        }
+
         public static void AvisarOuroAlterado(int ouroAtual)
         {
             OnOuroAlterado?.Invoke(ouroAtual);
@@ -361,6 +370,7 @@ namespace TowerDefense.Core
             OnTorreSelecionada = null;
             OnPersonagemSelecionado = null;
             OnEquipeAlterada = null;
+            OnEstrelasAlteradas = null;
             OnOuroAlterado = null;
             OnVidaBaseAlterada = null;
             OnOndaIniciada = null;
