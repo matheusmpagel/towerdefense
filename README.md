@@ -124,7 +124,6 @@ Nenhum poder pergunta nada à torre. Quando um poder rende ouro ou cura a base, 
 | Hua Cheng | Escuridão | **Borboletas Prateadas**: Cada abate solta 3 borboletas que atacam inimigos aleatórios no alcance (e podem abater outros, soltando mais borboletas). |
 | Xie Lian | Luz | **Ruoye**: A cada 6 ataques, a faixa Ruoye amarra o alvo por 1s. A cada 12 abates, a bênção do príncipe cura 1 da base. |
 | Naraku | Escuridão | **Miasma**: Cada ataque espalha miasma em todos no alcance (dano pequeno). Absorve os primeiros 30 abates: +1 de dano cada. |
-| Kuga | Neutro | **Ataque em Sequência**: Cada golpe seguido no mesmo alvo soma +20% de dano (até +100%). Trocar de alvo zera a sequência. |
 | Jotaro Kujo | Neutro | **Star Platinum: The World**: A cada 10 ataques para o tempo: todos no alcance ficam parados por 2,5s enquanto o Star Platinum dá 10 socos seguidos. |
 | Mahoraga | Neutro | **Adaptação**: Se adapta a cada tipo de inimigo: +5% de dano contra aquele tipo a cada golpe, até +100%. |
 | Helldiver | Fogo | **Estratagemas**: A cada 8 ataques chama um estratagema, em rodízio: Orbital 380mm (dano 3x em todos), Napalm (queima todos) e Reabastecimento (+15 de ouro). |
@@ -231,7 +230,6 @@ Para trocar só um personagem, basta substituir o PNG e rodar o menu outra vez.
 | Hua Cheng | `HuaCheng.png` |
 | Xie Lian | `XieLian.png` |
 | Naraku | `Naraku.png` |
-| Kuga | `Kuga.png` |
 | Jotaro Kujo | `Jotaro.png` |
 | Mahoraga | `Mahoraga.png` |
 | Helldiver | `Helldiver.png` |
