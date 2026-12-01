@@ -25,7 +25,7 @@ namespace TowerDefense.Sistemas
         [SerializeField] private int inimigosBasePorOnda = 6;
         [SerializeField] private int incrementoInimigosPorOnda = 2;
         [SerializeField] private float intervaloSpawn = 0.72f;
-        [SerializeField] private int bonusVidaPorOnda = 14;
+        [SerializeField] private int bonusVidaPorOnda = 7;
         [SerializeField] private float bonusVelocidadePorOnda = 0.09f;
         [SerializeField] private int tempoCountdownEntreOndas = 5;
 

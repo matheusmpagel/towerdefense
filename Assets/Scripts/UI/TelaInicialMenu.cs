@@ -422,20 +422,12 @@ namespace TowerDefense.UI
                 new Vector2(0f, -252f), new Vector2(-24f, 64f));
             nomeTxt.raycastTarget = false;
 
-            // Elementos da fase
-            var elemTxt = CriarTextoRetro(botao.transform, "ElementosFase",
-                fase.ResumoElementosCard, 17, TextAnchor.MiddleCenter,
-                corBorda,
-                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -330f), new Vector2(-24f, 52f));
-            elemTxt.raycastTarget = false;
-
             // Detalhes de ondas / modificadores / elites
             var detTxt = CriarTextoRetro(botao.transform, "DetalhesFase",
                 fase.ResumoDetalhesCard, 15, TextAnchor.MiddleCenter,
                 new Color(0.76f, 0.84f, 0.94f, 0.95f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -396f), new Vector2(-26f, 64f));
+                new Vector2(0f, -340f), new Vector2(-26f, 84f));
             detTxt.raycastTarget = false;
 
             // Faixa inferior "JOGAR"

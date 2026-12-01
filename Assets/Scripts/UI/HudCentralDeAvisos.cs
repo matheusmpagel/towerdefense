@@ -44,6 +44,7 @@ namespace TowerDefense.UI
         private GameObject _painelFimDeJogo;
         private Text _textoFimDeJogo;
         private Button _botaoProximaFase;
+        private GameObject _painelConfirmarMenu;
         private PainelGuiaDoJogo _painelGuia;
         private bool _guiaAberto;
         private int _ouroAtual;
@@ -412,7 +413,7 @@ namespace TowerDefense.UI
                 new Color(0.26f, 0.30f, 0.40f, 1f),
                 new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-446f, 0f), new Vector2(96f, 54f),
-                () => InicializadorDoJogo.VoltarParaTelaInicial());
+                () => _painelConfirmarMenu?.SetActive(true));
 
             (_botaoVelocidade, _textoBotaoVelocidade) = CriarBotao(barraTopo.transform, "BotaoVelocidade2x", ">>",
                 new Color(0.24f, 0.30f, 0.42f, 1f),
@@ -542,6 +543,52 @@ namespace TowerDefense.UI
                 () => InicializadorDoJogo.VoltarParaTelaInicial());
 
             _painelFimDeJogo.SetActive(false);
+
+            // Modal de confirmação ao clicar em "Menu" (bloqueia cliques no mapa enquanto aberto)
+            _painelConfirmarMenu = CriarPainel(canvasObj.transform, "PainelConfirmarMenu",
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.65f));
+
+            var caixaConfirmar = CriarPainel(_painelConfirmarMenu.transform, "CaixaConfirmarMenu",
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(640f, 240f), new Color(0.08f, 0.10f, 0.16f, 0.98f));
+
+            var textoConfirmar = CriarTexto(caixaConfirmar.transform, "TextoConfirmarMenu",
+                "Deseja mesmo voltar ao menu principal?", 30, TextAnchor.MiddleCenter, Color.white,
+                new Vector2(0f, 0.44f), new Vector2(1f, 1f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(-40f, -20f));
+            textoConfirmar.fontStyle = FontStyle.Bold;
+
+            var botoesConfirmarObj = new GameObject("BotoesConfirmarMenu");
+            botoesConfirmarObj.transform.SetParent(caixaConfirmar.transform, false);
+            var botoesConfirmarRect = botoesConfirmarObj.AddComponent<RectTransform>();
+            botoesConfirmarRect.anchorMin = new Vector2(0f, 0f);
+            botoesConfirmarRect.anchorMax = new Vector2(1f, 0f);
+            botoesConfirmarRect.pivot = new Vector2(0.5f, 0f);
+            botoesConfirmarRect.anchoredPosition = new Vector2(0f, 28f);
+            botoesConfirmarRect.sizeDelta = new Vector2(-72f, 64f);
+
+            var botoesConfirmarLayout = botoesConfirmarObj.AddComponent<HorizontalLayoutGroup>();
+            botoesConfirmarLayout.spacing = 24f;
+            botoesConfirmarLayout.childAlignment = TextAnchor.MiddleCenter;
+            botoesConfirmarLayout.childControlWidth = true;
+            botoesConfirmarLayout.childControlHeight = true;
+            botoesConfirmarLayout.childForceExpandWidth = true;
+            botoesConfirmarLayout.childForceExpandHeight = true;
+
+            CriarBotao(botoesConfirmarObj.transform, "BotaoConfirmarMenuSim", "Sim",
+                new Color(0.76f, 0.24f, 0.24f, 1f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero,
+                () => InicializadorDoJogo.VoltarParaTelaInicial());
+
+            CriarBotao(botoesConfirmarObj.transform, "BotaoConfirmarMenuNao", "Não",
+                new Color(0.24f, 0.34f, 0.48f, 1f),
+                Vector2.zero, Vector2.one, new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero,
+                () => _painelConfirmarMenu.SetActive(false));
+
+            _painelConfirmarMenu.SetActive(false);
 
             // Painel Guia do Jogo ("?") exibido por cima do HUD
             _painelGuia = gameObject.AddComponent<PainelGuiaDoJogo>();

@@ -44,7 +44,7 @@ namespace TowerDefense.Combate
         [Header("Atributos")]
         [SerializeField] private int vidaMaxima = 40;
         [SerializeField] private float velocidade = 2.4f;
-        [SerializeField] private int recompensaOuro = 15;
+        [SerializeField] private int recompensaOuro = 30;
         [SerializeField] private int danoNaBase = 1;
 
         private ModificadorInimigo _modificador1 = ModificadorInimigo.Nenhum;

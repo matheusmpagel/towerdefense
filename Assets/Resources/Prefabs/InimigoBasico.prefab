@@ -175,5 +175,5 @@ MonoBehaviour:
   tamanhoVisual: 0.68
   vidaMaxima: 40
   velocidade: 2.4
-  recompensaOuro: 15
+  recompensaOuro: 30
   danoNaBase: 1
