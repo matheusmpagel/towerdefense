@@ -165,14 +165,18 @@ namespace TowerDefense.Mapa
             if (pontos == null || pontos.Count < 2)
                 return;
 
-            CriarMarcador("PortalSpawn", pontos[0], FabricaMapa.Portal, 1.4f);
+            var portal = CriarMarcador("PortalSpawn", pontos[0], FabricaMapa.Portal, 2.05f);
+            if (portal != null && portal.GetComponent<AnimacaoPortal>() == null)
+                portal.AddComponent<AnimacaoPortal>();
+
             CriarMarcador("BaseDefesa", pontos[pontos.Count - 1], FabricaMapa.Base, 1.8f);
         }
 
-        private void CriarMarcador(string nome, Vector3 posicao, Sprite sprite, float escala)
+        private GameObject CriarMarcador(string nome, Vector3 posicao, Sprite sprite, float escala)
         {
-            if (transform.Find(nome) != null)
-                return;
+            Transform existente = transform.Find(nome);
+            if (existente != null)
+                return existente.gameObject;
 
             var obj = new GameObject(nome);
             obj.transform.SetParent(transform, false);
@@ -183,6 +187,7 @@ namespace TowerDefense.Mapa
             sr.sprite = sprite;
             sr.color = Color.white;
             sr.sortingOrder = 3;
+            return obj;
         }
     }
 }

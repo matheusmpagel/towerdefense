@@ -22,6 +22,7 @@ namespace TowerDefense.EditorTools
         private const string CaminhoCorteEspada = PastaPrefabs + "/CorteEspadaRaio.prefab";
         private const string CaminhoCloud = PastaPrefabs + "/CloudStrife.prefab";
         private const string CaminhoSpriteCloud = "Assets/Sprites/Personagens/CloudStrife.png";
+        private const string CaminhoSpritePortal = "Assets/Resources/Sprites/PortalSpawnSheet.png";
         private const string PastaSprites = "Assets/Sprites/Personagens";
         // Tamanho dos sprites no jogo: número maior = personagem menor.
         private const float PixelsPorUnidadeSprites = 380f;
@@ -176,6 +177,7 @@ namespace TowerDefense.EditorTools
         {
             GarantirPastas();
             ConfigurarImportacaoSpriteCloud();
+            ConfigurarImportacaoSprite(CaminhoSpritePortal, 64f);
 
             CriarOuCarregarProjetil(sobrescreverExistentes);
             Projetil prefabCorteEspada = CriarOuCarregarCorteEspada(sobrescreverExistentes);
